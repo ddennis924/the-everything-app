@@ -1,4 +1,4 @@
-# Opens Month and leaves it alone, so its work at rest can be measured. The tour has already chosen the example.
+# Opens Month and leaves it alone, so its work at rest can be measured. example.yaml has already chosen the example.
 appId: app.everything.q7m4x2
 ---
 - launchApp

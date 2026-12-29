@@ -1,0 +1,18 @@
+# Opens Bucketwise with the example, for measuring.
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn:
+    text: Bucketwise
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 30000
+- tapOn: See an example first
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
