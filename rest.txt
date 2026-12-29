@@ -1,0 +1,4 @@
+now, Reduce Motion false, seconds of work in 30: app 12.5, screen 15.2
+now, Reduce Motion true, seconds of work in 30: app 0.8, screen 0.9
+lighter, Reduce Motion false, seconds of work in 30: app 6.1, screen 11.1
+lighter, Reduce Motion true, seconds of work in 30: app 0.6, screen 0.1
