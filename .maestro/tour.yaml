@@ -75,7 +75,7 @@ appId: app.everything.q7m4x2
 - tapOn: Food
 - assertVisible: Undo
 - tapOn: Something else
-- assertVisible: What was this.*
+- assertVisible: Paid from.*
 - takeScreenshot: pictures/07-question
 - tapOn: Close
 # The tabs fold away when you scroll down, and come back when you scroll up.
