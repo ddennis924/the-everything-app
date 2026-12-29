@@ -50,7 +50,13 @@ Optional. The app works without one. With it, the Claude app can see and change 
 
 1. Make a project at supabase.com. The free plan is enough.
 2. Run `supabase/migrations/20261229000000_everything.sql` in its SQL editor.
-3. Make an Edge Function called `everything` from `supabase/functions/everything/index.ts`, and turn off its JWT check. The function checks its own keys.
+3. Make an Edge Function called `everything`, and turn off its JWT check. The function checks its own keys. Its whole code can be one line, with the newest commit in place of `COMMIT`:
+
+   ```ts
+   import 'https://raw.githubusercontent.com/ddennis924/the-everything-app/COMMIT/supabase/functions/everything/index.ts'
+   ```
+
+   Use a full commit, never `main`, so the server only changes when you deploy it again.
 4. In the app, open **Ask**, then its settings, then **Your server**. It gives you the key to save in Supabase as `EVERYTHING_KEY`, and then the address and key for Claude.
 
 - **The phone stays in charge.** It sends a copy a few seconds after you change something. Changes from Claude wait in a list, and the phone makes them by the same rules the next time it opens, with an Undo.
