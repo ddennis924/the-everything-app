@@ -31,7 +31,7 @@ export function Transactions({ title, footer, list, names, days = false, dates =
 }) {
   const { accounts } = useStore(store)
   const [limit, setLimit] = useState(40)
-  const account = useMemo(() => new Map(accounts.map((a) => [a.id, accountName(a)])), [accounts])
+  const account = useMemo(() => new Map(accounts.map((a) => [a.id, accountName(a).replace(' ••', '\u00a0••')])), [accounts])
   const label = (t: Sorted) => (t.question ? ASK[t.question](t.amount > 0) : (names[t.category] ?? INCOME[t.category] ?? NOT_COUNTED[t.category] ?? 'Other'))
   return (
     <Section title={title} footer={footer}>

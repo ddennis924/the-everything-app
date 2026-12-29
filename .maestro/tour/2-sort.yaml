@@ -1,0 +1,22 @@
+# Sorts a payment, and opens one that needs a closer look.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- scrollUntilVisible:
+    element: Skip for now
+    timeout: 180000
+    centerElement: true
+- takeScreenshot: pictures/07-sort
+- tapOn: Food
+- assertVisible: Undo
+- tapOn: Something else
+- assertVisible: Paid from.*
+- takeScreenshot: pictures/07-question
+- tapOn: Close

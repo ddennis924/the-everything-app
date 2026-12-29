@@ -1,0 +1,25 @@
+# Income, accounts, and where a payment came from.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- tapOn: Income
+- assertVisible: Take-home pay each month
+- takeScreenshot: pictures/11-income
+- tapOn: Accounts
+- assertVisible: Sample Bank
+- takeScreenshot: pictures/12-accounts
+- tapOn: Checking.*
+- assertVisible: Sample Bank.*updated.*
+- takeScreenshot: pictures/13-account
+- tapOn: Payroll Deposit.*
+- assertVisible: Paid into.*
+- takeScreenshot: pictures/14-payment
+- tapOn: Close
+- tapOn: Close

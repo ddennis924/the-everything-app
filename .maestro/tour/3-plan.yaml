@@ -1,0 +1,21 @@
+# The plan, a goal's menu and its form.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- tapOn: Plan
+- assertVisible: .*short of your goals.*
+- takeScreenshot: pictures/08-plan
+- tapOn: More for Rainy day
+- assertVisible: Move down
+- takeScreenshot: pictures/09-goal-menu
+- tapOn: Edit
+- assertVisible: Edit goal
+- takeScreenshot: pictures/10-goal
+- tapOn: Cancel

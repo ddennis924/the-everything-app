@@ -12,7 +12,7 @@ import { FISH, fish, FLOOR, floor, WEED, weed } from './seaArt'
 /** Bucketwise's colors: clear water and clean cards. The rough ink stays in the drawings. */
 export function useSea(): Partial<Colors> {
   return useDark()
-    ? { page: '#0f1b1f', card: 'rgba(255,255,255,0.09)', ink: '#f2f6f5', soft: '#b4c4c4', faint: '#8a9b9c', line: 'rgba(255,255,255,0.12)', fill: 'rgba(255,255,255,0.08)', pale: 'rgba(255,255,255,0.16)', meter: '#7cc3cc', tint: '#93d3da', washA: '#1f444b', washB: '#2b3f38', low: '#1f3a40', mid: '#2a5259', high: '#3a717a' }
+    ? { page: '#0f1b1f', card: 'rgba(255,255,255,0.09)', ink: '#f2f6f5', soft: '#b4c4c4', faint: '#8a9b9c', line: 'rgba(255,255,255,0.12)', fill: 'rgba(255,255,255,0.08)', pale: 'rgba(255,255,255,0.16)', meter: '#7cc3cc', tint: '#93d3da', washA: '#1f444b', washB: '#2b3f38', low: 'rgba(20,150,165,0.16)', mid: 'rgba(20,150,165,0.36)', high: 'rgba(20,150,165,0.58)' }
     : { page: '#eef4f2', card: 'rgba(255,255,255,0.84)', ink: '#1b2625', soft: '#475756', faint: '#7b8a89', line: 'rgba(27,38,37,0.1)', fill: 'rgba(27,38,37,0.05)', pale: 'rgba(27,38,37,0.1)', meter: '#3b8590', tint: '#0c4f5a', washA: '#a8cdca', washB: '#dbe6d3', low: '#e2efee', mid: '#bfdcdb', high: '#8fbfc1' }
 }
 

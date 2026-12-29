@@ -26,6 +26,6 @@ for still in true false; do
   # Two pictures, to see whether anything moved in between.
   for n in 1 2; do xcrun simctl io "$PHONE" screenshot "tour/rest-$1-$still-$n.png"; done
 done
-# The very first look at the drawing, with everything moving.
-tap example "open-$1-moving"
+# The very first look at the drawing, with everything moving. Five times, because it once stopped here.
+for n in 1 2 3 4 5; do tap example "open-$1-moving-$n"; done
 motion true

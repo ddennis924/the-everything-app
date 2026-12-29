@@ -1,0 +1,76 @@
+# Walks through the app on a simulated iPhone and takes a picture of each screen. This part picks the example, which the others use.
+# iOS reads a whole row as one label, so rows are matched by how they start.
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- takeScreenshot: pictures/01-home
+- tapOn: Ask or change anything
+- assertVisible: Copy for Claude
+- takeScreenshot: pictures/01-ask
+- tapOn: Close
+- tapOn:
+    text: Bucketwise
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    text: See an example first
+    retryTapIfNoChange: true
+- assertVisible: Net savings.*
+- takeScreenshot: pictures/02-month
+- tapOn: Housing.*
+- assertVisible: Housing.*
+- takeScreenshot: pictures/02-month-housing
+- tapOn: Close
+- scrollUntilVisible:
+    element: Food.*left of.*
+    timeout: 180000
+- takeScreenshot: pictures/03-month-budget
+- tapOn: Food.*left of.*
+- tapOn: Edit this group
+- assertVisible: Planned each month
+- takeScreenshot: pictures/04-group
+# The keyboard must not push the top of the form under its title bar, or leave it there.
+- tapOn: Planned each month
+- takeScreenshot: pictures/04-group-typing
+- tapOn: Name
+- pressKey: Enter
+- takeScreenshot: pictures/04-group-typed
+- tapOn: Cancel
+- tapOn: Close
+# The Month tab's picture is called Calendar too, so this looks for the switch by its other half.
+- scrollUntilVisible:
+    element: Budget
+    timeout: 180000
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: Calendar
+    rightOf: Budget
+- scrollUntilVisible:
+    element: The stronger the color.*
+    timeout: 60000
+- takeScreenshot: pictures/05-calendar
+- tapOn: Earlier month
+# Any Friday with spending. Its payments take the place of the whole month's, until it's tapped again.
+- tapOn: Friday, .* out.*
+- scrollUntilVisible:
+    element: Friday, [A-Za-z]+ [0-9]+
+    timeout: 60000
+- takeScreenshot: pictures/05-calendar-day
+- scrollUntilVisible:
+    element: Friday, .* out.*
+    timeout: 60000
+    direction: UP
+- tapOn: Friday, .* out.*
+- scrollUntilVisible:
+    element: All of .*
+    timeout: 180000
+- takeScreenshot: pictures/06-earlier-month
+- tapOn: Later month

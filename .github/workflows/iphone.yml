@@ -82,7 +82,10 @@ jobs:
           for look in light dark; do
             xcrun simctl ui "$PHONE" appearance "$look"
             mkdir -p "tour/$look/pictures"
-            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee log.txt) || failed=1
+            # One part stopping doesn't keep the others from running.
+            for part in "$GITHUB_WORKSPACE"/.maestro/tour/*.yaml; do
+              (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$part" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee -a log.txt) || failed=1
+            done
             find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
           done
           exit "${failed:-0}"
