@@ -1,0 +1,41 @@
+Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+ > Flow tour
+Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+Assert that "Bucketwise" is visible... COMPLETED
+Take screenshot pictures/01-home... COMPLETED
+Tap on "Bucketwise"... COMPLETED
+Tap on "See an example first"... COMPLETED
+Assert that ".*came in and.*" is visible... COMPLETED
+Take screenshot pictures/02-month... COMPLETED
+Scrolling DOWN until "Groceries.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Take screenshot pictures/03-month-budget... COMPLETED
+Tap on "Groceries.*"... COMPLETED
+Assert that "Planned each month" is visible... COMPLETED
+Take screenshot pictures/04-line... COMPLETED
+Tap on "Close"... COMPLETED
+Scrolling UP until "Calendar" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
+Tap on "Calendar"... COMPLETED
+Take screenshot pictures/05-calendar... COMPLETED
+Tap on "Earlier month"... COMPLETED
+Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Take screenshot pictures/06-earlier-month... COMPLETED
+Tap on "Later month"... COMPLETED
+Scrolling UP until "Zelle Payment to Sam.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
+Tap on "Zelle Payment to Sam.*"... COMPLETED
+Assert that "What was this.*" is visible... COMPLETED
+Take screenshot pictures/07-question... COMPLETED
+Tap on "Close"... COMPLETED
+Tap on "Plan"... FAILED
+
+Element not found: Text matching regex: Plan
+
+Element with Text matching regex: Plan not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/.maestro/tests/2026-12-29_091953
