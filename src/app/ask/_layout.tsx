@@ -5,6 +5,7 @@ export default function Layout() {
     <Stack>
       <Stack.Screen name="index" options={{ title: 'Ask' }} />
       <Stack.Screen name="settings" options={{ title: 'Ask settings' }} />
+      <Stack.Screen name="server" options={{ title: 'Your server' }} />
     </Stack>
   )
 }

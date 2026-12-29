@@ -48,6 +48,14 @@ export interface AppRules<D = any> {
   find?: { about: string; takes: Record<string, Field>; run: (d: D, given: Record<string, unknown>) => unknown }
 }
 export type AppAI<D = any> = AppRules<D> & { /** Where the data is. */ store: Pick<Store<D>, 'get' | 'set'> }
+/** What a server's copy needs to know as well. */
+export interface Copied<D = any> {
+  store: Store<D>
+  /** Long lists, sent only when they change. */ apart: string[]
+  /** What stays on the phone. */ leaveOut: string[]
+  /** Nothing of yours is in it yet, so a copy may take its place. */ fresh: (d: D) => boolean
+  /** Made-up data, which is never sent. */ example: (d: D) => boolean
+}
 export type Apps = Record<string, AppAI>
 
 /** One requested change: which app, what to do, and the details. */
@@ -126,6 +134,31 @@ export function make(apps: Apps, steps: Step[]): Map<string, unknown> {
 }
 export function undo(apps: Apps, before: Map<string, unknown>) {
   for (const [name, d] of before) apps[name].store.set(apps[name].restore(d))
+}
+
+/** Every change as a tool for an AI, in an order that never changes. */
+export const toolsFor = (apps: Apps, payments: boolean) =>
+  Object.entries(apps).flatMap(([app, { actions, find }]) => [
+    ...Object.entries(actions).map(([name, a]) => ({ name: `${app}-${name}`, about: a.about, schema: schema(a.takes), changes: true })),
+    ...(find && payments ? [{ name: `${app}-find_payments`, about: find.about, schema: schema(find.takes), changes: false }] : []),
+  ])
+
+/** Does what an AI asked for on a copy. A change that works is added to `steps`. */
+export function useTool(apps: Apps, steps: Step[], tool: string, given: unknown, payments: boolean): { content: string; wrong: boolean } {
+  const at = tool.indexOf('-'), app = tool.slice(0, at), name = tool.slice(at + 1), known = Object.hasOwn(apps, app) ? apps[app] : undefined
+  try {
+    if (name === 'find_payments' && known?.find) {
+      if (!payments) throw new Unclear('The person has not allowed looking at payments. They can turn it on in Ask settings.')
+      return { content: JSON.stringify(known.find.run(tryOut(apps, steps).get(app) ?? known.store.get(), check(known.find.takes, given))), wrong: false }
+    }
+    if (at < 0 || !known) throw new Unclear(`There is no tool called "${tool}".`)
+    const step: Step = { app, do: name, with: given as Step['with'] }, after = tryOut(apps, [...steps, step])
+    steps.push(step)
+    return { content: JSON.stringify({ differences: linesOf(apps, steps).map((l) => `${l.what}: ${l.was ? `${l.was} -> ` : ''}${l.now}`), leads_to: known!.outcome(after.get(app)) }), wrong: false }
+  } catch (e) {
+    if (!(e instanceof Unclear)) throw e
+    return { content: e.message, wrong: true }
+  }
 }
 
 /** Finds the changes in something Claude wrote, or in a link. Null when there are none. */

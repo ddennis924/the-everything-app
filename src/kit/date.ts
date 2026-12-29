@@ -1,4 +1,10 @@
-export function today(now = new Date()): string {
+let zone: string | undefined
+/** For a server, which is rarely where you are: whose day it is. */
+export const setZone = (name: string | undefined) => void (zone = name)
+
+export function today(date?: Date): string {
+  if (!date && zone) return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const now = date ?? new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 

@@ -1,9 +1,11 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
+import { useServer } from '../ask/server'
 import { useDark, useHexColors } from '../kit/theme'
 
 export { ErrorBoundary } from 'expo-router'
 
 export default function Layout() {
+  useServer()
   const c = useHexColors()
   const base = useDark() ? DarkTheme : DefaultTheme
   return (

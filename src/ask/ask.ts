@@ -45,6 +45,17 @@ export function show(text: string, question: string): boolean {
   return true
 }
 
+/** Makes changes that were already accepted in the Claude app, and lists them here with an Undo. */
+export function arrived(steps: Step[]) {
+  for (const step of steps) {
+    const { lines, problem } = preview([step])
+    if (problem) add({ question: 'From the Claude app', answer: `One change no longer fit, so it was left out. ${problem}`, problem: true, steps: [] })
+    if (!lines.length) continue
+    add({ question: 'From the Claude app', answer: '', steps: [step] })
+    accept(asking.get().turns[0])
+  }
+}
+
 /** What became of the last suggestion, so Claude doesn't have to guess. */
 function since(last: Turn | undefined): string | undefined {
   if (!last?.steps.length) return undefined

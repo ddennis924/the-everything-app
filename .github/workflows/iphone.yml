@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The packed server has to match its source.
+      - run: npm run server && git diff --exit-code supabase
 
   # Builds the app and takes pictures of it on a simulated iPhone. Needs no Apple account.
   simulator:

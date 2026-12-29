@@ -72,11 +72,13 @@ export const setRule = (name: string, category: string): Change => (d) => ({
 /** Puts every choice back to how it was in `before`, and keeps anything your bank sent since. */
 export const restoreChoices = (before: Pick<Data, 'rules' | 'transactions'>): Change => (d) => {
   const own = new Map(before.transactions.map((t) => [t.id, t.ownCategory]))
+  const moved = (t: Transaction) => own.has(t.id) && own.get(t.id) !== t.ownCategory
   return {
     ...d,
     rules: before.rules,
-    transactions: d.transactions.map((t) => {
-      if (!own.has(t.id) || own.get(t.id) === t.ownCategory) return t
+    // The same list when no payment moved, so it isn't saved and sent again.
+    transactions: !d.transactions.some(moved) ? d.transactions : d.transactions.map((t) => {
+      if (!moved(t)) return t
       const { ownCategory: _own, ...plain } = t
       return own.get(t.id) ? { ...plain, ownCategory: own.get(t.id) } : plain
     }),

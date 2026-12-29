@@ -20,7 +20,7 @@ A TestFlight build works for 90 days. Run step 5 again for a fresh one. Your dat
 
 ## Bucketwise and Plaid
 
-Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. There is no server. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
+Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
 
 Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
 
@@ -43,6 +43,20 @@ Every setting is data, so an AI can change it. Say what you want in **Ask**, on 
 - **With a link:** `everything://ask?q=...` fills in a question. `everything://ask?do={"changes":[...]}` shows changes, and can't make them by itself.
 
 Each app says what it is and which changes it allows (`src/apps/bucketwise/ai.ts`, listed in `src/apps/ask.ts`). `src/kit/actions.ts` checks every request, tries it on a copy and works out the differences from the data itself, so what you see never depends on what the AI says it did. None of that needs a phone, so a server can use the same rules.
+
+## Your own server
+
+Optional. The app works without one. With it, the Claude app can see and change your setup directly, and your data has a copy in Postgres.
+
+1. Make a project at supabase.com. The free plan is enough.
+2. Run `supabase/migrations/20261229000000_everything.sql` in its SQL editor.
+3. Make an Edge Function called `everything` from `supabase/functions/everything/index.ts`, and turn off its JWT check. The function checks its own keys.
+4. In the app, open **Ask**, then its settings, then **Your server**. It gives you the key to save in Supabase as `EVERYTHING_KEY`, and then the address and key for Claude.
+
+- **The phone stays in charge.** It sends a copy a few seconds after you change something. Changes from Claude wait in a list, and the phone makes them by the same rules the next time it opens, with an Undo.
+- **Two keys.** The phone's key reads and writes the copy. Claude's key opens only what `ai.ts` allows. There is no way in without one.
+- **What stays on the phone:** your Plaid keys, bank sign-ins and Claude API key.
+- `src/server/` has the code. After changing it, or any rule it shares, run `npm run server` and deploy the function again.
 
 ## Add an app
 

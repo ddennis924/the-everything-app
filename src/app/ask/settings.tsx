@@ -1,13 +1,15 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { asking, forgetKey, saveKey, setPayments } from '../../ask/ask'
+import { server } from '../../ask/server'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { useStore } from '../../kit/store'
-import { ActionRow, Notice, Screen, Section, SwitchRow, TextRow } from '../../kit/ui'
+import { ActionRow, Notice, Row, Screen, Section, SwitchRow, TextRow } from '../../kit/ui'
 
 export default function AskSettings() {
   const { hasKey, payments } = useStore(asking)
+  const { url } = useStore(server)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -36,6 +38,9 @@ export default function AskSettings() {
             <SwitchRow label="Let Claude look at payments" value={payments} onChange={setPayments} />
           </Section>
         )}
+        <Section footer="Lets the Claude app see and change your setup without copying and pasting.">
+          <Row label="Your server" value={url ? 'On' : 'Off'} onPress={() => router.push('/ask/server')} />
+        </Section>
         {hasKey && (
           <Section>
             <ActionRow danger label="Remove key" onPress={() => confirm('Remove your Claude key?', 'You can add it again later.', 'Remove', () => void forgetKey())} />
