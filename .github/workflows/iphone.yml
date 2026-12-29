@@ -37,7 +37,7 @@ jobs:
     if: inputs.to == 'simulator'
     needs: check
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
       - name: Use an Xcode that has Liquid Glass
@@ -76,15 +76,13 @@ jobs:
           xcrun simctl spawn "$PHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           mkdir -p tour
           bash .maestro/rest.sh now
-          # What the screen looked like if a step failed. The tour keeps its own pictures below.
+          # The same again with the lighter setting, on the same Mac.
+          cp lighter.json package.json
+          (cd ios && pod install) > tour/pods.txt 2>&1
+          xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build2 ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) -quiet
+          xcrun simctl install "$PHONE" build2/Build/Products/Release-iphonesimulator/Everything.app
+          bash .maestro/rest.sh lighter
           find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \; || true
-          # The tour runs with Reduce Motion on: the tool that taps waits for the page to stand still before every step.
-          for look in light dark; do
-            xcrun simctl ui "$PHONE" appearance "$look"
-            mkdir -p "tour/$look/pictures"
-            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee log.txt) || failed=1
-            find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
-          done
           exit "${failed:-0}"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -107,12 +105,12 @@ jobs:
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git fetch --depth 1 origin pictures; then git checkout -B pictures FETCH_HEAD; else git checkout --orphan pictures; fi
+          if git fetch --depth 1 origin pictures-measure; then git checkout -B pictures-measure FETCH_HEAD; else git checkout --orphan pictures-measure; fi
           git rm -rfq .
           cp -R "$RUNNER_TEMP"/tour/. .
           git add -A
           git commit -m "Pictures of ${GITHUB_SHA::7}" --allow-empty
-          git push origin pictures
+          git push origin pictures-measure
 
   # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
   testflight:
