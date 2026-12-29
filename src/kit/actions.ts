@@ -5,8 +5,8 @@ import type { Store } from './store'
 
 /** One blank an action has. */
 export type Field = { about: string; needed?: boolean } & (
-  | { kind: 'text'; options?: readonly string[] }
-  | { kind: 'number'; min?: number; max?: number; /** Null means "none". */ orNone?: boolean }
+  | { kind: 'text'; options?: readonly string[]; /** The things it can name. */ of?: (d: any) => { name: string }[] }
+  | { kind: 'number'; min?: number; max?: number; whole?: boolean; /** Null means "none". */ orNone?: boolean }
   | { kind: 'yes' }
   | { kind: 'month' }
   | { kind: 'list'; options?: readonly string[] }
@@ -61,6 +61,22 @@ export type Apps = Record<string, AppAI>
 /** One requested change: which app, what to do, and the details. */
 export interface Step { app: string; do: string; with: Record<string, unknown> }
 
+/** Finds something by the name you'd call it. `exact` takes nothing but its full name. */
+export function find<T extends { name: string }>(list: T[], name: string, what: string, exact = false): T {
+  const wanted = name.trim().toLowerCase(), same = list.filter((x) => x.name.toLowerCase() === wanted)
+  const close = same.length || exact ? same : list.filter((x) => x.name.toLowerCase().includes(wanted))
+  if (close.length === 1) return close[0]
+  throw new Unclear(close.length ? `More than one ${what} fits "${name}": ${close.map((x) => x.name).join(', ')}.` : `There is no ${what} called "${name}". There is: ${list.map((x) => x.name).join(', ') || 'none yet'}.`)
+}
+
+/** The same step with full names in place of loose ones, so it can't mean something else later on. */
+function settle(takes: Record<string, Field>, given: Record<string, unknown>, d: unknown, exact: boolean) {
+  return Object.fromEntries(Object.entries(given).map(([key, v]) => {
+    const f = takes[key]
+    return [key, f.kind === 'text' && f.of ? find(f.of(d), v as string, key, exact).name : v]
+  }))
+}
+
 /** Checks details that came from outside against what an action takes. Throws `Unclear` for anything that doesn't fit. */
 export function check(takes: Record<string, Field>, given: unknown): Record<string, unknown> {
   if (typeof given !== 'object' || given === null || Array.isArray(given)) throw new Unclear('The details have to be an object.')
@@ -72,6 +88,7 @@ export function check(takes: Record<string, Field>, given: unknown): Record<stri
     const wrong = (need: string) => new Unclear(`"${key}" has to be ${need}.`)
     if (f.kind === 'number' && v !== null) {
       if (typeof v !== 'number' || !Number.isFinite(v)) throw wrong('a number')
+      if (f.whole && !Number.isInteger(v)) throw wrong('a whole number')
       if (v < (f.min ?? 0) || v > (f.max ?? 1e9)) throw wrong(`from ${f.min ?? 0} to ${f.max ?? 1e9}`)
     }
     if (f.kind === 'yes' && typeof v !== 'boolean') throw wrong('true or false')
@@ -111,20 +128,25 @@ export function schema(takes: Record<string, Field>) {
 }
 
 /** What every app's data would be after these steps. Nothing is saved. Throws `Unclear` when a step can't be done. */
-export function tryOut(apps: Apps, steps: Step[]): Map<string, unknown> {
+export const tryOut = (apps: Apps, steps: Step[], exact = false): Map<string, unknown> => work(apps, steps, exact).after
+
+function work(apps: Apps, steps: Step[], exact: boolean): { after: Map<string, unknown>; settled: Step[] } {
+  const settled: Step[] = []
   const after = new Map<string, unknown>()
   for (const step of steps) {
     const app = Object.hasOwn(apps, step.app) ? apps[step.app] : undefined
     if (!app) throw new Unclear(`There is no app called "${step.app}".`)
     const what = Object.hasOwn(app.actions, step.do) ? app.actions[step.do] : undefined
     if (!what) throw new Unclear(`${step.app} has no change called "${step.do}".`)
-    after.set(step.app, what.run(after.get(step.app) ?? app.store.get(), check(what.takes, step.with)))
+    const now = after.get(step.app) ?? app.store.get(), given = settle(what.takes, check(what.takes, step.with), now, exact)
+    settled.push({ ...step, with: given })
+    after.set(step.app, what.run(now, given))
   }
-  return after
+  return { after, settled }
 }
 
 /** Everything these steps would make different from how it is right now. */
-export const linesOf = (apps: Apps, steps: Step[]): Line[] => [...tryOut(apps, steps)].flatMap(([name, after]) => apps[name].lines(apps[name].store.get(), after))
+export const linesOf = (apps: Apps, steps: Step[], exact = false): Line[] => [...tryOut(apps, steps, exact)].flatMap(([name, after]) => apps[name].lines(apps[name].store.get(), after))
 
 /** Makes the changes. Returns how things were, for Undo. */
 export function make(apps: Apps, steps: Step[]): Map<string, unknown> {
@@ -152,8 +174,8 @@ export function useTool(apps: Apps, steps: Step[], tool: string, given: unknown,
       return { content: JSON.stringify(known.find.run(tryOut(apps, steps).get(app) ?? known.store.get(), check(known.find.takes, given))), wrong: false }
     }
     if (at < 0 || !known) throw new Unclear(`There is no tool called "${tool}".`)
-    const step: Step = { app, do: name, with: given as Step['with'] }, after = tryOut(apps, [...steps, step])
-    steps.push(step)
+    const { after, settled } = work(apps, [...steps, { app, do: name, with: given as Step['with'] }], false)
+    steps.push(settled.at(-1)!)
     return { content: JSON.stringify({ differences: linesOf(apps, steps).map((l) => `${l.what}: ${l.was ? `${l.was} -> ` : ''}${l.now}`), leads_to: known!.outcome(after.get(app)) }), wrong: false }
   } catch (e) {
     if (!(e instanceof Unclear)) throw e

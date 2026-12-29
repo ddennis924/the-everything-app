@@ -137,10 +137,12 @@ export const applySync = (itemId: string, r: SyncResult, now = new Date()): Chan
   for (const id of r.removed) byId.delete(id)
   // Averages reach back a year at most, so older transactions are dropped to save space.
   const oldest = today(new Date(now.getFullYear() - 1, now.getMonth() - 1, 1))
+  const same = !r.changed.length && !r.removed.length && d.transactions.every((t) => t.date >= oldest)
   return {
     ...d,
     items: d.items.map((i) => (i.id === itemId ? { ...i, cursor: r.cursor, error: null, lastSynced: r.ready ? now.toISOString() : i.lastSynced } : i)),
     accounts: [...d.accounts.filter((a) => a.itemId !== itemId), ...r.accounts.map((a) => ({ ...a, itemId }))],
-    transactions: [...byId.values()].filter((t) => t.date >= oldest).sort((a, b) => b.date.localeCompare(a.date)),
+    // The same list when nothing is new, so it isn't saved and sent again.
+    transactions: same ? d.transactions : [...byId.values()].filter((t) => t.date >= oldest).sort((a, b) => b.date.localeCompare(a.date)),
   }
 }

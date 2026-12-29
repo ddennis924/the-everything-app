@@ -1,5 +1,6 @@
 // Stand-ins for the phone, used only by the tests.
-const kept = new Map<string, string>()
+/** Outlives a reload of the code, the way a phone's storage outlives the app. */
+const kept = ((globalThis as { kept?: Map<string, string> }).kept ??= new Map<string, string>())
 export const storage = { get: (key: string) => kept.get(key) ?? null, set: (key: string, value: string) => void kept.set(key, value) }
 const hidden = new Map<string, string>()
 export const secrets = { get: (key: string) => hidden.get(key) ?? null, set: (key: string, value: string) => void hidden.set(key, value), remove: async (key: string) => void hidden.delete(key) }

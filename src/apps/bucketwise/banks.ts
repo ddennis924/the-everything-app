@@ -76,7 +76,8 @@ async function syncItems(ids: string[]) {
 export const refresh = () => run(() => syncItems(store.get().items.map((i) => i.id)))
 
 export const openSignIn = (url: string) => {
-  WebBrowser.openBrowserAsync(url).catch(() => banks.set((b) => ({ ...b, message: 'The sign-in page could not be opened.' })))
+  // It returns when the page closes, which is when you are most likely done.
+  WebBrowser.openBrowserAsync(url).then(() => (store.get().pending ? run(collect, true) : undefined)).catch(() => banks.set((b) => ({ ...b, message: 'The sign-in page could not be opened.' })))
 }
 
 export const connect = (kind: Item['kind'], item?: Item) =>
@@ -152,7 +153,7 @@ export function useBankUpdates() {
       if (over) return
       timer = setTimeout(async () => {
         if (AppState.currentState === 'active') await run(linking ? collect : () => syncItems(waiting.split(',')), true)
-        wait = Math.min(60_000, wait * 1.15)
+        wait = Math.min(linking ? 10_000 : 60_000, wait * 1.15)
         later()
       }, wait)
     }

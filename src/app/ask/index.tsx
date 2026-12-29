@@ -108,6 +108,7 @@ export default function AskScreen() {
 }
 
 function Answer({ turn }: { turn: Turn }) {
+  'use no memo' // It depends on the data as well as the turn, which the compiler can't see.
   // Worked out again whenever the data changes, so what you accept is what you see.
   useSyncExternalStore(bucketwise.subscribe, bucketwise.get, bucketwise.get)
   const { lines, problem } = turn.made ? { lines: turn.made.lines, problem: '' } : preview(turn.steps)
@@ -128,6 +129,7 @@ function Answer({ turn }: { turn: Turn }) {
 }
 
 function Decide({ turn, count }: { turn: Turn; count: number }) {
+  'use no memo' // For the same reason.
   const c = useColors()
   if (turn.undone) return <Body soft>Undone</Body>
   if (turn.made) {

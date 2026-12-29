@@ -60,12 +60,12 @@ async function call<T>(url: string, path: string, method: string, body?: object)
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-let running = false
-/** Sends what changed and makes what was asked for. */
-async function exchange() {
+let running: Promise<void> | null = null
+/** Sends what changed and makes what was asked for. One at a time. */
+export const exchange = (): Promise<void> => (running ??= exchangeNow().finally(() => (running = null)))
+async function exchangeNow() {
   const { url } = kept.get()
-  if (!url || running) return
-  running = true
+  if (!url) return
   try {
     // A second round sends the result of what just came in.
     for (let round = 0; round < 3; round++) {
@@ -82,6 +82,12 @@ async function exchange() {
       let more = false
       for (const [name, a] of copied) {
         const asked = got.apps[name]?.asked ?? []
+        if (sent.has(name) && !got.apps[name]?.has) {
+          // The server has lost its copy, so it needs all of it again.
+          kept.set((k) => ({ ...k, main: { ...k.main, [name]: true }, apart: { ...k.apart, [name]: true } }))
+          more = true
+          continue
+        }
         if (sent.has(name) && a.store.get() === sent.get(name)) kept.set((k) => ({ ...k, main: { ...k.main, [name]: false }, apart: { ...k.apart, [name]: false } }))
         if (!asked.length) continue
         arrived(asked.map((x) => x.step))
@@ -93,8 +99,6 @@ async function exchange() {
     server.set((s) => ({ ...s, problem: '', last: new Date() }))
   } catch (e) {
     server.set((s) => ({ ...s, problem: e instanceof Trouble ? e.message : 'Something went wrong while copying to your server.' }))
-  } finally {
-    running = false
   }
 }
 
@@ -104,32 +108,41 @@ export const tidyAddress = (text: string) => {
   return /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) ? `${url}/functions/v1/everything` : url
 }
 
+/** Both sides have something, and only you know which one is right. */
+export class Which extends Error {}
+
 /** Connects to your server. A phone with nothing on it takes over the copy that is there. */
-export async function connectServer(text: string) {
+export async function connectServer(text: string, keep?: 'phone' | 'server') {
   const url = tidyAddress(text)
   if (!url.startsWith('https://')) throw new Trouble('Enter an address that starts with https.')
   const copy = await call<FullCopy>(url, 'copy', 'GET')
   const { apps } = await call<FromServer>(url, 'sync', 'POST', { apps: Object.fromEntries(copied.map(([name]) => [name, { seen: 0 }])) } satisfies ToServer)
+  // The first time, one side would replace the other. Never do that without asking.
+  if (!keep && kept.get().url !== url && copied.some(([name, a]) => copy[name] && !a.fresh(a.store.get()))) throw new Which()
   const old = kept.get(), next: Kept = { ...nothing, url }
   for (const [name, a] of copied) {
-    const there = copy[name], take = Boolean(there) && a.fresh(a.store.get())
+    const there = copy[name], take = Boolean(there) && keep !== 'phone' && (keep === 'server' || a.fresh(a.store.get()))
     if (take) a.store.set((d: object) => ({ ...d, ...there!.data }))
     // What was asked for before this phone connected is already in its data, unless it just took the copy.
     next.seen[name] = take ? there!.seen : there && old.url === url && old.seen[name] !== undefined ? old.seen[name] : (apps[name]?.asked.at(-1)?.id ?? 0)
     next.main[name] = next.apart[name] = !take
   }
+  await running // One for the old address would mark the new one as up to date.
   kept.set(() => next)
   server.set(() => ({ url, problem: '', last: null }))
   await exchange()
 }
 
-/** Deletes the server's copy and stops sending. Everything stays on the phone. False when the copy couldn't be deleted. */
-export async function disconnectServer(): Promise<boolean> {
-  const gone = await call(kept.get().url, 'copy', 'DELETE').then(() => true, () => false)
+/** Deletes the server's copy and stops sending. Everything stays on the phone. */
+export async function disconnectServer() {
+  const { url } = kept.get()
+  // Nothing new may start, and what is on its way has to land first, or it would put the copy back.
+  kept.set(() => nothing)
+  await running
+  const gone = await call(url, 'copy', 'DELETE').then(() => true, () => false)
   await secrets.remove(KEY)
   kept.set(() => nothing)
   server.set(() => ({ url: '', problem: gone ? '' : "Disconnected, but your server couldn't be reached to delete its copy. Delete the project in Supabase to be sure.", last: null }))
-  return gone
 }
 
 /** Keeps the copy up to date while the app is open. Without a server it does nothing. */

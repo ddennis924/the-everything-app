@@ -54,6 +54,7 @@ Optional. The app works without one. With it, the Claude app can see and change 
 4. In the app, open **Ask**, then its settings, then **Your server**. It gives you the key to save in Supabase as `EVERYTHING_KEY`, and then the address and key for Claude.
 
 - **The phone stays in charge.** It sends a copy a few seconds after you change something. Changes from Claude wait in a list, and the phone makes them by the same rules the next time it opens, with an Undo.
+- **On a new phone,** give the server the new phone's key and connect. An empty phone takes over the copy. If both have something, it asks which one to keep.
 - **Two keys.** The phone's key reads and writes the copy. Claude's key opens only what `ai.ts` allows. There is no way in without one.
 - **What stays on the phone:** your Plaid keys, bank sign-ins and Claude API key.
 - `src/server/` has the code. After changing it, or any rule it shares, run `npm run server` and deploy the function again.

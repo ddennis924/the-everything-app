@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import { useState } from 'react'
-import { claudeAddress, connectServer, disconnectServer, keyForClaude, server, serverKey } from '../../ask/server'
+import { claudeAddress, connectServer, disconnectServer, keyForClaude, server, serverKey, Which } from '../../ask/server'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { tick } from '../../kit/feel'
@@ -14,6 +14,7 @@ export default function ServerScreen() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [copied, setCopied] = useState('')
+  const [asking, setAsking] = useState(false)
 
   const copy = async (what: string, text: string | Promise<string>) => {
     await Clipboard.setStringAsync(await text)
@@ -24,10 +25,12 @@ export default function ServerScreen() {
     if (busy) return
     setBusy(true)
     setProblem('')
+    setAsking(false)
     try {
       await work()
     } catch (e) {
-      setProblem((e as Error).message)
+      if (e instanceof Which) setAsking(true)
+      else setProblem((e as Error).message)
     }
     setBusy(false)
   }
@@ -48,9 +51,15 @@ export default function ServerScreen() {
               {copyRow("Copy Claude's key", keyForClaude)}
             </Section>
             <Section footer="Deletes the copy on your server. Everything stays on this iPhone.">
-              <ActionRow danger busy={busy} label="Disconnect" onPress={() => confirm('Disconnect your server?', "Its copy of your data is deleted, and Claude can't reach it any more.", 'Disconnect', () => void run(async () => void (await disconnectServer())))} />
+              <ActionRow danger busy={busy} label="Disconnect" onPress={() => confirm('Disconnect your server?', "Its copy of your data is deleted, and Claude can't reach it any more.", 'Disconnect', () => void run(disconnectServer))} />
             </Section>
           </>
+        ) : asking ? (
+          <Section title="Which one do you want to keep?" footer="Your server already has a copy from before, and this iPhone has its own setup. The one you don't choose is replaced.">
+            <ActionRow busy={busy} label="Keep the server's copy" onPress={() => void run(() => connectServer(address, 'server'))} />
+            <ActionRow busy={busy} label="Keep what is on this iPhone" onPress={() => void run(() => connectServer(address, 'phone'))} />
+            <ActionRow label="Cancel" onPress={() => setAsking(false)} />
+          </Section>
         ) : (
           <>
             <Section title="1. Give your server a key" footer="In Supabase, open Edge Functions, then Secrets. Save this key there with the name EVERYTHING_KEY.">
@@ -62,7 +71,7 @@ export default function ServerScreen() {
           </>
         )}
       </Screen>
-      <Bar right={url ? [] : [{ icon: 'checkmark', label: 'Connect', main: true, disabled: busy, onPress: () => void run(async () => (address.trim() ? connectServer(address) : Promise.reject(new Error('Paste the address first.')))) }]} />
+      <Bar right={url || asking ? [] : [{ icon: 'checkmark', label: 'Connect', main: true, disabled: busy, onPress: () => void run(async () => (address.trim() ? connectServer(address) : Promise.reject(new Error('Paste the address first.')))) }]} />
     </>
   )
 }

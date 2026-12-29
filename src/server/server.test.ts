@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { asking, takeBack } from '../ask/ask'
-import { claudeAddress, connectServer, disconnectServer, keyForClaude, server, serverKey, tidyAddress } from '../ask/server'
+import { claudeAddress, connectServer, disconnectServer, exchange, keyForClaude, server, serverKey, tidyAddress, Which } from '../ask/server'
 import { rules } from '../apps/bucketwise/ai'
-import { emptyData, setBudget } from '../apps/bucketwise/core/changes'
+import { deleteGoal, emptyData, saveGoal, setBudget } from '../apps/bucketwise/core/changes'
 import { exampleData } from '../apps/bucketwise/example'
 import { store } from '../apps/bucketwise/store'
+import { storage } from '../kit/storage'
 import type { Step } from '../kit/actions'
 import { claudeKey, handle, type Asked, type Db, type Saved } from './server'
 
@@ -20,13 +21,14 @@ const db: Db = {
   },
   clear: async () => { apps = {}; changes = [] },
 }
-let key: string | undefined, sizes: number[]
+let key: string | undefined, hold: (() => Promise<void>) | undefined
 const url = 'https://abc.supabase.co'
 beforeEach(async () => {
-  apps = {}; changes = []; sizes = []
+  if (server.get().url) await disconnectServer() // Each test starts with a phone that has no server.
+  apps = {}; changes = []; hold = undefined
   key = serverKey()
   vi.stubGlobal('fetch', async (to: string, init: RequestInit) => {
-    sizes.push(String(init.body ?? '').length)
+    if (String(init.body ?? '').includes('"main"')) await hold?.()
     return handle(new Request(to, init), db, { Bucketwise: rules }, key)
   })
   asking.set((s) => ({ ...s, turns: [] }))
@@ -93,4 +95,52 @@ it('says what is wrong in plain words', async () => {
   key = undefined
   await expect(connectServer(url)).rejects.toThrow(/EVERYTHING_KEY/)
   await expect(connectServer('http://plain.example')).rejects.toThrow(/https/)
+})
+it('asks before one side replaces the other', async () => {
+  await connectServer(url)
+  const copy = structuredClone(apps)
+  storage.set('server', '{}')
+  await disconnectServer().catch(() => {}) // The phone forgets its server, as a new one would.
+  apps = copy
+  key = serverKey()
+  store.set(() => setBudget('g-food', 5)(emptyData()))
+  await expect(connectServer(url)).rejects.toBeInstanceOf(Which)
+  expect(apps).toEqual(copy)
+  expect(store.get().goals).toHaveLength(0)
+  await connectServer(url, 'server')
+  expect(store.get().goals).toHaveLength(mine().goals.length)
+})
+it('leaves nothing on the server when you disconnect during an upload', async () => {
+  let go = () => {}
+  const uploading = new Promise<void>((started) => {
+    hold = () => new Promise((r) => { go = r; started() })
+  })
+  const connecting = connectServer(url)
+  await uploading
+  const leaving = disconnectServer()
+  await new Promise((r) => setTimeout(r, 20)) // Long enough for a delete that didn't wait.
+  go()
+  await Promise.all([connecting, leaving])
+  expect(apps).toEqual({})
+  expect(server.get().url).toBe('')
+})
+it('sends everything again when the server lost its copy', async () => {
+  await connectServer(url)
+  await db.clear()
+  await exchange()
+  expect((apps.Bucketwise.apart as { transactions: unknown[] }).transactions).toHaveLength(mine().transactions.length)
+})
+it('never keeps half a copy', async () => {
+  const res = await handle(new Request('https://x/everything/sync', { method: 'POST', headers: { 'x-api-key': serverKey() }, body: JSON.stringify({ apps: { Bucketwise: { seen: 0, main: {} } } }) }), db, { Bucketwise: rules }, key)
+  expect(await res.json()).toEqual({ apps: { Bucketwise: { has: false, asked: [] } } })
+  expect(apps).toEqual({})
+})
+it('never lets a waiting change land on something else', async () => {
+  await connectServer(url)
+  await claude('Bucketwise-delete_goal', { goal: 'italy' })
+  expect(changes[0].step.with).toEqual({ goal: 'Italy trip' })
+  const italy = store.get().goals.find((g) => g.name === 'Italy trip')!
+  store.set((d) => saveGoal({ ...italy, id: 'other', name: 'Little Italy trip dinner' })(deleteGoal(italy.id)(d)))
+  await again()
+  expect(store.get().goals.some((g) => g.id === 'other')).toBe(true)
 })

@@ -48,7 +48,7 @@ export function show(text: string, question: string): boolean {
 /** Makes changes that were already accepted in the Claude app, and lists them here with an Undo. */
 export function arrived(steps: Step[]) {
   for (const step of steps) {
-    const { lines, problem } = preview([step])
+    const { lines, problem } = preview([step], true)
     if (problem) add({ question: 'From the Claude app', answer: `One change no longer fit, so it was left out. ${problem}`, problem: true, steps: [] })
     if (!lines.length) continue
     add({ question: 'From the Claude app', answer: '', steps: [step] })
@@ -84,9 +84,9 @@ export async function send(question: string) {
 export const stop = () => stopper?.abort()
 
 /** What a suggestion would change right now, or why it no longer can. */
-export function preview(steps: Step[]): { lines: Line[]; problem: string } {
+export function preview(steps: Step[], exact = false): { lines: Line[]; problem: string } {
   try {
-    return { lines: linesOf(askable, steps), problem: '' }
+    return { lines: linesOf(askable, steps, exact), problem: '' }
   } catch (e) {
     return { lines: [], problem: e instanceof Unclear ? e.message : 'These changes no longer fit your setup.' }
   }

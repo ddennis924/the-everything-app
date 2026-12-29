@@ -11,6 +11,20 @@ const action = (about, takes, run) => ({
 	takes,
 	run
 });
+/** Finds something by the name you'd call it. `exact` takes nothing but its full name. */
+function find(list, name, what, exact = false) {
+	const wanted = name.trim().toLowerCase(), same = list.filter((x) => x.name.toLowerCase() === wanted);
+	const close = same.length || exact ? same : list.filter((x) => x.name.toLowerCase().includes(wanted));
+	if (close.length === 1) return close[0];
+	throw new Unclear(close.length ? `More than one ${what} fits "${name}": ${close.map((x) => x.name).join(", ")}.` : `There is no ${what} called "${name}". There is: ${list.map((x) => x.name).join(", ") || "none yet"}.`);
+}
+/** The same step with full names in place of loose ones, so it can't mean something else later on. */
+function settle(takes, given, d, exact) {
+	return Object.fromEntries(Object.entries(given).map(([key, v]) => {
+		const f = takes[key];
+		return [key, f.kind === "text" && f.of ? find(f.of(d), v, key, exact).name : v];
+	}));
+}
 /** Checks details that came from outside against what an action takes. Throws `Unclear` for anything that doesn't fit. */
 function check(takes, given) {
 	if (typeof given !== "object" || given === null || Array.isArray(given)) throw new Unclear("The details have to be an object.");
@@ -22,6 +36,7 @@ function check(takes, given) {
 		const wrong = (need) => new Unclear(`"${key}" has to be ${need}.`);
 		if (f.kind === "number" && v !== null) {
 			if (typeof v !== "number" || !Number.isFinite(v)) throw wrong("a number");
+			if (f.whole && !Number.isInteger(v)) throw wrong("a whole number");
 			if (v < (f.min ?? 0) || v > (f.max ?? 1e9)) throw wrong(`from ${f.min ?? 0} to ${f.max ?? 1e9}`);
 		}
 		if (f.kind === "yes" && typeof v !== "boolean") throw wrong("true or false");
@@ -78,19 +93,29 @@ function schema(takes) {
 	};
 }
 /** What every app's data would be after these steps. Nothing is saved. Throws `Unclear` when a step can't be done. */
-function tryOut(apps, steps) {
+const tryOut = (apps, steps, exact = false) => work(apps, steps, exact).after;
+function work(apps, steps, exact) {
+	const settled = [];
 	const after = /* @__PURE__ */ new Map();
 	for (const step of steps) {
 		const app = Object.hasOwn(apps, step.app) ? apps[step.app] : void 0;
 		if (!app) throw new Unclear(`There is no app called "${step.app}".`);
 		const what = Object.hasOwn(app.actions, step.do) ? app.actions[step.do] : void 0;
 		if (!what) throw new Unclear(`${step.app} has no change called "${step.do}".`);
-		after.set(step.app, what.run(after.get(step.app) ?? app.store.get(), check(what.takes, step.with)));
+		const now = after.get(step.app) ?? app.store.get(), given = settle(what.takes, check(what.takes, step.with), now, exact);
+		settled.push({
+			...step,
+			with: given
+		});
+		after.set(step.app, what.run(now, given));
 	}
-	return after;
+	return {
+		after,
+		settled
+	};
 }
 /** Everything these steps would make different from how it is right now. */
-const linesOf = (apps, steps) => [...tryOut(apps, steps)].flatMap(([name, after]) => apps[name].lines(apps[name].store.get(), after));
+const linesOf = (apps, steps, exact = false) => [...tryOut(apps, steps, exact)].flatMap(([name, after]) => apps[name].lines(apps[name].store.get(), after));
 /** Every change as a tool for an AI, in an order that never changes. */
 const toolsFor = (apps, payments) => Object.entries(apps).flatMap(([app, { actions, find }]) => [...Object.entries(actions).map(([name, a]) => ({
 	name: `${app}-${name}`,
@@ -115,12 +140,12 @@ function useTool(apps, steps, tool, given, payments) {
 			};
 		}
 		if (at < 0 || !known) throw new Unclear(`There is no tool called "${tool}".`);
-		const step = {
+		const { after, settled } = work(apps, [...steps, {
 			app,
 			do: name,
 			with: given
-		}, after = tryOut(apps, [...steps, step]);
-		steps.push(step);
+		}], false);
+		steps.push(settled.at(-1));
 		return {
 			content: JSON.stringify({
 				differences: linesOf(apps, steps).map((l) => `${l.what}: ${l.was ? `${l.was} -> ` : ""}${l.now}`),
@@ -172,6 +197,11 @@ const plural = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : 
 let count = 0;
 /** Good enough to tell your own things apart. Not for anything secret. */
 const newId = () => `${Date.now().toString(36)}${(count++).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+/** To the cent, with a plus for money coming in. */
+const cents = (n) => `${n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2
+})}`;
 // src/apps/bucketwise/core/accounts.ts
 /** An account the way your bank shows it: its name and last four digits. */
 const accountName = (a) => a ? `${a.name}${a.mask ? ` ••${a.mask}` : ""}` : "";
@@ -17409,14 +17439,6 @@ function headline(plan) {
 // src/apps/bucketwise/ai.ts
 const { other: _other, ...KINDS } = CATEGORIES;
 const { bucket: _bucket, ...ELSEWHERE } = NOT_COUNTED;
-/** Finds something by the name you'd call it. */
-function find(list, name, what) {
-	const wanted = name.trim().toLowerCase();
-	const exact = list.filter((x) => x.name.toLowerCase() === wanted), close = exact.length ? exact : list.filter((x) => x.name.toLowerCase().includes(wanted));
-	if (close.length === 1) return close[0];
-	const names = list.map((x) => x.name).join(", ") || "none yet";
-	throw new Unclear(close.length ? `More than one ${what} fits "${name}": ${close.map((x) => x.name).join(", ")}.` : `There is no ${what} called "${name}". There is: ${names}.`);
-}
 const right = (problem) => {
 	if (problem) throw new Unclear(problem);
 };
@@ -17432,22 +17454,25 @@ const holders = (d) => d.accounts.filter((a) => a.type !== "credit" && a.type !=
 	...a,
 	name: accountName(a)
 }));
-/** Where a payment can go: a group by its name, or money that isn't spending. */
-function placeFor(d, name) {
-	const also = {
+/** Where a payment can go: one of your groups, or money that isn't spending. */
+const places = (d) => {
+	const also = Object.entries({
 		...INCOME,
 		...ELSEWHERE
-	};
-	return d.groups.find((g) => g.name.toLowerCase() === name.trim().toLowerCase())?.id ?? byLabel(also, name) ?? find([...d.groups, ...Object.entries(also).map(([id, label]) => ({
+	}).filter(([, label]) => !d.groups.some((g) => g.name.toLowerCase() === label.toLowerCase()));
+	return [...d.groups, ...also.map(([id, label]) => ({
 		id,
 		name: label
-	}))], name, "group").id;
-}
+	}))];
+};
+const placeFor = (d, name) => find(places(d), name, "group").id;
+const groups = (d) => d.groups, goals = (d) => d.goals, jobsOf = (d) => d.profile.jobs;
 const paid = (d, id) => sure(d.transactions.find((t) => t.id === id), `There is no payment with the id "${id}".`);
 const actions = {
 	set_group_amount: action("Sets how much a spending group may cost each month. Use it to raise, lower or clear a budget.", {
 		group: {
 			kind: "text",
+			of: groups,
 			about: "The group's name.",
 			needed: true
 		},
@@ -17461,6 +17486,7 @@ const actions = {
 	save_group: action("Adds a spending group, or renames one or changes which kinds of spending go in it by themselves.", {
 		group: {
 			kind: "text",
+			of: groups,
 			about: "The group to change. Leave it out to add a new one."
 		},
 		name: {
@@ -17492,6 +17518,7 @@ const actions = {
 	}),
 	delete_group: action("Deletes a spending group. Its payments then wait to be sorted again.", { group: {
 		kind: "text",
+		of: groups,
 		about: "The group's name.",
 		needed: true
 	} }, (d, v) => {
@@ -17501,6 +17528,7 @@ const actions = {
 	save_goal: action("Adds a savings goal or changes one. Use it for a new target, date, account or name.", {
 		goal: {
 			kind: "text",
+			of: goals,
 			about: "The goal to change. Leave it out to add a new one."
 		},
 		name: {
@@ -17526,6 +17554,7 @@ const actions = {
 		},
 		account: {
 			kind: "text",
+			of: holders,
 			about: "The account the money is in."
 		},
 		whole_account: {
@@ -17588,17 +17617,20 @@ const actions = {
 	}),
 	delete_goal: action("Deletes a savings goal.", { goal: {
 		kind: "text",
+		of: goals,
 		about: "The goal's name.",
 		needed: true
 	} }, (d, v) => deleteGoal(find(d.goals, v.goal, "goal").id)(d)),
 	move_goal: action("Changes how important a goal is. Goals higher in the list get money first.", {
 		goal: {
 			kind: "text",
+			of: goals,
 			about: "The goal's name.",
 			needed: true
 		},
 		place: {
 			kind: "number",
+			whole: true,
 			min: 1,
 			about: "Its new place in the list. 1 is the most important.",
 			needed: true
@@ -17619,6 +17651,7 @@ const actions = {
 		},
 		group: {
 			kind: "text",
+			of: places,
 			about: "A group, or a kind of money that is not spending.",
 			needed: true
 		}
@@ -17636,6 +17669,7 @@ const actions = {
 		},
 		group: {
 			kind: "text",
+			of: places,
 			about: "A group, or a kind of money that is not spending.",
 			needed: true
 		}
@@ -17643,6 +17677,7 @@ const actions = {
 	save_job: action("Adds a job or changes one: pay, bonus, and what is taken out of the paycheck.", {
 		job: {
 			kind: "text",
+			of: jobsOf,
 			about: "The job to change. Leave it out to add a new one."
 		},
 		name: {
@@ -17738,6 +17773,7 @@ const actions = {
 	}),
 	delete_job: action("Deletes a job.", { job: {
 		kind: "text",
+		of: jobsOf,
 		about: "The job's name.",
 		needed: true
 	} }, (d, v) => {
@@ -17750,6 +17786,7 @@ const actions = {
 	set_taxes: action("Changes what taxes are worked out from: where you live, how you file, other income and deductions.", {
 		tax_year: {
 			kind: "number",
+			whole: true,
 			min: TAX_YEARS[0],
 			max: TAX_YEARS.at(-1),
 			about: "The tax year."
@@ -17766,6 +17803,7 @@ const actions = {
 		},
 		children: {
 			kind: "number",
+			whole: true,
 			max: 8,
 			about: "Children under 17."
 		},
@@ -17847,7 +17885,9 @@ const where = (d, category) => d.groups.find((g) => g.id === category)?.name ?? 
 	...INCOME,
 	...NOT_COUNTED
 }[category ?? ""] ?? "Not sorted";
-const yes = (v) => v ? "Yes" : "No", percent = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${dollars(n)} a month`;
+/** Whole dollars when it is, and cents when it isn't, so no difference is hidden by rounding. */
+const money = (n) => Number.isInteger(n) ? dollars(n) : cents(n).replace("+", "");
+const yes = (v) => v ? "Yes" : "No", percent = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${money(n)} a month`;
 const kinds = (holds) => holds.map((k) => CATEGORIES[k] ?? k).join(", ") || "only what you put in it";
 /** Everything that differs, worked out from the two versions themselves. */
 function lines(a, b) {
@@ -17876,8 +17916,8 @@ function lines(a, b) {
 			put(`${name}: what goes in`, kinds(was.holds), kinds(now.holds));
 		}
 	}
-	const goal = (g) => g.mode === "monthly" ? monthly(g.monthlyAmount) : `${dollars(g.target)} by ${monthName(g.targetDate)}`;
-	const kept = (g, d) => g.accountId ? `${g.wholeAccount ? "All of" : `${dollars(g.saved)} in`} ${accountName(d.accounts.find((x) => x.id === g.accountId)) || "an account"}` : `${dollars(g.saved)} saved`;
+	const goal = (g) => g.mode === "monthly" ? monthly(g.monthlyAmount) : `${money(g.target)} by ${monthName(g.targetDate)}`;
+	const kept = (g, d) => g.accountId ? `${g.wholeAccount ? "All of" : `${money(g.saved)} in`} ${accountName(d.accounts.find((x) => x.id === g.accountId)) || "an account"}` : `${money(g.saved)} saved`;
 	for (const id of ids(a.goals, b.goals)) {
 		const was = a.goals.find((g) => g.id === id), now = b.goals.find((g) => g.id === id), name = (now ?? was).name;
 		if (!was) out.push({
@@ -17902,7 +17942,7 @@ function lines(a, b) {
 	}
 	const both = (x, y) => x.filter((g) => y.some((h) => h.id === g.id)).map((g) => g.id);
 	if (both(a.goals, b.goals).join() !== both(b.goals, a.goals).join()) put("Goals, most important first", a.goals.map((g) => g.name).join(", "), b.goals.map((g) => g.name).join(", "));
-	const job = (j) => `${dollars(j.amount)} ${j.unit === "hour" ? "an hour" : "a year"}`;
+	const job = (j) => `${money(j.amount)} ${j.unit === "hour" ? "an hour" : "a year"}`;
 	for (const id of ids(a.profile.jobs, b.profile.jobs)) {
 		const was = a.profile.jobs.find((j) => j.id === id), now = b.profile.jobs.find((j) => j.id === id), name = (now ?? was).name;
 		if (!now) {
@@ -17924,7 +17964,7 @@ function lines(a, b) {
 		put(`${name}: self-employed`, yes(from.kind === "self"), yes(now.kind === "self"));
 		put(`${name}: whose`, from.who === "you" ? "Yours" : "Your spouse's", now.who === "you" ? "Yours" : "Your spouse's");
 		if (now.unit === "hour") put(`${name}: hours a week`, String(from.hoursPerWeek), String(now.hoursPerWeek));
-		put(`${name}: bonus`, dollars(from.bonus), dollars(now.bonus));
+		put(`${name}: bonus`, money(from.bonus), money(now.bonus));
 		if (now.bonus) put(`${name}: bonus month`, MONTHS[from.bonusMonth - 1], MONTHS[now.bonusMonth - 1]);
 		put(`${name}: into retirement`, percent(from.retirementPct), percent(now.retirementPct));
 		put(`${name}: Roth`, yes(from.retirementRoth), yes(now.retirementRoth));
@@ -17942,9 +17982,9 @@ function lines(a, b) {
 	put("City or county income tax", percent(p.localPct), percent(q.localPct));
 	put("50 or older", yes(p.over50You), yes(q.over50You));
 	put("Spouse 50 or older", yes(p.over50Spouse), yes(q.over50Spouse));
-	put("Other income a year", dollars(p.otherIncome), dollars(q.otherIncome));
-	put("Property tax a year", dollars(p.propertyTax), dollars(q.propertyTax));
-	put("Other deductions a year", dollars(p.itemized), dollars(q.itemized));
+	put("Other income a year", money(p.otherIncome), money(q.otherIncome));
+	put("Property tax a year", money(p.propertyTax), money(q.propertyTax));
+	put("Other deductions a year", money(p.itemized), money(q.itemized));
 	put("Inflation a year", percent(a.settings.inflationPct), percent(b.settings.inflationPct));
 	put("Bonuses go to goals", yes(a.settings.bonusToGoals), yes(b.settings.bonusToGoals));
 	const gone = new Set(a.groups.filter((g) => !b.groups.some((h) => h.id === g.id)).map((g) => g.id));
@@ -17958,7 +17998,7 @@ function lines(a, b) {
 		for (const t of b.transactions) {
 			const was = own.get(t.id);
 			if (was === t.ownCategory || was && gone.has(was) || !t.ownCategory && ruled.has(nameKey(t.name))) continue;
-			put(`${tidy(t.name)}, ${dollars(Math.abs(t.amount))} on ${shortDay(t.date)}`, was ? where(a, was) : "Not chosen by you", t.ownCategory ? where(b, t.ownCategory) : "Automatic");
+			put(`${tidy(t.name)}, ${money(Math.abs(t.amount))} on ${shortDay(t.date)}`, was ? where(a, was) : "Not chosen by you", t.ownCategory ? where(b, t.ownCategory) : "Automatic");
 		}
 	}
 	return out;
@@ -18161,14 +18201,15 @@ async function sync({ zone, apps }, db, rules) {
 	const out = { apps: {} };
 	for (const [name, { seen, main, apart }] of Object.entries(apps)) {
 		if (!Object.hasOwn(rules, name)) continue;
-		if (main) await db.write(name, {
+		const has = Boolean(apart ?? await db.read(name));
+		if (main && has) await db.write(name, {
 			main,
 			apart,
 			seen,
 			zone
 		});
 		out.apps[name] = {
-			has: Boolean(main ?? await db.read(name)),
+			has,
 			asked: await db.asked(name, seen)
 		};
 	}
@@ -18193,7 +18234,7 @@ async function load(db, rules) {
 			}
 		};
 		for (const { step } of await db.asked(name, saved.seen)) try {
-			d = tryOut(apps, [step]).get(name);
+			d = tryOut(apps, [step], true).get(name);
 		} catch (e) {
 			if (!(e instanceof Unclear)) throw e;
 		}

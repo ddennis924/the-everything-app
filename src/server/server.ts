@@ -54,8 +54,10 @@ async function sync({ zone, apps }: ToServer, db: Db, rules: Record<string, AppR
   const out: FromServer = { apps: {} }
   for (const [name, { seen, main, apart }] of Object.entries(apps)) {
     if (!Object.hasOwn(rules, name)) continue
-    if (main) await db.write(name, { main, apart, seen, zone })
-    out.apps[name] = { has: Boolean(main ?? (await db.read(name))), asked: await db.asked(name, seen) }
+    // Half a copy is worse than none, so the first one has to be whole. The phone sees `has` and sends it all.
+    const has = Boolean(apart ?? (await db.read(name)))
+    if (main && has) await db.write(name, { main, apart, seen, zone })
+    out.apps[name] = { has, asked: await db.asked(name, seen) }
   }
   return out
 }
@@ -71,7 +73,7 @@ async function load(db: Db, rules: Record<string, AppRules>): Promise<Apps> {
     apps[name] = { ...r, store: { get: () => d, set: (change) => void (d = change(d)) } }
     for (const { step } of await db.asked(name, saved.seen)) {
       try {
-        d = tryOut(apps, [step]).get(name)
+        d = tryOut(apps, [step], true).get(name)
       } catch (e) {
         if (!(e instanceof Unclear)) throw e // It no longer fits, and the phone will skip it too.
       }

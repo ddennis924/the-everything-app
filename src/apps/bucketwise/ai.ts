@@ -1,6 +1,6 @@
-import { action, Unclear, type AppRules, type Line } from '../../kit/actions'
+import { action, find, Unclear, type AppRules, type Line } from '../../kit/actions'
 import { MONTHS, monthName, shortDay, today } from '../../kit/date'
-import { dollars, newId, plural } from '../../kit/text'
+import { cents, dollars, newId, plural } from '../../kit/text'
 import { accountName } from './core/accounts'
 import { MOST_GROUPS } from './core/groups'
 import { addMonths, goalKind, goalProblem, isBucket, newGoal, savedFor } from './core/plan'
@@ -18,14 +18,6 @@ import { headline, planOf, spendingOf } from './core/work'
 const { other: _other, ...KINDS } = CATEGORIES
 const { bucket: _bucket, ...ELSEWHERE } = NOT_COUNTED
 
-/** Finds something by the name you'd call it. */
-function find<T extends { name: string }>(list: T[], name: string, what: string): T {
-  const wanted = name.trim().toLowerCase()
-  const exact = list.filter((x) => x.name.toLowerCase() === wanted), close = exact.length ? exact : list.filter((x) => x.name.toLowerCase().includes(wanted))
-  if (close.length === 1) return close[0]
-  const names = list.map((x) => x.name).join(', ') || 'none yet'
-  throw new Unclear(close.length ? `More than one ${what} fits "${name}": ${close.map((x) => x.name).join(', ')}.` : `There is no ${what} called "${name}". There is: ${names}.`)
-}
 const right = (problem: string) => {
   if (problem) throw new Unclear(problem)
 }
@@ -40,21 +32,23 @@ const byLabel = (labels: Record<string, string>, label: string) => Object.keys(l
 const given = <T extends object>(change: { [K in keyof T]?: T[K] | undefined }): Partial<T> => Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)) as Partial<T>
 
 const holders = (d: Data) => d.accounts.filter((a) => a.type !== 'credit' && a.type !== 'loan').map((a) => ({ ...a, name: accountName(a) }))
-/** Where a payment can go: a group by its name, or money that isn't spending. */
-function placeFor(d: Data, name: string): string {
-  const also = { ...INCOME, ...ELSEWHERE }
-  return d.groups.find((g) => g.name.toLowerCase() === name.trim().toLowerCase())?.id ?? byLabel(also, name) ?? find([...d.groups, ...Object.entries(also).map(([id, label]) => ({ id, name: label }))], name, 'group').id
+/** Where a payment can go: one of your groups, or money that isn't spending. */
+const places = (d: Data) => {
+  const also = Object.entries({ ...INCOME, ...ELSEWHERE }).filter(([, label]) => !d.groups.some((g) => g.name.toLowerCase() === label.toLowerCase()))
+  return [...d.groups, ...also.map(([id, label]) => ({ id, name: label }))]
 }
+const placeFor = (d: Data, name: string) => find<{ id: string; name: string }>(places(d), name, 'group').id
+const groups = (d: Data) => d.groups, goals = (d: Data) => d.goals, jobsOf = (d: Data) => d.profile.jobs
 const paid = (d: Data, id: string) => sure(d.transactions.find((t) => t.id === id), `There is no payment with the id "${id}".`)
 
 const actions: AppRules<Data>['actions'] = {
   set_group_amount: action('Sets how much a spending group may cost each month. Use it to raise, lower or clear a budget.', {
-    group: { kind: 'text', about: "The group's name.", needed: true },
+    group: { kind: 'text', of: groups, about: "The group's name.", needed: true },
     amount: { kind: 'number', orNone: true, about: 'Dollars a month. Null goes back to what is usually spent.', needed: true },
   }, (d: Data, v) => setBudget(find(d.groups, v.group, 'group').id, v.amount)(d)),
 
   save_group: action('Adds a spending group, or renames one or changes which kinds of spending go in it by themselves.', {
-    group: { kind: 'text', about: 'The group to change. Leave it out to add a new one.' },
+    group: { kind: 'text', of: groups, about: 'The group to change. Leave it out to add a new one.' },
     name: { kind: 'text', about: 'Its new name. Needed for a new group.' },
     kinds: { kind: 'list', options: Object.values(KINDS), about: 'All kinds of spending that belong in it. A kind leaves the group it was in. Replaces the current list.' },
     amount: { kind: 'number', about: 'Dollars a month.' },
@@ -68,19 +62,19 @@ const actions: AppRules<Data>['actions'] = {
     return saveGroup(group, v.amount ?? d.budgets[group.id] ?? null)(d)
   }),
 
-  delete_group: action('Deletes a spending group. Its payments then wait to be sorted again.', { group: { kind: 'text', about: "The group's name.", needed: true } }, (d: Data, v) => {
+  delete_group: action('Deletes a spending group. Its payments then wait to be sorted again.', { group: { kind: 'text', of: groups, about: "The group's name.", needed: true } }, (d: Data, v) => {
     if (d.groups.length < 2) throw new Unclear('At least one group has to stay.')
     return deleteGroup(find(d.groups, v.group, 'group').id)(d)
   }),
 
   save_goal: action('Adds a savings goal or changes one. Use it for a new target, date, account or name.', {
-    goal: { kind: 'text', about: 'The goal to change. Leave it out to add a new one.' },
+    goal: { kind: 'text', of: goals, about: 'The goal to change. Leave it out to add a new one.' },
     name: { kind: 'text', about: 'Its new name. Needed for a new goal.' },
     type: { kind: 'text', options: ['bucket', 'long-term'], about: 'bucket: money set aside to spend, such as a vacation or a rainy day. long-term: a house, retirement.' },
     amount: { kind: 'number', about: 'Dollars needed in all, for a goal with a date.' },
     by: { kind: 'month', about: 'When it should be ready.' },
     monthly: { kind: 'number', about: 'A fixed number of dollars every month, in place of an amount and a date.' },
-    account: { kind: 'text', about: 'The account the money is in.' },
+    account: { kind: 'text', of: holders, about: 'The account the money is in.' },
     whole_account: { kind: 'yes', about: 'The whole balance of that account belongs to this goal.' },
     saved: { kind: 'number', about: 'Dollars saved so far, when it does not follow a whole account.' },
     yearly_return: { kind: 'number', max: 20, about: 'Expected return in percent a year. Long-term only.' },
@@ -107,11 +101,11 @@ const actions: AppRules<Data>['actions'] = {
     return saveGoal(g)(d)
   }),
 
-  delete_goal: action('Deletes a savings goal.', { goal: { kind: 'text', about: "The goal's name.", needed: true } }, (d: Data, v) => deleteGoal(find(d.goals, v.goal, 'goal').id)(d)),
+  delete_goal: action('Deletes a savings goal.', { goal: { kind: 'text', of: goals, about: "The goal's name.", needed: true } }, (d: Data, v) => deleteGoal(find(d.goals, v.goal, 'goal').id)(d)),
 
   move_goal: action('Changes how important a goal is. Goals higher in the list get money first.', {
-    goal: { kind: 'text', about: "The goal's name.", needed: true },
-    place: { kind: 'number', min: 1, about: 'Its new place in the list. 1 is the most important.', needed: true },
+    goal: { kind: 'text', of: goals, about: "The goal's name.", needed: true },
+    place: { kind: 'number', whole: true, min: 1, about: 'Its new place in the list. 1 is the most important.', needed: true },
   }, (d: Data, v) => {
     const goal = find(d.goals, v.goal, 'goal'), goals = d.goals.filter((g) => g.id !== goal.id)
     goals.splice(Math.round(v.place) - 1, 0, goal)
@@ -120,7 +114,7 @@ const actions: AppRules<Data>['actions'] = {
 
   sort_name: action('Puts every payment with the same name in one group, now and later. Use it for "always put this shop in that group".', {
     name: { kind: 'text', about: 'The payment name, as it is shown.', needed: true },
-    group: { kind: 'text', about: 'A group, or a kind of money that is not spending.', needed: true },
+    group: { kind: 'text', of: places, about: 'A group, or a kind of money that is not spending.', needed: true },
   }, (d: Data, v) => {
     const key = nameKey(v.name), like = d.transactions.find((t) => nameKey(t.name) === key || tidy(t.name).toLowerCase() === v.name.toLowerCase())
     if (!like) throw new Unclear(`No payment is called "${v.name}".`)
@@ -130,11 +124,11 @@ const actions: AppRules<Data>['actions'] = {
 
   sort_payment: action('Puts one payment in a group. Use it for a one-off.', {
     payment: { kind: 'text', about: 'The id of the payment, from find_payments.', needed: true },
-    group: { kind: 'text', about: 'A group, or a kind of money that is not spending.', needed: true },
+    group: { kind: 'text', of: places, about: 'A group, or a kind of money that is not spending.', needed: true },
   }, (d: Data, v) => setCategory(paid(d, v.payment).id, placeFor(d, v.group))(d)),
 
   save_job: action('Adds a job or changes one: pay, bonus, and what is taken out of the paycheck.', {
-    job: { kind: 'text', about: 'The job to change. Leave it out to add a new one.' },
+    job: { kind: 'text', of: jobsOf, about: 'The job to change. Leave it out to add a new one.' },
     name: { kind: 'text', about: 'Its new name.' },
     self_employed: { kind: 'yes', about: 'Self-employed. The pay is then the yearly profit.' },
     spouse: { kind: 'yes', about: "It is the spouse's job." },
@@ -164,16 +158,16 @@ const actions: AppRules<Data>['actions'] = {
     return setProfile({ ...d.profile, jobs: old ? jobs.map((j) => (j.id === job.id ? job : j)) : [...jobs, job] })(d)
   }),
 
-  delete_job: action('Deletes a job.', { job: { kind: 'text', about: "The job's name.", needed: true } }, (d: Data, v) => {
+  delete_job: action('Deletes a job.', { job: { kind: 'text', of: jobsOf, about: "The job's name.", needed: true } }, (d: Data, v) => {
     const { id } = find(d.profile.jobs, v.job, 'job')
     return setProfile({ ...d.profile, jobs: d.profile.jobs.filter((j) => j.id !== id) })(d)
   }),
 
   set_taxes: action('Changes what taxes are worked out from: where you live, how you file, other income and deductions.', {
-    tax_year: { kind: 'number', min: TAX_YEARS[0], max: TAX_YEARS.at(-1), about: 'The tax year.' },
+    tax_year: { kind: 'number', whole: true, min: TAX_YEARS[0], max: TAX_YEARS.at(-1), about: 'The tax year.' },
     state: { kind: 'text', options: Object.values(STATES), about: 'The state you live in.' },
     filing: { kind: 'text', options: STATUSES.map(([, label]) => label), about: 'How you file.' },
-    children: { kind: 'number', max: 8, about: 'Children under 17.' },
+    children: { kind: 'number', whole: true, max: 8, about: 'Children under 17.' },
     new_york_city: { kind: 'yes', about: 'Lives in New York City.' },
     city_or_county_percent: { kind: 'number', max: 10, about: 'City or county income tax in percent.' },
     over_50: { kind: 'yes', about: 'You are 50 or older.' },
@@ -204,7 +198,9 @@ const actions: AppRules<Data>['actions'] = {
 }
 
 const where = (d: Data, category: string | undefined) => d.groups.find((g) => g.id === category)?.name ?? { ...CATEGORIES, ...INCOME, ...NOT_COUNTED }[category ?? ''] ?? 'Not sorted'
-const yes = (v: boolean) => (v ? 'Yes' : 'No'), percent = (n: number) => `${n}%`, monthly = (n: number | null | undefined) => (n == null ? 'the usual amount' : `${dollars(n)} a month`)
+/** Whole dollars when it is, and cents when it isn't, so no difference is hidden by rounding. */
+const money = (n: number) => (Number.isInteger(n) ? dollars(n) : cents(n).replace('+', ''))
+const yes = (v: boolean) => (v ? 'Yes' : 'No'), percent = (n: number) => `${n}%`, monthly = (n: number | null | undefined) => (n == null ? 'the usual amount' : `${money(n)} a month`)
 const kinds = (holds: string[]) => holds.map((k) => CATEGORIES[k] ?? k).join(', ') || 'only what you put in it'
 
 /** Everything that differs, worked out from the two versions themselves. */
@@ -223,8 +219,8 @@ function lines(a: Data, b: Data): Line[] {
       put(`${name}: what goes in`, kinds(was.holds), kinds(now.holds))
     }
   }
-  const goal = (g: Goal) => (g.mode === 'monthly' ? monthly(g.monthlyAmount) : `${dollars(g.target)} by ${monthName(g.targetDate)}`)
-  const kept = (g: Goal, d: Data) => (g.accountId ? `${g.wholeAccount ? 'All of' : `${dollars(g.saved)} in`} ${accountName(d.accounts.find((x) => x.id === g.accountId)) || 'an account'}` : `${dollars(g.saved)} saved`)
+  const goal = (g: Goal) => (g.mode === 'monthly' ? monthly(g.monthlyAmount) : `${money(g.target)} by ${monthName(g.targetDate)}`)
+  const kept = (g: Goal, d: Data) => (g.accountId ? `${g.wholeAccount ? 'All of' : `${money(g.saved)} in`} ${accountName(d.accounts.find((x) => x.id === g.accountId)) || 'an account'}` : `${money(g.saved)} saved`)
   for (const id of ids(a.goals, b.goals)) {
     const was = a.goals.find((g) => g.id === id), now = b.goals.find((g) => g.id === id), name = (now ?? was)!.name
     if (!was) out.push({ what: name, was: '', now: `New ${now!.kind === 'bucket' ? 'bucket' : 'long-term goal'}, ${goal(now!)}${now!.saved || now!.accountId ? `. ${kept(now!, b)}` : ''}` })
@@ -243,7 +239,7 @@ function lines(a: Data, b: Data): Line[] {
   const both = (x: Goal[], y: Goal[]) => x.filter((g) => y.some((h) => h.id === g.id)).map((g) => g.id)
   if (both(a.goals, b.goals).join() !== both(b.goals, a.goals).join()) put('Goals, most important first', a.goals.map((g) => g.name).join(', '), b.goals.map((g) => g.name).join(', '))
 
-  const job = (j: Job) => `${dollars(j.amount)} ${j.unit === 'hour' ? 'an hour' : 'a year'}`
+  const job = (j: Job) => `${money(j.amount)} ${j.unit === 'hour' ? 'an hour' : 'a year'}`
   for (const id of ids(a.profile.jobs, b.profile.jobs)) {
     const was = a.profile.jobs.find((j) => j.id === id), now = b.profile.jobs.find((j) => j.id === id), name = (now ?? was)!.name
     if (!now) {
@@ -257,7 +253,7 @@ function lines(a: Data, b: Data): Line[] {
     put(`${name}: self-employed`, yes(from.kind === 'self'), yes(now.kind === 'self'))
     put(`${name}: whose`, from.who === 'you' ? 'Yours' : "Your spouse's", now.who === 'you' ? 'Yours' : "Your spouse's")
     if (now.unit === 'hour') put(`${name}: hours a week`, String(from.hoursPerWeek), String(now.hoursPerWeek))
-    put(`${name}: bonus`, dollars(from.bonus), dollars(now.bonus))
+    put(`${name}: bonus`, money(from.bonus), money(now.bonus))
     if (now.bonus) put(`${name}: bonus month`, MONTHS[from.bonusMonth - 1], MONTHS[now.bonusMonth - 1])
     put(`${name}: into retirement`, percent(from.retirementPct), percent(now.retirementPct))
     put(`${name}: Roth`, yes(from.retirementRoth), yes(now.retirementRoth))
@@ -275,9 +271,9 @@ function lines(a: Data, b: Data): Line[] {
   put('City or county income tax', percent(p.localPct), percent(q.localPct))
   put('50 or older', yes(p.over50You), yes(q.over50You))
   put('Spouse 50 or older', yes(p.over50Spouse), yes(q.over50Spouse))
-  put('Other income a year', dollars(p.otherIncome), dollars(q.otherIncome))
-  put('Property tax a year', dollars(p.propertyTax), dollars(q.propertyTax))
-  put('Other deductions a year', dollars(p.itemized), dollars(q.itemized))
+  put('Other income a year', money(p.otherIncome), money(q.otherIncome))
+  put('Property tax a year', money(p.propertyTax), money(q.propertyTax))
+  put('Other deductions a year', money(p.itemized), money(q.itemized))
   put('Inflation a year', percent(a.settings.inflationPct), percent(b.settings.inflationPct))
   put('Bonuses go to goals', yes(a.settings.bonusToGoals), yes(b.settings.bonusToGoals))
 
@@ -292,7 +288,7 @@ function lines(a: Data, b: Data): Line[] {
     for (const t of b.transactions) {
       const was = own.get(t.id)
       if (was === t.ownCategory || (was && gone.has(was)) || (!t.ownCategory && ruled.has(nameKey(t.name)))) continue
-      put(`${tidy(t.name)}, ${dollars(Math.abs(t.amount))} on ${shortDay(t.date)}`, was ? where(a, was) : 'Not chosen by you', t.ownCategory ? where(b, t.ownCategory) : 'Automatic')
+      put(`${tidy(t.name)}, ${money(Math.abs(t.amount))} on ${shortDay(t.date)}`, was ? where(a, was) : 'Not chosen by you', t.ownCategory ? where(b, t.ownCategory) : 'Automatic')
     }
   }
   return out

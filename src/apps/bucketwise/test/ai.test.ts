@@ -49,6 +49,7 @@ it('refuses what the screens would refuse', () => {
     ['set_group_amount', { group: 'Food' }, /Missing: amount/],
     ['set_group_amount', { group: 'Food', amount: 5, sneaky: 1 }, /no "sneaky"/],
     ['set_taxes', { state: 'Atlantis' }, /one of/],
+    ['set_taxes', { tax_year: 2026.5 }, /whole/],
     ['toString', {}, /no change called/],
   ]
   for (const [name, details, why] of bad) expect(() => lines(step(name, details)), name).toThrow(why)
@@ -66,6 +67,10 @@ it('says every difference each kind of change makes', () => {
   for (const s of all) expect(lines(s).length, s.do).toBeGreaterThan(0)
   expect(new Set(all.map((s) => s.do)).size + 3).toBe(Object.keys(rules.actions).length) // The other three are tested above.
   expect(lines(step('set_taxes', { state: 'Texas' }))).toHaveLength(1)
+})
+it('shows changes smaller than a dollar', () => {
+  const job = exampleData().profile.jobs[0].name
+  expect(lines(step('save_job', { job, health_monthly: 165.4 }))).toEqual([{ what: `${job}: health premiums`, was: '$165 a month', now: '$165.40 a month' }])
 })
 it('works before anything is filled in', () => {
   const { apps } = setup(emptyData())

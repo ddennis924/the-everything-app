@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { storage } from '../../../kit/storage'
 import { addItems, applySync, emptyData, moveGoal, removeItem, restoreChoices, saveGoal, setBudget, setCategory } from '../store'
 import { exampleData } from '../example'
 import type { SyncResult } from '../plaid'
@@ -48,4 +49,20 @@ it('undoes a choice for every payment with a name, and keeps earlier choices and
   d = restoreChoices(before)(applySync('i', result({ changed: [charge('a3')] }), now)(d))
   expect(d.rules).toEqual({})
   expect(Object.fromEntries(d.transactions.map((t) => [t.id, t.ownCategory]))).toEqual({ a1: 'giving', a2: undefined, a3: undefined })
+})
+it('keeps payments saved by an older version, which had them with everything else', async () => {
+  const d = exampleData()
+  storage.set('bucketwise', JSON.stringify(d))
+  storage.set('bucketwise.payments', '')
+  vi.resetModules()
+  const first = await import('../store')
+  first.store.set(first.setBudget('g-food', 1))
+  vi.resetModules()
+  const { store } = await import('../store')
+  expect(store.get().transactions).toEqual(d.transactions)
+  expect(store.get().budgets['g-food']).toBe(1)
+})
+it('keeps the same list when the bank has nothing new', () => {
+  const d = applySync('i', result({ changed: [charge('x')] }), now)(connected)
+  expect(applySync('i', result({}), now)(d).transactions).toBe(d.transactions)
 })

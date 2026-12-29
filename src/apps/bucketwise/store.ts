@@ -12,7 +12,11 @@ const PAYMENTS = 'bucketwise.payments'
 function load(): Data {
   try {
     const saved = storage.get(KEY), payments = storage.get(PAYMENTS)
-    return saved ? { ...emptyData(), ...JSON.parse(saved), ...(payments && { transactions: JSON.parse(payments) }) } : emptyData()
+    if (!saved) return emptyData()
+    const d: Data = { ...emptyData(), ...JSON.parse(saved), ...(payments && { transactions: JSON.parse(payments) }) }
+    // Older versions kept payments with the rest. They move before anything else is saved, or the next save would drop them.
+    if (!payments) storage.set(PAYMENTS, JSON.stringify(d.transactions))
+    return d
   } catch {
     return emptyData()
   }
