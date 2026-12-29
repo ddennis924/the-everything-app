@@ -1,34 +1,17 @@
-12:38:11 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-12:38:11  > Flow tour
-12:38:47 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-12:38:52 Assert that "Bucketwise" is visible... COMPLETED
-12:38:53 Take screenshot pictures/01-home... COMPLETED
-12:39:01 Tap on "Ask or change anything"... COMPLETED
-12:39:02 Assert that "Copy for Claude" is visible... COMPLETED
-12:39:02 Take screenshot pictures/01-ask... COMPLETED
-12:39:08 Tap on "Close"... COMPLETED
-12:39:10 Tap on "Bucketwise"... COMPLETED
-12:39:11 Assert that "See an example first" is visible... COMPLETED
-12:39:12 Tap on "See an example first"... COMPLETED
-12:39:16 Assert that "Net savings.*" is visible... COMPLETED
-12:39:17 Take screenshot pictures/02-month... COMPLETED
-12:40:14 Tap on "Housing.*"... COMPLETED
-12:40:15 Assert that "Housing.*" is visible... COMPLETED
-12:40:15 Take screenshot pictures/02-month-housing... COMPLETED
-12:40:48 Tap on "Close"... COMPLETED
-12:44:13 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... FAILED
-12:44:52 
-12:44:52 No visible element found: "Food.*left of.*"
-12:44:52 
-12:44:52 Could not find a visible element matching selector: "Food.*left of.*"
-12:44:52 Tip: Try adjusting the following settings to improve detection:
-12:44:52 - `timeout`: current = 180000ms → Increase if you need more time to find the element
-12:44:52 - `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
-12:44:52 - `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
-12:44:52 - `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
-12:44:52 - `centerElement`: current = false → Enable if you want the element to be centered after finding it
-12:44:52 
-12:44:52 
-12:44:52 ==== Debug output (logs & screenshots) ====
-12:44:52 
-12:44:52 /Users/runner/.maestro/tests/2026-12-29_123621
+13:02:08 Running on iPhone 17 Pro - iOS 26.5 - CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2
+13:02:08  > Flow tour
+13:06:22 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+13:07:34 Assert that "Bucketwise" is visible... FAILED
+13:08:12 
+13:08:12 Assertion is false: "Bucketwise" is visible
+13:08:12 
+13:08:12 Assertion '"Bucketwise" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+13:08:13 
+13:08:13 Possible causes:
+13:08:13 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+13:08:13 - Element may be temporarily unavailable due to loading state
+13:08:13 - This could be a real regression that needs to be addressed
+13:08:13 
+13:08:13 ==== Debug output (logs & screenshots) ====
+13:08:13 
+13:08:13 /Users/runner/.maestro/tests/2026-12-29_125721
