@@ -6,12 +6,12 @@ import { hatch, nib, oval, through, wobble } from './nib'
 const day = {
   sky: '#e3cda4', skyLow: '#efdfbd', cloud: '#f3e6c8', city: '#c8ae82', hill: '#c6ab74', hillMid: '#bb9d66', hillNear: '#b3955f', leaf: '#7f8152', trunk: '#7a5b3e', shadow: '#1f1813',
   pipe: '#cdb588', glass: '#f7ecd2', band: '#a9553a', water: '#6d9da4', shine: '#d9e6da', pool: '#8ab3b1', deep: '#c0d8d3', rim: '#dcc79b', tiles: '#b9b89a', tileLine: '#8f9279',
-  text: '#1f1813', over: '#7d1410', line: '#1f1813', edge: '#3a2512', bone: '#f1e6cb', gum: '#54202a', tongue: '#b65f5b',
+  text: '#1f1813', over: '#7d1410', good: '#0b5227', line: '#1f1813', edge: '#3a2512', bone: '#f1e6cb', gum: '#54202a', tongue: '#b65f5b',
 }
 const night: typeof day = {
   sky: '#25222f', skyLow: '#3b3644', cloud: '#4d4858', city: '#2e2a37', hill: '#38392f', hillMid: '#31332b', hillNear: '#2a2d27', leaf: '#4a5139', trunk: '#4a3a30', shadow: '#08060a',
   pipe: '#7d6d52', glass: '#a99c80', band: '#8a4632', water: '#4c7f8b', shine: '#a9c6bf', pool: '#2b555e', deep: '#11242a', rim: '#6f6450', tiles: '#3b423d', tileLine: '#2c332f',
-  text: '#f1e7d0', over: '#ff9f8c', line: '#0d0a0c', edge: '#050308', bone: '#e6d9bb', gum: '#3d161f', tongue: '#9a4d4a',
+  text: '#f1e7d0', over: '#ff9f8c', good: '#9be3a4', line: '#0d0a0c', edge: '#050308', bone: '#e6d9bb', gum: '#3d161f', tongue: '#9a4d4a',
 }
 export type Paint = typeof day
 export const paint = (dark: boolean): Paint => (dark ? night : day)

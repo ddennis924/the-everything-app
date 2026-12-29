@@ -191,7 +191,7 @@ export function Pipe({ list, income, kept, saved, month, when }: {
       <Art xml={scene} style={whole} />
       <Pressable accessibilityRole="button" accessibilityLabel={`Money in, ${dollars(income)}`} onPress={() => open(Object.keys(INCOME), 'Money in')} style={({ pressed }) => [fit(left + 20 / k, 0, 190, 62), styles.in, pressed && { opacity: 0.6 }]}>
         <Text maxFontSizeMultiplier={1.15} style={[styles.label, words(15, 19), { color: p.text }]}>Money in</Text>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.inValue, words(30, 36), { color: p.text }]}>{dollars(income)}</Text>
+        <Text maxFontSizeMultiplier={1.15} style={[styles.inValue, words(30, 36), { color: p.good }]}>{dollars(income)}</Text>
       </Pressable>
       {row(false)}
       {row(true)}
@@ -234,7 +234,7 @@ export function Pipe({ list, income, kept, saved, month, when }: {
           {saved !== null && (
             <>
               <Text maxFontSizeMultiplier={1.15} style={[styles.label, words(15, 19), { color: p.text }]}>Net savings</Text>
-              <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.savedValue, words(48, 55), { color: p.text }]}>
+              <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.savedValue, words(48, 55), { color: saved < 0 ? p.over : p.good }]}>
                 {dollars(saved)}
               </Text>
             </>
