@@ -17428,7 +17428,7 @@ function headline(plan) {
 	if (plan.goals.every((g) => g.status === "done" || g.status === "on-track")) return {
 		good: true,
 		amount: -plan.leftover,
-		long: ["Your goals all finish on time, but the first months are", "tight"]
+		long: ["Your goals finish on time, but the first months are", "short"]
 	};
 	return {
 		good: false,
