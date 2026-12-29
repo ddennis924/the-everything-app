@@ -63,18 +63,46 @@ jobs:
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
         run: |
+          set -o pipefail
           for look in light dark; do
             xcrun simctl ui "$PHONE" appearance "$look"
             mkdir -p "tour/$look/pictures"
             xcrun simctl io "$PHONE" recordVideo --codec h264 --force "tour/$look/video.mp4" & video=$!
             sleep 2
-            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml") || failed=1
+            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | tee log.txt) || failed=1
             kill -INT "$video" && wait "$video" || true
           done
+          # What the screen looked like when a step failed.
+          find ~/.maestro/tests -name '*.png' -exec cp {} tour/ \; || true
           exit "${failed:-0}"
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: pictures, path: tour }
+
+  # Keeps the latest pictures on a branch of their own, so they can be seen without downloading a zip.
+  pictures:
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.simulator.result != 'skipped' }}
+    needs: simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/tour
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --depth 1 origin pictures; then git checkout -B pictures FETCH_HEAD; else git checkout --orphan pictures; fi
+          git rm -rfq .
+          rm -f "$RUNNER_TEMP"/tour/*/video.mp4
+          cp -R "$RUNNER_TEMP"/tour/. .
+          git add -A
+          git commit -m "Pictures of ${GITHUB_SHA::7}" --allow-empty
+          git push origin pictures
 
   # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
   testflight:

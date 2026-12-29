@@ -1,4 +1,5 @@
 # Walks through the app on a simulated iPhone and takes a picture of each screen.
+# iOS reads a whole row as one label, so rows are matched by how they start.
 appId: app.everything.q7m4x2
 ---
 - launchApp:
@@ -10,9 +11,9 @@ appId: app.everything.q7m4x2
 - assertVisible: .*came in and.*
 - takeScreenshot: pictures/02-month
 - scrollUntilVisible:
-    element: Groceries
+    element: Groceries.*
 - takeScreenshot: pictures/03-month-budget
-- tapOn: Groceries
+- tapOn: Groceries.*
 - assertVisible: Planned each month
 - takeScreenshot: pictures/04-line
 - tapOn: Close
@@ -28,10 +29,10 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/06-earlier-month
 - tapOn: Later month
 - scrollUntilVisible:
-    element: Zelle Payment to Sam
+    element: Zelle Payment to Sam.*
     direction: UP
     centerElement: true
-- tapOn: Zelle Payment to Sam
+- tapOn: Zelle Payment to Sam.*
 - assertVisible: What was this.*
 - takeScreenshot: pictures/07-question
 - tapOn: Close
