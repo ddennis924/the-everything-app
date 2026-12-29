@@ -20,6 +20,13 @@ appId: app.everything.q7m4x2
 - tapOn: Food
 - inputText: "400"
 - assertVisible: .*\$400.*
+# Going straight from one amount to the next.
+- tapOn: Transport
+- inputText: "90"
+- assertVisible: .*\$490.*
+- tapOn: Food
+- inputText: "300"
+- assertVisible: .*\$390.*
 - takeScreenshot: pictures/27-spending-typed
 - tapOn: Close
 - assertVisible: Planned spending each month

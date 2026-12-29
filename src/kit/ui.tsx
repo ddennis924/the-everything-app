@@ -242,16 +242,21 @@ interface NumberRowProps {
   /** Opens something when you tap the name. */
   onPress?: () => void
 }
-/** A number you type at the end of the row. Commas are fine. */
+/**
+ * A number you type at the end of the row. Commas are fine.
+ * Tapping it selects the old number, so typing replaces it. Two things keep that true on an iPhone:
+ * the text never changes on its own while you're in it, because iOS then drops the selection,
+ * and the first tap goes to the row, because a tap on the box itself can put the cursor in the text instead.
+ */
 export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0', lead, onPress }: NumberRowProps) {
   const c = useColors()
-  const [draft, setDraft] = useState<string | null>(null)
+  const [draft, setDraft] = useState<string | null>(null), [typing, setTyping] = useState(false)
   const box = useRef<ComponentRef<typeof TextInput>>(null)
   const shown = !value ? (value === 0 && onClear ? '0' : '') : value.toLocaleString('en-US', { maximumFractionDigits: 2 })
   const text = draft ?? (shown && prefix + shown)
   const report = (t: string) => {
-    const n = Number(t.replaceAll(',', ''))
-    if (t === '' && onClear) onClear()
+    const n = Number(t.replace(/[$,]/g, ''))
+    if (/^\$?$/.test(t) && onClear) onClear()
     else if (Number.isFinite(n)) onChange(n)
   }
   return (
@@ -263,7 +268,7 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
           {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
         </View>
       </Pressable>
-      <View style={s.number}>
+      <View style={s.number} pointerEvents={typing ? 'auto' : 'none'}>
         <TextInput
           ref={box}
           accessibilityLabel={label}
@@ -274,14 +279,16 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
           placeholder={prefix + placeholder}
           placeholderTextColor={placeholder === '0' ? c.faint : c.soft}
           style={[s.body, s.figures, s.numberInput, { color: c.ink }]}
-          onFocus={() => setDraft(shown)}
-          onChangeText={(raw) => {
-            const t = raw.replace('$', '')
-            if (!/^[\d,]*\.?\d*$/.test(t)) return
+          onFocus={() => setTyping(true)}
+          onChangeText={(t) => {
+            if (!/^\$?[\d,]*\.?\d*$/.test(t)) return
             setDraft(t)
             report(t)
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => {
+            setTyping(false)
+            setDraft(null)
+          }}
         />
         {suffix && <Text style={[s.body, { color: c.soft }]}>{suffix}</Text>}
       </View>
@@ -373,6 +380,8 @@ export function GlassTile({ label, onPress, children, style }: { label: string; 
 export function Glyph({ name, size, color }: { name: Extract<SymbolViewProps['name'], string>; size: number; color: ColorValue }) {
   return (
     <SymbolView
+      // The words beside it say what it means. Otherwise VoiceOver reads out "Forward" after every row.
+      accessibilityElementsHidden
       name={name}
       size={size}
       tintColor={color}

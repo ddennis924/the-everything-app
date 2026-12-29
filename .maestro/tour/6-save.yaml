@@ -34,6 +34,18 @@ appId: app.everything.q7m4x2
     direction: UP
     centerElement: true
 - tapOn: Food, .*
+# Tapping an amount must select it, so what's typed replaces it. Three times, because it once went wrong only some of the time.
+- tapOn: Edit this group
+- tapOn: Planned each month
+- takeScreenshot: pictures/18-amount-selected
+- inputText: "700"
+- tapOn: Save
+- assertVisible: .*of \$700
+- tapOn: Edit this group
+- tapOn: Planned each month
+- inputText: "1250"
+- tapOn: Save
+- assertVisible: .*of \$1,250
 - tapOn: Edit this group
 - tapOn: Planned each month
 - inputText: "650"
