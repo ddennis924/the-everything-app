@@ -1,48 +1,57 @@
-17:10:31 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-17:10:31  > Flow tour
-17:10:51 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-17:11:01 Assert that "Bucketwise" is visible... COMPLETED
-17:11:01 Take screenshot pictures/01-home... COMPLETED
-17:11:11 Tap on "Ask or change anything"... COMPLETED
-17:11:13 Assert that "Copy for Claude" is visible... COMPLETED
-17:11:14 Take screenshot pictures/01-ask... COMPLETED
-17:11:18 Tap on "Close"... COMPLETED
-17:11:21 Tap on "Bucketwise"... COMPLETED
-17:11:22 Assert that "See an example first" is visible... COMPLETED
-17:11:27 Wait for animation to end... COMPLETED
-17:11:30 Tap on "See an example first"... COMPLETED
-17:11:35 Assert that "Net savings.*" is visible... COMPLETED
-17:11:35 Take screenshot pictures/02-month... COMPLETED
-17:11:40 Tap on "Housing.*"... COMPLETED
-17:11:41 Assert that "Housing.*" is visible... COMPLETED
-17:11:41 Take screenshot pictures/02-month-housing... COMPLETED
-17:11:45 Tap on "Close"... COMPLETED
-17:12:21 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-17:12:21 Take screenshot pictures/03-month-budget... COMPLETED
-17:12:28 Tap on "Food.*left of.*"... COMPLETED
-17:12:32 Tap on "Edit this group"... COMPLETED
-17:12:33 Assert that "Planned each month" is visible... COMPLETED
-17:12:33 Take screenshot pictures/04-group... COMPLETED
-17:12:37 Tap on "Planned each month"... COMPLETED
-17:12:38 Take screenshot pictures/04-group-typing... COMPLETED
-17:12:43 Tap on "Name"... COMPLETED
-17:12:44 Press Enter key... COMPLETED
-17:12:44 Take screenshot pictures/04-group-typed... COMPLETED
-17:12:47 Tap on "Cancel"... COMPLETED
-17:12:50 Tap on "Close"... COMPLETED
-17:13:04 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-17:13:10 Tap on "Calendar", Right of "Budget"... COMPLETED
-17:13:34 Assert that "The stronger the color.*" is visible... FAILED
-17:13:41 
-17:13:41 Assertion is false: "The stronger the color.*" is visible
-17:13:41 
-17:13:41 Assertion '"The stronger the color.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-17:13:41 
-17:13:41 Possible causes:
-17:13:41 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-17:13:41 - Element may be temporarily unavailable due to loading state
-17:13:41 - This could be a real regression that needs to be addressed
-17:13:41 
-17:13:41 ==== Debug output (logs & screenshots) ====
-17:13:41 
-17:13:41 /Users/runner/.maestro/tests/2026-12-29_171003
+18:10:20 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:10:20  > Flow tour
+18:11:10 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+18:11:21 Assert that "Bucketwise" is visible... COMPLETED
+18:11:22 Take screenshot pictures/01-home... COMPLETED
+18:11:31 Tap on "Ask or change anything"... COMPLETED
+18:11:32 Assert that "Copy for Claude" is visible... COMPLETED
+18:11:32 Take screenshot pictures/01-ask... COMPLETED
+18:11:35 Tap on "Close"... COMPLETED
+18:11:38 Tap on "Bucketwise"... COMPLETED
+18:11:38 Assert that "See an example first" is visible... COMPLETED
+18:11:40 Wait for animation to end... COMPLETED
+18:11:42 Tap on "See an example first"... COMPLETED
+18:11:45 Assert that "Net savings.*" is visible... COMPLETED
+18:11:45 Take screenshot pictures/02-month... COMPLETED
+18:11:49 Tap on "Housing.*"... COMPLETED
+18:11:52 Assert that "Housing.*" is visible... COMPLETED
+18:11:52 Take screenshot pictures/02-month-housing... COMPLETED
+18:11:56 Tap on "Close"... COMPLETED
+18:12:27 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+18:12:27 Take screenshot pictures/03-month-budget... COMPLETED
+18:12:34 Tap on "Food.*left of.*"... COMPLETED
+18:12:38 Tap on "Edit this group"... COMPLETED
+18:12:39 Assert that "Planned each month" is visible... COMPLETED
+18:12:39 Take screenshot pictures/04-group... COMPLETED
+18:12:41 Tap on "Planned each month"... COMPLETED
+18:12:42 Take screenshot pictures/04-group-typing... COMPLETED
+18:12:51 Tap on "Name"... COMPLETED
+18:12:52 Press Enter key... COMPLETED
+18:12:52 Take screenshot pictures/04-group-typed... COMPLETED
+18:12:55 Tap on "Cancel"... COMPLETED
+18:12:58 Tap on "Close"... COMPLETED
+18:13:12 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+18:13:19 Tap on "Calendar", Right of "Budget"... COMPLETED
+18:13:28 Scrolling DOWN until "The stronger the color.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+18:13:28 Take screenshot pictures/05-calendar... COMPLETED
+18:13:36 Tap on "Earlier month"... COMPLETED
+18:13:38 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+18:13:38 Take screenshot pictures/06-earlier-month... COMPLETED
+18:13:42 Tap on "Later month"... COMPLETED
+18:13:49 Scrolling UP until "Money in.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+18:14:59 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... FAILED
+18:15:06 
+18:15:06 No visible element found: "Skip for now"
+18:15:06 
+18:15:06 Could not find a visible element matching selector: "Skip for now"
+18:15:06 Tip: Try adjusting the following settings to improve detection:
+18:15:06 - `timeout`: current = 60000ms → Increase if you need more time to find the element
+18:15:06 - `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
+18:15:06 - `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
+18:15:06 - `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
+18:15:06 - `centerElement`: current = true → Disable if you don't need the element to be centered after finding it
+18:15:06 
+18:15:06 
+18:15:06 ==== Debug output (logs & screenshots) ====
+18:15:07 
+18:15:07 /Users/runner/.maestro/tests/2026-12-29_180853
