@@ -21,11 +21,15 @@ export interface Place { left: number; width: number; height: number }
 export const AT = {
   /** The inside of the pipe. */ pipe: 78, bore: 46, wall: 7,
   /** The upright end of the pipe. */ drain: 362, drainBore: 30,
-  /** Where the back and the front row stand. */ far: 304, near: 484,
-  /** The edge of the pool, its surface, and where the page begins. */ pool: 536, surface: 554, end: 664,
+  /** Where the back and the front row stand. */ far: 264, near: 444,
+  /** The edge of the pool, its surface, and where the page begins. */ pool: 496, surface: 514, end: 624,
+  /** The bottom of the savings amount. */ amount: 610,
 }
-/** How much bigger than its units the drawing is on this screen. Wide screens get more park at the sides, not a giant drawing. */
-export const sceneScale = (width: number) => Math.min(width / 390, 1.25)
+/**
+ * How much bigger than its units the drawing is, given the space between the two bars. Your savings always fit
+ * above the bottom bar. Room to spare at the sides gets more park, not a giant drawing.
+ */
+export const sceneScale = (width: number, room: number) => Math.max(0.6, Math.min(width / 390, 1.25, room / AT.amount))
 export const BASE = AT.pipe + AT.bore
 
 export const svg = (x: number, y: number, w: number, h: number, inside: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${inside}</svg>`
@@ -86,7 +90,7 @@ export function glassPipe(p: Paint, { left, width, height }: Place, cracks: { x:
   const wall = (inner: string, outer: string) => `<path d="${wobble(`${outer}${inner}`)}" fill="${p.pipe}"/>`
   const top = wall('', `M${l} ${t - w}H${x1 - 22}Q${x1 + w} ${t - w} ${x1 + w} ${t + 30}V${foot}H${x1}V${t + 26}Q${x1} ${t} ${x1 - 24} ${t}H${l}z`), under = wall('', `M${l} ${b}H${x0}V${foot}H${x0 - w}V${b + w}H${l}z`)
   const lines = `M${l} ${t - w}H${x1 - 22}Q${x1 + w} ${t - w} ${x1 + w} ${t + 30}V${foot}M${l} ${t}H${x1 - 24}Q${x1} ${t} ${x1} ${t + 26}V${foot}M${l} ${b}H${x0}V${foot}M${l} ${b + w}H${x0 - w}V${foot}`
-  const rivets = range(Math.ceil(width / 31)).map((i) => oval(left + 34 + i * 31, t - w / 2, 1.4, 1.4)).join('')
+  const rivets = range(Math.ceil((x1 - 60 - left) / 31)).map((i) => oval(left + 34 + i * 31, t - w / 2, 1.4, 1.4)).join('')
   return svg(left, 0, width, height, `<path d="M${l} ${t}H${x1 - 24}Q${x1} ${t} ${x1} ${t + 26}V${foot}H${x0}V${b}H${l}z" fill="${p.glass}" opacity=".2"/>${top}${under}${ink(p, lines, 2.1)}<path d="${wobble(rivets, 0.3)}" fill="${p.line}"/>
   ${ink(p, `M${left + 40} ${t + 8}h50M${left + 98} ${t + 7}h14M${left + 150} ${t + 7}h70M${x0 + 6} ${b + 60}v60M${x0 + 7} ${b + 130}v18`, 1.3, 1, 0.5)}
   ${inked(p, `M230 ${t - w}l2 -15h9l1 15z`, p.pipe)}${inked(p, oval(236, t - 27, 27, 7), p.band, 2.6)}${inked(p, oval(236, t - 27, 17, 3.4), p.sky, 1.8)}${ink(p, `M218 ${t - 30}L255 ${t - 24}M254 ${t - 30}L218 ${t - 24}`, 2.2)}

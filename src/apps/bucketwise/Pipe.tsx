@@ -8,7 +8,8 @@ import { SERIF, useDark } from '../../kit/theme'
 import type { Drinker } from './core/groups'
 import { INCOME } from './core/spending'
 import { loop, sway, type Moves } from './motion'
-import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, sceneScale, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
+import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
+import { useScale } from './useScale'
 
 /** Where they stand, from left to right, for each number of groups. A minus means the back row. Two rows, so neighbors don't touch. */
 const SPOTS = [[], [180], [100, 250], [64, -170, 270], [64, -145, 215, -292], [64, -148, 197, -250, 289], [52, -94, 136, 218, -258, 298], [52, -94, 136, -177, 218, -258, 298]]
@@ -109,9 +110,11 @@ export function Pipe({ list, income, kept, saved, month, when }: {
   const still = useReducedMotion()
   const moving = useIsFocused() && !still
 
-  const k = sceneScale(across), width = across / k, left = -(width - 390) / 2
+  const k = useScale(across), width = across / k, left = -(width - 390) / 2
   const at = useMemo(() => ({ left, width, height: AT.end }), [left, width])
   const fit: Fit = (x, y, w, h) => ({ position: 'absolute', left: (x - left) * k, top: y * k, width: w * k, height: h * k })
+  // On a short screen the words shrink with the drawing, so they keep their distance.
+  const words = (size: number, line: number) => ({ fontSize: size * Math.min(1, k), lineHeight: line * Math.min(1, k) })
   const whole = fit(left, 0, width, AT.end)
 
   const spent = list.reduce((n, d) => n + d.spent, 0)
@@ -164,10 +167,10 @@ export function Pipe({ list, income, kept, saved, month, when }: {
           onPress={() => open([d.id], d.name)}
           style={({ pressed }) => [fit(d.x - Math.max(44, s.w / 2), d.y - s.h, Math.max(88, s.w), s.h + 50), styles.tap, pressed && { opacity: 0.6 }]}
         >
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.name, { color: p.text }]}>
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.name, words(14, 17), { color: p.text }]}>
             {d.name}
           </Text>
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.amount, d.mood === 'over' ? { color: p.over, fontWeight: '800' } : { color: p.text }]}>
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.amount, words(14, 17), d.mood === 'over' ? { color: p.over, fontWeight: '800' } : { color: p.text }]}>
             {dollars(d.spent)}
           </Text>
         </Pressable>
@@ -186,9 +189,9 @@ export function Pipe({ list, income, kept, saved, month, when }: {
         </Animated.View>
       ))}
       <Art xml={scene} style={whole} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Money in, ${dollars(income)}`} onPress={() => open(Object.keys(INCOME), 'Money in')} style={({ pressed }) => [fit(20, 0, 190, 62), styles.in, pressed && { opacity: 0.6 }]}>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.label, { color: p.text }]}>Money in</Text>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.inValue, { color: p.text }]}>{dollars(income)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Money in, ${dollars(income)}`} onPress={() => open(Object.keys(INCOME), 'Money in')} style={({ pressed }) => [fit(left + 20 / k, 0, 190, 62), styles.in, pressed && { opacity: 0.6 }]}>
+        <Text maxFontSizeMultiplier={1.15} style={[styles.label, words(15, 19), { color: p.text }]}>Money in</Text>
+        <Text maxFontSizeMultiplier={1.15} style={[styles.inValue, words(30, 36), { color: p.text }]}>{dollars(income)}</Text>
       </Pressable>
       {row(false)}
       {row(true)}
@@ -220,25 +223,26 @@ export function Pipe({ list, income, kept, saved, month, when }: {
       </View>
 
       <Pressable
+        testID="pool"
         accessibilityRole="button"
         accessibilityLabel={[saved !== null && `Net savings, ${dollars(saved)}`, `${dollars(kept)} ${when}`].filter(Boolean).join('. ')}
         accessibilityHint="Shows your accounts"
         onPress={() => router.navigate('/bucketwise/accounts')}
-        style={({ pressed }) => [fit(20, AT.surface + 22, 350, 74), styles.pool, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [fit(left + 20 / k, AT.amount - 74, width - 40 / k, 74), styles.pool, pressed && { opacity: 0.6 }]}
       >
         <View style={styles.saved}>
           {saved !== null && (
             <>
-              <Text maxFontSizeMultiplier={1.15} style={[styles.label, { color: p.text }]}>Net savings</Text>
-              <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.savedValue, { color: p.text }]}>
+              <Text maxFontSizeMultiplier={1.15} style={[styles.label, words(15, 19), { color: p.text }]}>Net savings</Text>
+              <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.savedValue, words(48, 55), { color: p.text }]}>
                 {dollars(saved)}
               </Text>
             </>
           )}
         </View>
         <View style={styles.net}>
-          <Text maxFontSizeMultiplier={1.15} style={[styles.netValue, { color: p.text }]}>{`${kept > 0.5 ? '+' : ''}${dollars(kept)}`}</Text>
-          <Text maxFontSizeMultiplier={1.15} style={[styles.when, { color: p.text }]}>{when}</Text>
+          <Text maxFontSizeMultiplier={1.15} style={[styles.netValue, words(24, 29), { color: p.text }]}>{`${kept > 0.5 ? '+' : ''}${dollars(kept)}`}</Text>
+          <Text maxFontSizeMultiplier={1.15} style={[styles.when, words(14, 18), { color: p.text }]}>{when}</Text>
         </View>
       </Pressable>
     </View>
@@ -255,15 +259,15 @@ const styles = StyleSheet.create({
   stream: { borderLeftWidth: 1.6, borderRightWidth: 1.6 },
   drop: { borderCurve: 'circular' },
   tap: { alignItems: 'center', justifyContent: 'flex-end' },
-  name: { fontSize: 14, lineHeight: 17, fontWeight: '700', width: 96, textAlign: 'center' },
-  amount: { fontSize: 14, lineHeight: 17, fontWeight: '500', width: 96, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  label: { fontSize: 15, lineHeight: 19, fontWeight: '600' },
+  name: { fontWeight: '700', width: 96, textAlign: 'center' },
+  amount: { fontWeight: '500', width: 96, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  label: { fontWeight: '600' },
   in: { justifyContent: 'flex-end', paddingBottom: 6 },
-  inValue: { fontFamily: SERIF, fontSize: 30, lineHeight: 36, letterSpacing: -0.5 },
+  inValue: { fontFamily: SERIF, letterSpacing: -0.5 },
   pool: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
   saved: { flex: 1 },
-  savedValue: { fontFamily: SERIF, fontSize: 48, lineHeight: 55, letterSpacing: -1 },
+  savedValue: { fontFamily: SERIF, letterSpacing: -1 },
   net: { alignItems: 'flex-end', paddingBottom: 6 },
-  netValue: { fontFamily: SERIF, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
-  when: { fontSize: 14, lineHeight: 18, fontWeight: '500', textAlign: 'right' },
+  netValue: { fontFamily: SERIF, letterSpacing: -0.3 },
+  when: { fontWeight: '500', textAlign: 'right' },
 })

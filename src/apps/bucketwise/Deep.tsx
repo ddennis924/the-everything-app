@@ -5,7 +5,8 @@ import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
 import { useDark, type Colors } from '../../kit/theme'
 import { loop, sway } from './motion'
-import { AT, paint, sceneScale } from './pipeArt'
+import { AT, paint } from './pipeArt'
+import { useScale } from './useScale'
 import { FISH, fish, FLOOR, floor, WEED, weed } from './seaArt'
 
 const useMoving = () => {
@@ -24,11 +25,12 @@ export function useSea(): Partial<Colors> {
 export function Deep() {
   const p = paint(useDark())
   const { width } = useWindowDimensions()
+  const k = useScale(width)
   const [tall, setTall] = useState(0)
   const moving = useMoving()
   const RISE = 210
   return (
-    <View pointerEvents="none" style={[styles.deep, { top: AT.end * sceneScale(width) - 1, backgroundColor: p.pool, backgroundImage: `linear-gradient(to bottom, ${p.pool}, ${p.deep})` }]} onLayout={(e) => setTall(e.nativeEvent.layout.height)}>
+    <View pointerEvents="none" style={[styles.deep, { top: AT.end * k - 1, backgroundColor: p.pool, backgroundImage: `linear-gradient(to bottom, ${p.pool}, ${p.deep})` }]} onLayout={(e) => setTall(e.nativeEvent.layout.height)}>
       {[{ x: 0.08, w: 46, r: 16 }, { x: 0.36, w: 78, r: 13 }, { x: 0.74, w: 54, r: 10 }].map((q, i) => (
         <Animated.View key={i} style={[styles.ray, { left: width * q.x, width: q.w, backgroundImage: `linear-gradient(to bottom, ${p.shine}00 8%, ${p.shine}40 34%, ${p.shine}00)`, transform: [{ rotate: `${q.r}deg` }] }, moving && sway([{ rotate: `${q.r}deg` }], [{ rotate: `${q.r + 4}deg` }], 7000 + i * 1500)]} />
       ))}
