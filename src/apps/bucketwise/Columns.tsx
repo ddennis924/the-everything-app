@@ -6,7 +6,7 @@ import { Body, Card } from '../../kit/ui'
 
 const HEIGHT = 96
 
-/** Up to six months side by side. Tap one to open it. With `income`, each month has a second column. */
+/** Up to six months side by side. Tap one to open it. With `income`, each month has a second column, and spending turns dark to stand apart from it. */
 export function Columns({ months, picked, today, onPick }: { months: { month: string; spent: number; income?: number }[]; picked: string; today: string; onPick: (month: string) => void }) {
   const c = useColors()
   const both = months.some((m) => m.income !== undefined)
@@ -41,7 +41,7 @@ export function Columns({ months, picked, today, onPick }: { months: { month: st
             >
               <View style={s.pair}>
                 {m.income !== undefined && column(m.income, c.tint)}
-                {column(m.spent, c.ink)}
+                {column(m.spent, both ? c.ink : c.meter)}
               </View>
               <Body small soft={m.month !== picked} bold={m.month === picked}>
                 {MONTHS[Number(m.month.slice(5)) - 1].slice(0, 3)}
