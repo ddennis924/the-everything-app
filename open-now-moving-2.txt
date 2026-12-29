@@ -1,0 +1,9 @@
+19:24:10 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:24:10  > Flow example
+19:24:32 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+19:24:38 Assert that "Bucketwise" is visible... COMPLETED
+19:24:41 Tap on "Bucketwise"... COMPLETED
+19:24:42 Assert that "See an example first" is visible... COMPLETED
+19:24:42 Wait for animation to end... COMPLETED
+19:24:44 Tap on "See an example first"... COMPLETED
+19:24:47 Assert that "Net savings.*" is visible... COMPLETED

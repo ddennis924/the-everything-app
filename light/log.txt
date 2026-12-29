@@ -1,57 +1,134 @@
-18:10:20 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-18:10:20  > Flow tour
-18:11:10 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-18:11:21 Assert that "Bucketwise" is visible... COMPLETED
-18:11:22 Take screenshot pictures/01-home... COMPLETED
-18:11:31 Tap on "Ask or change anything"... COMPLETED
-18:11:32 Assert that "Copy for Claude" is visible... COMPLETED
-18:11:32 Take screenshot pictures/01-ask... COMPLETED
-18:11:35 Tap on "Close"... COMPLETED
-18:11:38 Tap on "Bucketwise"... COMPLETED
-18:11:38 Assert that "See an example first" is visible... COMPLETED
-18:11:40 Wait for animation to end... COMPLETED
-18:11:42 Tap on "See an example first"... COMPLETED
-18:11:45 Assert that "Net savings.*" is visible... COMPLETED
-18:11:45 Take screenshot pictures/02-month... COMPLETED
-18:11:49 Tap on "Housing.*"... COMPLETED
-18:11:52 Assert that "Housing.*" is visible... COMPLETED
-18:11:52 Take screenshot pictures/02-month-housing... COMPLETED
-18:11:56 Tap on "Close"... COMPLETED
-18:12:27 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-18:12:27 Take screenshot pictures/03-month-budget... COMPLETED
-18:12:34 Tap on "Food.*left of.*"... COMPLETED
-18:12:38 Tap on "Edit this group"... COMPLETED
-18:12:39 Assert that "Planned each month" is visible... COMPLETED
-18:12:39 Take screenshot pictures/04-group... COMPLETED
-18:12:41 Tap on "Planned each month"... COMPLETED
-18:12:42 Take screenshot pictures/04-group-typing... COMPLETED
-18:12:51 Tap on "Name"... COMPLETED
-18:12:52 Press Enter key... COMPLETED
-18:12:52 Take screenshot pictures/04-group-typed... COMPLETED
-18:12:55 Tap on "Cancel"... COMPLETED
-18:12:58 Tap on "Close"... COMPLETED
-18:13:12 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-18:13:19 Tap on "Calendar", Right of "Budget"... COMPLETED
-18:13:28 Scrolling DOWN until "The stronger the color.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-18:13:28 Take screenshot pictures/05-calendar... COMPLETED
-18:13:36 Tap on "Earlier month"... COMPLETED
-18:13:38 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-18:13:38 Take screenshot pictures/06-earlier-month... COMPLETED
-18:13:42 Tap on "Later month"... COMPLETED
-18:13:49 Scrolling UP until "Money in.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-18:14:59 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... FAILED
-18:15:06 
-18:15:06 No visible element found: "Skip for now"
-18:15:06 
-18:15:06 Could not find a visible element matching selector: "Skip for now"
-18:15:06 Tip: Try adjusting the following settings to improve detection:
-18:15:06 - `timeout`: current = 60000ms → Increase if you need more time to find the element
-18:15:06 - `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
-18:15:06 - `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
-18:15:06 - `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
-18:15:06 - `centerElement`: current = true → Disable if you don't need the element to be centered after finding it
-18:15:06 
-18:15:06 
-18:15:06 ==== Debug output (logs & screenshots) ====
-18:15:07 
-18:15:07 /Users/runner/.maestro/tests/2026-12-29_180853
+19:32:44 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:32:44  > Flow 1-month
+19:33:01 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+19:33:08 Assert that "Bucketwise" is visible... COMPLETED
+19:33:08 Take screenshot pictures/01-home... COMPLETED
+19:33:14 Tap on "Ask or change anything"... COMPLETED
+19:33:16 Assert that "Copy for Claude" is visible... COMPLETED
+19:33:16 Take screenshot pictures/01-ask... COMPLETED
+19:33:19 Tap on "Close"... COMPLETED
+19:33:21 Tap on "Bucketwise"... COMPLETED
+19:33:22 Assert that "See an example first" is visible... COMPLETED
+19:33:23 Wait for animation to end... COMPLETED
+19:33:25 Tap on "See an example first"... COMPLETED
+19:33:28 Assert that "Net savings.*" is visible... COMPLETED
+19:33:28 Take screenshot pictures/02-month... COMPLETED
+19:33:32 Tap on "Housing.*"... COMPLETED
+19:33:33 Assert that "Housing.*" is visible... COMPLETED
+19:33:33 Take screenshot pictures/02-month-housing... COMPLETED
+19:33:36 Tap on "Close"... COMPLETED
+19:34:13 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+19:34:13 Take screenshot pictures/03-month-budget... COMPLETED
+19:34:21 Tap on "Food.*left of.*"... COMPLETED
+19:34:25 Tap on "Edit this group"... COMPLETED
+19:34:26 Assert that "Planned each month" is visible... COMPLETED
+19:34:27 Take screenshot pictures/04-group... COMPLETED
+19:34:35 Tap on "Planned each month"... COMPLETED
+19:34:35 Take screenshot pictures/04-group-typing... COMPLETED
+19:34:43 Tap on "Name"... COMPLETED
+19:34:44 Press Enter key... COMPLETED
+19:34:45 Take screenshot pictures/04-group-typed... COMPLETED
+19:34:48 Tap on "Cancel"... COMPLETED
+19:34:51 Tap on "Close"... COMPLETED
+19:35:06 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+19:35:13 Tap on "Calendar", Right of "Budget"... COMPLETED
+19:35:23 Scrolling DOWN until "The stronger the color.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+19:35:23 Take screenshot pictures/05-calendar... COMPLETED
+19:35:33 Tap on "Earlier month"... COMPLETED
+19:35:39 Tap on "Friday, .* out.*"... COMPLETED
+19:36:11 Scrolling DOWN until "Friday, [A-Za-z]+ [0-9]+" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+19:36:12 Take screenshot pictures/05-calendar-day... COMPLETED
+19:36:13 Scrolling UP until "Friday, .* out.*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+19:36:20 Tap on "Friday, .* out.*"... COMPLETED
+19:39:26 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... FAILED
+19:39:32 
+19:39:32 No visible element found: "All of .*"
+19:39:32 
+19:39:32 Could not find a visible element matching selector: "All of .*"
+19:39:32 Tip: Try adjusting the following settings to improve detection:
+19:39:32 - `timeout`: current = 180000ms → Increase if you need more time to find the element
+19:39:32 - `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
+19:39:32 - `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
+19:39:32 - `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
+19:39:32 - `centerElement`: current = false → Enable if you want the element to be centered after finding it
+19:39:32 
+19:39:32 
+19:39:32 ==== Debug output (logs & screenshots) ====
+19:39:32 
+19:39:32 /Users/runner/.maestro/tests/2026-12-29_193140
+19:40:05 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:40:05  > Flow 2-sort
+19:40:11 Launch app "app.everything.q7m4x2"... COMPLETED
+19:40:18 Assert that "Bucketwise" is visible... COMPLETED
+19:40:20 Tap on "Bucketwise"... COMPLETED
+19:40:23 Assert that "Net savings.*" is visible... COMPLETED
+19:40:40 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+19:40:40 Take screenshot pictures/07-sort... COMPLETED
+19:41:00 Tap on "Food"... FAILED
+19:41:05 
+19:41:05 Element not found: Text matching regex: Food
+19:41:05 
+19:41:05 Element with Text matching regex: Food not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+19:41:05 
+19:41:05 Possible causes:
+19:41:05 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+19:41:05 - Element may be temporarily unavailable due to loading state.
+19:41:05 - This could be a real regression that needs to be addressed.
+19:41:05 
+19:41:05 ==== Debug output (logs & screenshots) ====
+19:41:05 
+19:41:05 /Users/runner/.maestro/tests/2026-12-29_193938
+19:41:34 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:41:34  > Flow 3-plan
+19:41:47 Launch app "app.everything.q7m4x2"... COMPLETED
+19:41:53 Assert that "Bucketwise" is visible... COMPLETED
+19:41:55 Tap on "Bucketwise"... COMPLETED
+19:41:58 Assert that "Net savings.*" is visible... COMPLETED
+19:42:03 Tap on "Plan"... COMPLETED
+19:42:03 Assert that ".*short of your goals.*" is visible... COMPLETED
+19:42:03 Take screenshot pictures/08-plan... COMPLETED
+19:42:08 Tap on "More for Rainy day"... COMPLETED
+19:42:08 Assert that "Move down" is visible... COMPLETED
+19:42:08 Take screenshot pictures/09-goal-menu... COMPLETED
+19:42:12 Tap on "Edit"... COMPLETED
+19:42:13 Assert that "Edit goal" is visible... COMPLETED
+19:42:13 Take screenshot pictures/10-goal... COMPLETED
+19:42:15 Tap on "Cancel"... COMPLETED
+19:43:12 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:43:12  > Flow 4-accounts
+19:43:20 Launch app "app.everything.q7m4x2"... COMPLETED
+19:43:29 Assert that "Bucketwise" is visible... COMPLETED
+19:43:33 Tap on "Bucketwise"... COMPLETED
+19:43:38 Assert that "Net savings.*" is visible... COMPLETED
+19:43:44 Tap on "Income"... COMPLETED
+19:43:44 Assert that "Take-home pay each month" is visible... COMPLETED
+19:43:45 Take screenshot pictures/11-income... COMPLETED
+19:43:48 Tap on "Accounts"... COMPLETED
+19:43:49 Assert that "Sample Bank" is visible... COMPLETED
+19:43:49 Take screenshot pictures/12-accounts... COMPLETED
+19:43:53 Tap on "Checking.*"... COMPLETED
+19:43:53 Assert that "Sample Bank.*updated.*" is visible... COMPLETED
+19:43:53 Take screenshot pictures/13-account... COMPLETED
+19:43:56 Tap on "Payroll Deposit.*"... COMPLETED
+19:43:57 Assert that "Paid into.*" is visible... COMPLETED
+19:43:57 Take screenshot pictures/14-payment... COMPLETED
+19:44:00 Tap on "Close"... COMPLETED
+19:44:03 Tap on "Close"... COMPLETED
+19:44:55 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+19:44:55  > Flow 5-link
+19:45:02 Launch app "app.everything.q7m4x2"... COMPLETED
+19:45:09 Assert that "Bucketwise" is visible... COMPLETED
+19:45:12 Tap on "Bucketwise"... COMPLETED
+19:45:15 Assert that "Net savings.*" is visible... COMPLETED
+19:45:18 Open everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Bucketwise%22%2C%22do%22%3A%22set_group_amount%22%2C%22with%22%3A%7B%22group%22%3A%22Food%22%2C%22amount%22%3A500%7D%7D%5D%7D... COMPLETED
+19:45:18 Run flow when "Open" is visible...
+19:45:22   Tap on "Open"... COMPLETED
+19:45:22 Run flow when "Open" is visible... COMPLETED
+19:45:24 Assert that "Make this change" is visible... COMPLETED
+19:45:24 Take screenshot pictures/15-ask-change... COMPLETED
+19:45:27 Tap on "Make this change"... COMPLETED
+19:45:28 Assert that "Undo" is visible... COMPLETED
+19:45:28 Take screenshot pictures/16-ask-changed... COMPLETED
+19:45:31 Tap on "Close"... COMPLETED
+19:45:35 Tap on "All apps"... COMPLETED
+19:45:35 Assert that "Everything" is visible... COMPLETED
