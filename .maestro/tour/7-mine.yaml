@@ -21,7 +21,7 @@ appId: app.everything.q7m4x2
 - inputText: "400"
 - assertVisible: .*\$400.*
 # Going straight from one amount to the next.
-- tapOn: Transport
+- tapOn: Bills
 - inputText: "90"
 - assertVisible: .*\$490.*
 - tapOn: Food
