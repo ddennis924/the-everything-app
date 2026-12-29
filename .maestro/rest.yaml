@@ -1,0 +1,11 @@
+# Opens Month and leaves it alone, so its work at rest can be measured. The tour has already chosen the example.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000

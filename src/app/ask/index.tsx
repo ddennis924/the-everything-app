@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
-import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { router, useLocalSearchParams, useNavigation } from 'expo-router'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { askable } from '../../apps/ask'
 import { store as bucketwise } from '../../apps/bucketwise/store'
 import { accept, asking, canUndo, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
@@ -20,6 +20,12 @@ export default function AskScreen() {
   const { hasKey, turns, busy } = useStore(asking)
   const [text, setText] = useState(link.q ?? '')
   const [note, setNote] = useState('')
+
+  // Ready to type, but only once the sheet has stopped moving. Before that, the keyboard would scroll it to the wrong place.
+  const box = useRef<TextInputInstance>(null), sheet = useNavigation().getParent()
+  useEffect(() => sheet?.addListener('transitionEnd' as never, (e: { data?: { closing?: boolean } }) => {
+    if (!e.data?.closing && !asking.get().turns.length && !link.do) box.current?.focus()
+  }), [sheet, link.do])
 
   // A link can bring changes, but it can only show them.
   useEffect(() => {
@@ -52,8 +58,8 @@ export default function AskScreen() {
         <View style={{ gap: 12 }}>
           <View style={[s.box, { backgroundColor: c.card }]}>
             <TextInput
+              ref={box}
               accessibilityLabel="Your question"
-              autoFocus={!turns.length && !link.do}
               multiline
               submitBehavior="blurAndSubmit"
               returnKeyType="send"

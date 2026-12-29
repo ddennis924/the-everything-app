@@ -3,8 +3,9 @@ import SegmentedControl from '@expo/ui/community/segmented-control'
 import { Host, Picker } from '@expo/ui'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { Children, isValidElement, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { HeaderHeightContext } from 'expo-router/react-navigation'
+import { Children, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
 import { createStore } from './store'
@@ -28,6 +29,17 @@ export function Screen({
   const { height } = useWindowDimensions()
   const [refreshing, setRefreshing] = useState(false)
   const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
+  const page = useRef<ScrollViewInstance>(null), size = useRef({ page: 0, window: 0 })
+  const top = -(useContext(HeaderHeightContext) ?? 0)
+  // `scrollToOverflowEnabled` stops the keyboard from pushing the top of a page under its title bar: React Native forgets
+  // the bar when it works out how far up a page can go. It then also leaves a gap when the keyboard closes, so that is closed here.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
+      const end = Math.max(top, size.current.page - size.current.window)
+      if (band.get().from > end + 1) page.current?.scrollTo({ y: end, animated: true })
+    })
+    return () => sub.remove()
+  }, [band, top])
   const pull = async () => {
     setRefreshing(true)
     await onRefresh!().catch(() => {})
@@ -35,10 +47,14 @@ export function Screen({
   }
   return (
     <ScrollView
+      ref={page}
+      onLayout={(e) => (size.current.window = e.nativeEvent.layout.height)}
+      onContentSizeChange={(_, height) => (size.current.page = height)}
       style={{ backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
       contentContainerStyle={s.screen}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
+      scrollToOverflowEnabled
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={100}

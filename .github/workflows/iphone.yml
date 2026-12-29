@@ -76,9 +76,19 @@ jobs:
             xcrun simctl ui "$PHONE" appearance "$look"
             mkdir -p "tour/$look/pictures"
             xcrun simctl io "$PHONE" recordVideo --codec h264 --force "tour/$look/video.mp4" & video=$!
+            # How hard the app works, second by second, to read next to the time of each step.
+            (while sleep 2; do echo "$(date +%T) $(ps -axo %cpu,rss,command | grep '[E]verything.app/Everything' | awk '{print $1"% "int($2/1024)" MB"; exit}')"; done > "tour/$look/work.txt") & work=$!
             sleep 2
-            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | tee log.txt) || failed=1
-            kill -INT "$video" && wait "$video" || true
+            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee log.txt) || failed=1
+            kill "$work"; kill -INT "$video" && wait "$video" || true
+          done
+          # The same page at rest: with everything moving, and with Reduce Motion on.
+          for still in false true; do
+            xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$still"
+            "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test .maestro/rest.yaml || continue
+            sleep 10
+            for _ in $(seq 10); do sleep 2; echo "Reduce Motion $still: $(ps -axo %cpu,command | grep '[E]verything.app/Everything' | awk '{print $1"%"; exit}')"; done | tee -a tour/rest.txt
+            xcrun simctl io "$PHONE" screenshot "tour/rest-$still.png" || true
           done
           # What the screen looked like when a step failed.
           find ~/.maestro/tests -name '*.png' -exec cp {} tour/ \; || true
