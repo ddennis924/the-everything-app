@@ -9,6 +9,11 @@ on:
         type: choice
         options: [simulator, testflight]
         default: simulator
+      mac:
+        description: Which kind of Mac. Try Intel when the others are all busy
+        type: choice
+        options: [macos-latest, macos-26-intel]
+        default: macos-latest
 
 permissions:
   contents: read
@@ -31,8 +36,8 @@ jobs:
   simulator:
     if: inputs.to == 'simulator'
     needs: check
-    runs-on: macos-latest
-    timeout-minutes: 60
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - name: Use an Xcode that has Liquid Glass
@@ -47,7 +52,7 @@ jobs:
       - name: Build
         run: >
           xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) -quiet
       - name: Start a simulated iPhone
         run: |
           phone=$(xcrun simctl list devices available -j | jq -r '
@@ -111,7 +116,7 @@ jobs:
   testflight:
     if: inputs.to == 'testflight'
     needs: check
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     env:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
