@@ -147,9 +147,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Everything/Info.plist
       - name: Build and sign
         run: |
+          # Signed once, on export. Signing the archive too needs a phone registered with Apple, and a new account has none.
           auth=(-allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           xcodebuild archive -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath build/Everything.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -quiet "${auth[@]}"
+            -archivePath build/Everything.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO -quiet
           plutil -create xml1 export.plist
           plutil -insert method -string app-store-connect export.plist
           plutil -insert teamID -string "$TEAM" export.plist
