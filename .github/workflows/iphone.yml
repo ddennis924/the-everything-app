@@ -62,6 +62,7 @@ jobs:
       - name: Take pictures and a video
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
         run: |
           set -o pipefail
           for look in light dark; do

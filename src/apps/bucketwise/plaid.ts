@@ -86,14 +86,16 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
       const all: Omit<SyncResult, 'accounts'> = { changed: [], removed: [], cursor: start, ready: true }
       try {
         for (let more = true; more; ) {
-          const page = await call<Plaid.TransactionsSyncResponse>('/transactions/sync', { access_token: token, cursor: all.cursor ?? undefined, count: 500 })
+          const page = await call<Plaid.TransactionsSyncResponse>('/transactions/sync', { access_token: token, cursor: all.cursor ?? undefined, count: 500, options: { include_original_description: true } })
           for (const t of [...page.added, ...page.modified]) {
             const primary = t.personal_finance_category?.primary
             // For pay and transfers, the bank's own text says more than Plaid's guess at a shop.
             const plain = /^(TRANSFER|OTHER|INCOME|LOAN)/.test(primary ?? 'OTHER')
+            const name = (plain ? t.name || t.merchant_name : t.merchant_name || t.name) || 'Unknown', text = t.original_description || t.name
+            const where = [t.location?.city, t.location?.region].filter(Boolean).join(', ') || (t.payment_channel === 'online' ? 'Online' : '')
             all.changed.push({
               id: t.transaction_id, accountId: t.account_id, date: t.authorized_date ?? t.date, amount: t.amount, pending: t.pending, replaces: t.pending_transaction_id ?? null,
-              name: (plain ? t.name || t.merchant_name : t.merchant_name || t.name) || 'Unknown',
+              name, ...(text && text !== name && { text }), ...(where && { where }),
               category: categorize(primary, t.personal_finance_category?.detailed),
             })
           }

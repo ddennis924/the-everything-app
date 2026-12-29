@@ -1,35 +1,38 @@
-import { Link } from 'expo-router'
+import { router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { apps } from '../apps'
-import { Body, Screen, Glyph } from '../kit/ui'
+import { useColors } from '../kit/theme'
+import { Body, GlassTile, Glyph, Screen } from '../kit/ui'
 
 export default function Home() {
+  const c = useColors()
   return (
     <Screen>
+      <GlassTile label="Ask or change anything" onPress={() => router.push('/ask')} style={s.ask}>
+        <View style={s.inAsk}>
+          <Glyph name="bubble.left" size={18} color={c.soft} />
+          <Body soft>Ask or change anything</Body>
+        </View>
+      </GlassTile>
       <View style={s.grid}>
         {apps.map((app) => (
-          <Link key={app.name} href={app.open} asChild>
-            <Link.Trigger>
-              <Pressable accessibilityRole="button" accessibilityLabel={app.name} style={s.app}>
-                <Link.AppleZoom>
-                  <View style={{ ...s.icon, backgroundColor: app.color }}>
-                    <Glyph name={app.symbol} size={32} color="#ffffff" />
-                  </View>
-                </Link.AppleZoom>
-                <Body small style={s.name}>
-                  {app.name}
-                </Body>
-              </Pressable>
-            </Link.Trigger>
-          </Link>
+          <Pressable key={app.name} accessibilityRole="button" accessibilityLabel={app.name} onPress={() => router.push(app.open)} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>
+            <View style={[s.icon, { backgroundColor: app.color }]}>
+              <Glyph name={app.symbol} size={32} color="#ffffff" />
+            </View>
+            <Body small style={s.name}>
+              {app.name}
+            </Body>
+          </Pressable>
         ))}
       </View>
     </Screen>
   )
 }
 
-// The zoom needs each style as one object, not a list.
 const s = StyleSheet.create({
+  ask: { borderRadius: 26 },
+  inAsk: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', paddingHorizontal: 14, minHeight: 31 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 },
   app: { width: '25%', alignItems: 'center', gap: 6 },
   icon: { width: 64, height: 64, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

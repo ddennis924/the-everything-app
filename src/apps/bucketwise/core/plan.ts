@@ -32,6 +32,21 @@ export function futureTarget(goal: Goal, inflationPct: number, today: string): n
   return goal.target * (1 + inflationPct / 100) ** (Math.max(0, monthsBetween(today, goal.targetDate)) / 12)
 }
 
+export const newGoal = (id: string, today: string): Goal => ({
+  id, name: '', kind: 'bucket', mode: 'target', target: 0, targetDate: addMonths(today.slice(0, 7), 12), monthlyAmount: 0, saved: 0,
+  accountId: null, wholeAccount: false, returnPct: 0, inflate: false, payroll: false,
+})
+/** What changes with the kind. Only long-term money is invested, so only it grows. */
+export const goalKind = (g: Goal, kind: Goal['kind']): Partial<Goal> => (kind === 'long' ? { kind, returnPct: g.returnPct || 5 } : { kind, returnPct: 0, inflate: false, payroll: false })
+/** What still has to be filled in or put right before a goal can be saved. */
+export function goalProblem(g: Goal, today: string, before?: Goal): string {
+  if (!g.name.trim()) return 'Give the goal a name.'
+  if (g.mode === 'monthly') return g.monthlyAmount > 0 ? '' : 'Enter how much to put away each month.'
+  if (!(g.target > 0)) return 'Enter how much you need.'
+  if (g.targetDate !== before?.targetDate && g.targetDate < today.slice(0, 7)) return 'Pick a month that has not passed.'
+  return g.returnPct > 20 ? 'Enter a yearly return of 20% or less.' : ''
+}
+
 /** A short-term goal with an account of its own, such as a vacation. You will spend it, so the rest of the app looks past that account. */
 export const isBucket = (g: Goal) => g.kind === 'bucket' && g.wholeAccount && g.accountId !== null
 export const bucketAccounts = (goals: Goal[]): Set<string> => new Set(goals.filter(isBucket).map((g) => g.accountId!))

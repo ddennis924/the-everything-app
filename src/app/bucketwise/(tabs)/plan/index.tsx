@@ -2,13 +2,14 @@ import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isOver, monthsBetween, overclaimed, type GoalPlan } from '../../../../apps/bucketwise/core/plan'
 import { Start } from '../../../../apps/bucketwise/Start'
-import { emptyData, moveGoal, saveGoal, store } from '../../../../apps/bucketwise/store'
+import { emptyData, moveGoal, saveGoal, setSettings, store } from '../../../../apps/bucketwise/store'
 import { headline, usePlan } from '../../../../apps/bucketwise/usePlan'
-import { monthName, useToday } from '../../../../kit/date'
+import { monthName } from '../../../../kit/date'
+import { useToday } from '../../../../kit/useToday'
 import { TabBar } from '../../../../kit/nav'
 import { dollars, plural } from '../../../../kit/text'
 import { useColors } from '../../../../kit/theme'
-import { ActionRow, Body, Hero, MenuButton, Meter, Notice, Row, Screen, Section, TextButton } from '../../../../kit/ui'
+import { ActionRow, Body, Hero, MenuButton, Meter, Notice, NumberRow, Row, Screen, Section, SwitchRow, TextButton } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
 const STATUS = { done: 'Saved', 'on-track': 'On track', late: 'Late', short: 'Not funded' } as const
@@ -35,6 +36,7 @@ export default function PlanScreen() {
   const funded = plan.goals.reduce((sum, g) => sum + g.funded, 0)
   const benefits = month.retirement + month.health + month.hsa + month.afterTax
   const bonus = Object.values(income.bonuses).reduce((a, b) => a + b, 0)
+  const grows = goals.some((g) => g.inflate)
   const {
     good,
     amount,
@@ -87,6 +89,12 @@ export default function PlanScreen() {
           {funded > 0.5 && <Row label="Goals" value={dollars(-funded)} />}
           <Row bold label={plan.available - funded < -0.5 ? 'Short' : 'Left over'} value={dollars(plan.available - funded)} />
         </Section>
+        {(bonus > 0.5 || grows) && (
+          <Section>
+            {bonus > 0.5 && <SwitchRow label="Put bonuses toward goals" value={settings.bonusToGoals} onChange={(bonusToGoals) => store.set(setSettings({ bonusToGoals }))} />}
+            {grows && <NumberRow label="Inflation a year" suffix="%" value={settings.inflationPct} onChange={(n) => store.set(setSettings({ inflationPct: Math.min(20, n) }))} />}
+          </Section>
+        )}
       </Screen>
       {bar}
     </>

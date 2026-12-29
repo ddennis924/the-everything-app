@@ -4,9 +4,20 @@ appId: app.everything.q7m4x2
 ---
 - launchApp:
     clearState: true
-- assertVisible: Bucketwise
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
 - takeScreenshot: pictures/01-home
-- tapOn: Bucketwise
+- tapOn: Ask or change anything
+- assertVisible: Copy for Claude
+- takeScreenshot: pictures/01-ask
+- tapOn: Close
+- tapOn:
+    text: Bucketwise
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 30000
 - tapOn: See an example first
 - assertVisible: Net savings.*
 - takeScreenshot: pictures/02-month
@@ -64,5 +75,28 @@ appId: app.everything.q7m4x2
 - tapOn: Accounts
 - assertVisible: Sample Bank
 - takeScreenshot: pictures/12-accounts
+- tapOn: Checking.*
+- assertVisible: Sample Bank.*updated.*
+- takeScreenshot: pictures/13-account
+- tapOn: Payroll Deposit.*
+- assertVisible: Paid into.*
+- takeScreenshot: pictures/14-payment
+- tapOn: Close
+- tapOn: Close
+# A link can only show changes. Nothing happens until you accept.
+- openLink: everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Bucketwise%22%2C%22do%22%3A%22set_group_amount%22%2C%22with%22%3A%7B%22group%22%3A%22Food%22%2C%22amount%22%3A500%7D%7D%5D%7D
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: Make this change
+    timeout: 15000
+- takeScreenshot: pictures/15-ask-change
+- tapOn: Make this change
+- assertVisible: Undo
+- takeScreenshot: pictures/16-ask-changed
+- tapOn: Close
 - tapOn: All apps
 - assertVisible: Everything

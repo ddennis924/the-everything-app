@@ -8,7 +8,8 @@ import { Face } from '../../apps/bucketwise/Face'
 import { useSpending } from '../../apps/bucketwise/spending'
 import { store } from '../../apps/bucketwise/store'
 import { Transactions } from '../../apps/bucketwise/Transactions'
-import { longMonth, useToday } from '../../kit/date'
+import { longMonth } from '../../kit/date'
+import { useToday } from '../../kit/useToday'
 import { SheetHeader } from '../../kit/nav'
 import { dollars } from '../../kit/text'
 import { ActionRow, MeterRow, Row, Screen, Section } from '../../kit/ui'
@@ -41,10 +42,10 @@ export default function ExpensesScreen() {
           {ids.filter((id) => ids.length === 1 || Math.abs(totals[id] ?? 0) > 0.5).map(row)}
           {group && <ActionRow label="Edit this group" onPress={() => router.push({ pathname: '/bucketwise/group', params: { id: group.id } })} />}
         </Section>
-        <Transactions key={month} title={longMonth(month, today)} list={list.filter((t) => ids.includes(t.category) && !t.question)} names={names} lines={ids.length > 1} />
+        <Transactions key={month} title={longMonth(month, today)} list={list.filter((t) => ids.includes(t.category) && !t.question)} names={names} lines={ids.length > 1} footer={ids.length > 1 && !(ids[0] in INCOME) ? 'Investing, saving and paying your card never count as spending. Card purchases count on the day you make them.' : undefined} />
         {months.length > 1 && <Columns months={months.map((m) => ({ month: m, spent: sum(m) }))} picked={month} today={today} onPick={setMonth} />}
       </Screen>
-      <SheetHeader title={names[ids[0]] ?? title} />
+      <SheetHeader title={ids.length > 1 ? title : (names[ids[0]] ?? title)} />
     </>
   )
 }

@@ -6,8 +6,8 @@ export interface Store<T> {
   subscribe(listener: () => void): () => void
 }
 
-/** Shared state that screens can watch. Pass `keep` to save it on the phone after every change. */
-export function createStore<T>(start: T, keep?: (value: T) => void): Store<T> {
+/** Shared state that screens can watch. Pass `keep` to save it on the phone after every change; it also gets the old value, to save only what is new. */
+export function createStore<T>(start: T, keep?: (value: T, old: T) => void): Store<T> {
   let value = start
   const listeners = new Set<() => void>()
   const get = () => value
@@ -20,8 +20,9 @@ export function createStore<T>(start: T, keep?: (value: T) => void): Store<T> {
     set(change) {
       const next = change(value)
       if (next === value) return
+      const old = value
       value = next
-      keep?.(value)
+      keep?.(value, old)
       for (const l of listeners) l()
     },
     subscribe,

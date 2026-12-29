@@ -1,38 +1,24 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { addMonths, isBucket } from '../../apps/bucketwise/core/plan'
+import { accountName } from '../../apps/bucketwise/core/accounts'
+import { goalKind, goalProblem, isBucket, newGoal } from '../../apps/bucketwise/core/plan'
 import { isSavings } from '../../apps/bucketwise/core/sort'
 import type { Goal } from '../../apps/bucketwise/core/types'
 import { deleteGoal, saveGoal, store } from '../../apps/bucketwise/store'
 import { confirm } from '../../kit/confirm'
-import { MONTHS, useToday } from '../../kit/date'
+import { MONTHS } from '../../kit/date'
+import { useToday } from '../../kit/useToday'
 import { closeSheet, SheetHeader } from '../../kit/nav'
 import { dollars, newId } from '../../kit/text'
 import { ActionRow, Notice, NumberRow, PickerRow, Screen, Section, Segments, SwitchRow, TextRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
-
-const newGoal = (today: string): Goal => ({
-  id: newId(),
-  name: '',
-  kind: 'bucket',
-  mode: 'target',
-  target: 0,
-  targetDate: addMonths(today.slice(0, 7), 12),
-  monthlyAmount: 0,
-  saved: 0,
-  accountId: null,
-  wholeAccount: false,
-  returnPct: 0,
-  inflate: false,
-  payroll: false,
-})
 
 export default function GoalScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>()
   const { goals, accounts, settings } = useStore(store)
   const today = useToday()
   const existing = goals.find((x) => x.id === id)
-  const [g, setG] = useState<Goal>(() => existing ?? newGoal(today))
+  const [g, setG] = useState<Goal>(() => existing ?? newGoal(newId(), today))
   const [problem, setProblem] = useState('')
   const set = (change: Partial<Goal>) => setG((old) => ({ ...old, ...change }))
 
@@ -45,11 +31,8 @@ export default function GoalScreen() {
   const setDate = (y: number, m: number) => set({ targetDate: `${y}-${String(m).padStart(2, '0')}` })
 
   const save = () => {
-    if (!g.name.trim()) return setProblem('Give the goal a name.')
-    if (g.mode === 'target' && !g.target) return setProblem('Enter how much you need.')
-    if (g.mode === 'target' && g.targetDate !== existing?.targetDate && g.targetDate < today.slice(0, 7)) return setProblem('Pick a month that has not passed.')
-    if (g.mode === 'monthly' && !g.monthlyAmount) return setProblem('Enter how much to put away each month.')
-    if (g.mode === 'target' && g.returnPct > 20) return setProblem('Enter a yearly return of 20% or less.')
+    const wrong = goalProblem(g, today, existing)
+    if (wrong) return setProblem(wrong)
     store.set(saveGoal({ ...g, name: g.name.trim(), wholeAccount: Boolean(account) && g.wholeAccount }))
     closeSheet()
   }
@@ -68,7 +51,7 @@ export default function GoalScreen() {
             ['bucket', 'Bucket'],
             ['long', 'Long-term'],
           ]}
-          onChange={(kind) => set(kind === 'long' ? { kind, returnPct: g.returnPct || 5 } : { kind, returnPct: 0, inflate: false, payroll: false })}
+          onChange={(kind) => set(goalKind(g, kind))}
         />
         <Segments
           label="How to save"
@@ -96,21 +79,17 @@ export default function GoalScreen() {
               label="Account"
               value={account?.id ?? ''}
               onChange={(a) => set({ accountId: a || null, wholeAccount: isSavings(holders.find((x) => x.id === a)) && !goals.some((x) => x.id !== g.id && x.accountId === a) })}
-              options={[['', 'None'], ...holders.map((a) => [a.id, `${a.name}${a.mask ? ` ••${a.mask}` : ''} (${dollars(a.balance)})`] as const)]}
+              options={[['', 'None'], ...holders.map((a) => [a.id, `${accountName(a)} (${dollars(a.balance)})`] as const)]}
             />
           )}
           {account && <SwitchRow label="Use the whole balance" hint="The saved amount then follows the account." value={g.wholeAccount} onChange={(wholeAccount) => set({ wholeAccount })} />}
           {!(account && g.wholeAccount) && <NumberRow label="Amount" prefix="$" value={g.saved} onChange={(saved) => set({ saved })} />}
         </Section>
-        {g.mode === 'target' && (
-          <Section title="Growth" footer="Use 0 for cash and about 3 to 4 for a savings account. Long-term investments vary a lot from year to year.">
+        {g.kind === 'long' && g.mode === 'target' && (
+          <Section title="Growth" footer="About 3 to 4 for a savings account. Investments vary a lot from year to year.">
             <NumberRow label="Expected yearly return" suffix="%" value={g.returnPct} onChange={(returnPct) => set({ returnPct })} />
-            {g.kind === 'long' && (
-              <SwitchRow label="Amount is in today's money" hint={`Raises it by ${settings.inflationPct}% a year for inflation.`} value={g.inflate} onChange={(inflate) => set({ inflate })} />
-            )}
-            {g.kind === 'long' && (
-              <SwitchRow label="Count my workplace retirement" hint="Adds what you and your employer put in from payroll." value={g.payroll} onChange={(payroll) => set({ payroll })} />
-            )}
+            <SwitchRow label="Amount is in today's money" hint={`Raises it by ${settings.inflationPct}% a year for inflation.`} value={g.inflate} onChange={(inflate) => set({ inflate })} />
+            <SwitchRow label="Count my workplace retirement" hint="Adds what you and your employer put in from payroll." value={g.payroll} onChange={(payroll) => set({ payroll })} />
           </Section>
         )}
         {existing && (

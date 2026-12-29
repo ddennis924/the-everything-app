@@ -11,8 +11,8 @@ export function TabStack({ title, large = false }: { title: string; large?: bool
   )
 }
 
-/** The top buttons of a tab: back to all your apps on the left, and the tab's own on the right. */
-export const TabBar = ({ right }: { right?: BarButton[] }) => <Bar left={[{ icon: 'square.grid.2x2', label: 'All apps', onPress: () => router.dismissTo('/') }]} right={right} />
+/** The top buttons of a tab: all your apps and Ask on the left, and the tab's own on the right. */
+export const TabBar = ({ right }: { right?: BarButton[] }) => <Bar left={[{ icon: 'square.grid.2x2', label: 'All apps', onPress: () => router.dismissTo('/') }, { icon: 'bubble.left', label: 'Ask', onPress: () => router.push('/ask') }]} right={right} />
 
 /** For a short sheet that leaves the screen behind it in view. iOS makes it glass until you pull it to full height. */
 export const halfSheet: NativeStackNavigationOptions = {

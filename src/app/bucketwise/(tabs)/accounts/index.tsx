@@ -1,18 +1,19 @@
 import { router } from 'expo-router'
 import { banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
+import { accountName } from '../../../../apps/bucketwise/core/accounts'
 import { connectedTwice } from '../../../../apps/bucketwise/core/sort'
 import { isBucket, savedFor } from '../../../../apps/bucketwise/core/plan'
 import type { Account } from '../../../../apps/bucketwise/core/types'
-import { emptyData, setPending, setSettings, store } from '../../../../apps/bucketwise/store'
+import { emptyData, setPending, store } from '../../../../apps/bucketwise/store'
 import { confirm } from '../../../../kit/confirm'
 import { shortDay, today } from '../../../../kit/date'
 import { TabBar } from '../../../../kit/nav'
 import { dollars } from '../../../../kit/text'
-import { ActionRow, Body, Notice, NumberRow, Row, Screen, Section, SwitchRow } from '../../../../kit/ui'
+import { ActionRow, Body, Notice, Row, Screen, Section } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
 export default function AccountsScreen() {
-  const { items, accounts, goals, settings, pending, example } = useStore(store)
+  const { items, accounts, goals, pending, example } = useStore(store)
   const { keys, busy, message } = useStore(banks)
   const describe = (a: Account) => {
     if (a.type === 'credit' || a.type === 'loan') return 'Owed'
@@ -40,7 +41,7 @@ export default function AccountsScreen() {
             These accounts are made up.
           </Notice>
         ) : !keys ? (
-          <Section footer="Bucketwise connects to your banks through your own Plaid account. Without it, you can type in your spending and savings, and everything else works.">
+          <Section footer="Bucketwise connects to your banks through your own Plaid account. You can also type in your spending and savings instead.">
             <ActionRow label="Add your Plaid keys" onPress={() => router.push('/bucketwise/keys')} />
           </Section>
         ) : pending ? (
@@ -56,7 +57,7 @@ export default function AccountsScreen() {
         )}
 
         {connectedTwice(accounts).map((a) => (
-          <Notice key={a.id} warning>{`${a.name}${a.mask ? ` ••${a.mask}` : ''} looks connected twice, so everything in it counts twice. Disconnect one of them.`}</Notice>
+          <Notice key={a.id} warning>{`${accountName(a)} looks connected twice, so everything in it counts twice. Disconnect one of them.`}</Notice>
         ))}
         {items.map((item) => (
           <Section key={item.id} title={item.institution} footer={!item.lastSynced && !item.error ? 'Plaid is gathering your transactions. This can take a few minutes.' : undefined}>
@@ -65,7 +66,7 @@ export default function AccountsScreen() {
             {accounts
               .filter((a) => a.itemId === item.id)
               .map((a) => (
-                <Row key={a.id} label={`${a.name}${a.mask ? ` ••${a.mask}` : ''}`} hint={describe(a)} value={dollars(a.balance)} />
+                <Row key={a.id} label={accountName(a)} hint={describe(a)} value={dollars(a.balance)} onPress={() => router.push({ pathname: '/bucketwise/account', params: { id: a.id } })} />
               ))}
             <ActionRow
               danger
@@ -78,10 +79,6 @@ export default function AccountsScreen() {
 
         {canConnect && updated && <Body small soft style={{ paddingHorizontal: 4 }}>{`Updated ${shortDay(today(new Date(updated)))}. Pull down to check for new transactions.`}</Body>}
 
-        <Section title="Plan settings" footer="Bonus money goes to unfinished goals in order, after tax.">
-          <NumberRow label="Inflation a year" suffix="%" value={settings.inflationPct} onChange={(n) => store.set(setSettings({ inflationPct: Math.min(20, n) }))} />
-          <SwitchRow label="Put bonuses toward goals" value={settings.bonusToGoals} onChange={(bonusToGoals) => store.set(setSettings({ bonusToGoals }))} />
-        </Section>
         {!example && (
           <Section footer={items.length > 0 ? 'To erase everything, disconnect your banks first.' : 'Everything is stored on this iPhone. Your Plaid keys and bank connections are in its Keychain.'}>
             {keys && <Row label="Plaid keys" value={keys.env === 'sandbox' ? 'Test' : 'Real accounts'} onPress={() => router.push('/bucketwise/keys')} />}

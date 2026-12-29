@@ -15,6 +15,12 @@ export interface Sorted extends Omit<Transaction, 'ownCategory'> {
   question: Question | null
   /** You chose the category, here or for everything with this name. */
   chosen: boolean
+  /** You chose it for everything with this name. */
+  always: boolean
+  /** What kind of payment the bank says it is. */
+  bankSays: string
+  /** The account at the other end, when both ends of a transfer are yours. */
+  other: string | null
 }
 
 const MOVED = new Set(['invest', 'saving', 'card', 'transfer'])
@@ -81,7 +87,7 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
       } else if (['transfer', 'services', 'other'].includes(category) && BROKER.test(t.name)) category = 'invest'
       else if (category === 'transfer' && t.amount < 0 && INTEREST.test(t.name)) category = 'interest'
     }
-    return { t, own, place, category, pair: null as null | { place: Place; category: string } }
+    return { t, own, place, category, pair: null as null | { place: Place; category: string; accountId: string } }
   })
   type R = (typeof rows)[number]
 
@@ -109,8 +115,8 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
       if (!into.pair && matches(out, into) && (!best || gap(into) < gap(best))) best = into
     }
     if (best) {
-      out.pair = { place: best.place, category: best.category }
-      best.pair = { place: out.place, category: out.category }
+      out.pair = { place: best.place, category: best.category, accountId: best.t.accountId }
+      best.pair = { place: out.place, category: out.category, accountId: out.t.accountId }
     }
   }
 
@@ -159,7 +165,7 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
     }
     if (!own && !question && category === 'other') question = 'unsure'
     const flow = category in INCOME ? 'in' : category in NOT_COUNTED ? 'moved' : 'out'
-    return { ...plain, category, flow, moved: flow === 'moved' ? moved : 0, question, chosen: Boolean(own) }
+    return { ...plain, category, flow, moved: flow === 'moved' ? moved : 0, question, chosen: Boolean(own), always: Boolean(own && !t.ownCategory), bankSays: t.category, other: pair?.accountId ?? null }
   })
 }
 

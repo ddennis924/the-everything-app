@@ -39,7 +39,7 @@ export function exampleData(): Data {
     kind: 'bucket', mode: 'target', target: 0, targetDate: addMonths(month, 12), monthlyAmount: 0, saved: 0, accountId: 'savings',
     wholeAccount: false, returnPct: 0, inflate: false, payroll: false,
   }
-  data.goals.push({ ...base, id: 'g1', name: 'Rainy day', target: 18_000, wholeAccount: true, targetDate: addMonths(month, 14), returnPct: 3.5 })
+  data.goals.push({ ...base, id: 'g1', name: 'Rainy day', target: 18_000, wholeAccount: true, targetDate: addMonths(month, 14) })
   data.goals.push({ ...base, id: 'g2', name: 'Italy trip', target: 4500, targetDate: addMonths(month, 9), accountId: 'away', wholeAccount: true })
   data.goals.push({
     ...base, id: 'g3', name: 'Retirement at 62', kind: 'long', target: 1_300_000, targetDate: addMonths(month, 12 * 29), accountId: 'k401',
@@ -50,11 +50,17 @@ export function exampleData(): Data {
 
   data.budgets = { 'g-housing': 1725, 'g-bills': 650, 'g-food': 620, 'g-transport': 90, 'g-personal': 200 }
 
+  /** What the bank wrote, and where the shop is. */
+  const from: Record<string, [string, string?]> = {
+    'Neighborhood Market': ['NEIGHBORHOOD MKT #204 DENVER CO', 'Denver, CO'], 'Noodle House': ['TST* NOODLE HOUSE DENVER CO', 'Denver, CO'], 'Corner Coffee': ['SQ *CORNER COFFEE DENVER CO', 'Denver, CO'],
+    'Fuel Stop': ['FUEL STOP 0091 AURORA CO', 'Aurora, CO'], 'Online Store': ['ONLINESTORE.EXAMPLE*7F2K', 'Online'], Streaming: ['STREAMING SUBSCRIPTION', 'Online'], 'Skyline Airlines': ['SKYLINE AIR 0062417733', 'Online'],
+    'SQ *BLUE DOOR 0418': ['SQ *BLUE DOOR 0418 BOULDER CO', 'Boulder, CO'], 'Payroll Deposit': ['DIRECT DEP PAYROLL PPD'],
+  }
   const list: Transaction[] = []
   let n = 0
   const add = (date: string, amount: number, name: string, category: string, accountId = 'card', ownCategory?: string) => {
     if (date <= today(now)) {
-      list.push({ id: `t${n++}`, accountId, date, amount, name, category, pending: false, ...(ownCategory && { ownCategory }) })
+      list.push({ id: `t${n++}`, accountId, date, amount, name, category, pending: false, ...(from[name] && { text: from[name][0], ...(from[name][1] && { where: from[name][1] }) }), ...(ownCategory && { ownCategory }) })
     }
   }
   for (let back = 6; back >= 0; back--) {

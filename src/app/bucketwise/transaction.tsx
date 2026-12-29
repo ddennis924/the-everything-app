@@ -1,25 +1,37 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { canRepeat, tidy } from '../../apps/bucketwise/core/sort'
-import { INCOME, NOT_COUNTED } from '../../apps/bucketwise/core/spending'
+import { accountName } from '../../apps/bucketwise/core/accounts'
+import { canRepeat, tidy, type Sorted } from '../../apps/bucketwise/core/sort'
+import { CATEGORIES, INCOME, NOT_COUNTED } from '../../apps/bucketwise/core/spending'
 import { Face } from '../../apps/bucketwise/Face'
 import { useSpending } from '../../apps/bucketwise/spending'
 import { setCategory, store } from '../../apps/bucketwise/store'
 import { longDay } from '../../kit/date'
+import { tick } from '../../kit/feel'
 import { closeSheet, SheetHeader } from '../../kit/nav'
 import { cents } from '../../kit/text'
 import { ActionRow, Body, Row, Screen, Section, SwitchRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
 
-/** Says what a payment was, or changes what the app thought it was. */
 /** Goal buckets are left out: the app sees those moves by itself. */
 const { bucket: _, ...KINDS } = NOT_COUNTED
 
+/** Why the app put a payment where it is. */
+function reason(t: Sorted, place: string): string {
+  if (t.question) return "Your bank's label doesn't say enough"
+  if (t.always) return 'You chose this for every one with this name'
+  if (t.chosen) return 'You chose this'
+  if (t.other) return 'Both ends of the transfer are your accounts'
+  const kind = { ...CATEGORIES, ...INCOME, ...NOT_COUNTED }[t.bankSays]
+  return !kind || kind === place ? 'From your bank\'s label' : `Your bank calls it ${kind}`
+}
+
+/** One payment: which account it came from, why it is where it is, and somewhere else to put it. */
 export default function TransactionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { accounts, groups } = useStore(store)
-  const { sorted } = useSpending()
+  const { accounts, items, groups } = useStore(store)
+  const { sorted, names } = useSpending()
   const t = sorted.find((x) => x.id === id)
   const [every, setEvery] = useState(false)
   if (!t) {
@@ -32,9 +44,13 @@ export default function TransactionScreen() {
       </>
     )
   }
-  const name = tidy(t.name)
+  const name = tidy(t.name), text = t.text ?? t.name
   const incoming = t.amount < 0
+  const account = accounts.find((a) => a.id === t.accountId), other = accounts.find((a) => a.id === t.other)
+  const bank = items.find((i) => i.id === account?.itemId)?.institution
+  const place = names[t.category] ?? INCOME[t.category] ?? NOT_COUNTED[t.category] ?? 'Other'
   const choose = (category: string | null) => {
+    tick()
     store.set(setCategory(id, category, every))
     closeSheet()
   }
@@ -55,11 +71,16 @@ export default function TransactionScreen() {
             {name}
           </Body>
           <Body>{`${cents(-t.amount)} on ${longDay(t.date)}`}</Body>
-          <Body small soft>
-            {[accounts.find((a) => a.id === t.accountId)?.name, t.name !== name && t.name, t.pending && 'Still pending'].filter(Boolean).join(' · ')}
-          </Body>
           {t.question === 'card' && <Body style={{ paddingTop: 8 }}>This card isn't connected, so the app can't see what you bought with it. Connect it, or choose a group to count this payment as spending.</Body>}
         </View>
+        <Section>
+          <Row label={incoming ? 'Paid into' : 'Paid from'} hint={bank} value={accountName(account)} />
+          {other && <Row label={incoming ? 'Came from' : 'Went to'} value={accountName(other)} />}
+          {text !== name && <Row label="Bank's text" hint={text} />}
+          {t.where && <Row label="Where" value={t.where} />}
+          {t.pending && <Row label="Still pending" hint="The amount can change." />}
+          <Row label={t.question ? 'Not sorted yet' : `Counted in ${place}`} hint={reason(t, place)} />
+        </Section>
         {canRepeat(t.name) && (
           <Section>
             <SwitchRow label="Do this for every one" hint={`All payments named ${name}, now and later.`} value={every} onChange={setEvery} />
@@ -74,7 +95,7 @@ export default function TransactionScreen() {
           </Section>
         )}
       </Screen>
-      <SheetHeader title="What was this?" />
+      <SheetHeader title="Payment" />
     </>
   )
 }

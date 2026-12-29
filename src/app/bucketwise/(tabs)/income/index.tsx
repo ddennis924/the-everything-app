@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useMemo } from 'react'
 import { FEDERAL, predictIncome, STATES, TAX_YEARS, type TaxResult } from '../../../../apps/bucketwise/core/tax'
+import { STATUSES, withStatus } from '../../../../apps/bucketwise/core/profile'
 import type { Profile } from '../../../../apps/bucketwise/core/types'
 import { useSpending } from '../../../../apps/bucketwise/spending'
 import { setProfile, store } from '../../../../apps/bucketwise/store'
@@ -8,12 +9,6 @@ import { TabBar } from '../../../../kit/nav'
 import { dollars } from '../../../../kit/text'
 import { ActionRow, Body, Hero, Notice, NumberRow, PickerRow, Row, Screen, Section, SwitchRow } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
-
-const STATUSES = [
-  ['single', 'Single'],
-  ['joint', 'Married, together'],
-  ['hoh', 'Head of household'],
-] as const
 
 export default function IncomeScreen() {
   const p = useStore(store).profile
@@ -58,7 +53,7 @@ export default function IncomeScreen() {
           <PickerRow label="Tax year" value={p.taxYear} options={TAX_YEARS.map((y) => [y, String(y)] as const)} onChange={(taxYear) => set({ taxYear })} />
           <PickerRow label="State" value={p.state} options={Object.entries(STATES)} onChange={(state) => set({ state, nyc: false })} />
           {p.state === 'NY' && <SwitchRow label="I live in New York City" value={p.nyc} onChange={(nyc) => set({ nyc })} />}
-          <PickerRow label="Filing" value={p.status} options={STATUSES} onChange={(status) => set({ status, kids: status === 'single' ? 0 : status === 'hoh' ? Math.max(1, p.kids) : p.kids })} />
+          <PickerRow label="Filing" value={p.status} options={STATUSES} onChange={(status) => set(withStatus(p, status))} />
           {p.status !== 'single' && (
             <PickerRow
               label="Children under 17"

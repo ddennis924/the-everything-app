@@ -25,19 +25,31 @@ Add your Plaid client ID and secret inside the app, under **Accounts**. They are
 Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
 
 - **Groups:** you set up the groups your costs go in: name, character, monthly amount and which kinds of spending belong (`core/groups.ts`). They are the characters at the pipe, and every expense goes in exactly one.
+- **Where a payment came from:** each one shows its account, the bank's own text, the place, and why it is counted where it is. Tap an account to see everything in it.
 - **Payments to sort:** whatever fits in no group by itself is asked about one at a time, right under net savings (`Sorter.tsx`). You tap who drank it. "Always" does the same for every payment with that name.
 - **Goal buckets:** a short-term goal with an account of its own, such as a vacation (`isBucket` in `core/plan.ts`). The goal follows the balance, and the rest of the app looks past the account: moving money in or out isn't spending or income, but it does change what you kept that month. The account isn't in net savings. Months when you took money out, and the ones before, don't count toward what a normal month costs.
 - **Not spending:** buying investments, moving savings, paying a card and moving money between your own accounts. `core/sort.ts` finds both sides of each transfer, so nothing counts twice.
-- **The pipe:** the top of each month. Money in runs through a leaky pipe, your groups drink from the cracks, and what is left runs into the pool. The pool is your net savings: everything in your accounts less what you owe on cards, with loans left out. The rest of the page is under the water, down to the bottom of the pool. `pipeArt.ts` and `seaArt.ts` have the drawings, and `Pipe.tsx` and `Deep.tsx` move them. The rough ink stays inside the drawings: everything you read or tap is clean and native. `useSea` in `Deep.tsx` has Bucketwise's colors, handed out by `Look` in `src/kit/theme.ts`.
+- **The pipe:** the top of each month. Money in runs through a leaky pipe, your groups drink from the cracks, and what is left runs into the pool. The pool is your net savings: everything in your accounts less what you owe on cards, with loans left out. The rest of the page is under the water, down to the bottom of the pool. `pipeArt.ts` and `seaArt.ts` have the drawings, and `Pipe.tsx` and `Deep.tsx` move them, but only while they are on screen, and never in Low Power Mode or with Reduce Motion on. The rough ink stays inside the drawings: everything you read or tap is clean and native. `useSea` in `Deep.tsx` has Bucketwise's colors, handed out by `Look` in `src/kit/theme.ts`.
 - **Needs your answer:** payments to people, unexplained deposits, and payments to a card you haven't connected. They stay out of the totals until you say what they were, and the app can remember your answer.
 - **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
 - **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
+
+## Ask
+
+Every setting is data, so an AI can change it. Say what you want in **Ask**, on the home screen or beside "All apps". You see what would be different, and nothing happens until you accept. Undo puts it back.
+
+- **With the Claude app:** "Copy for Claude" copies your question, your setup and the changes the app understands. Copy Claude's answer and paste it back.
+- **Inside the app:** add your own Claude API key in Ask settings. It stays in the Keychain. Claude reads single payments only if you allow it. If Claude's safety checks decline a question, Anthropic may answer it with another of its models.
+- **With a link:** `everything://ask?q=...` fills in a question. `everything://ask?do={"changes":[...]}` shows changes, and can't make them by itself.
+
+Each app says what it is and which changes it allows (`src/apps/bucketwise/ai.ts`, listed in `src/apps/ask.ts`). `src/kit/actions.ts` checks every request, tries it on a copy and works out the differences from the data itself, so what you see never depends on what the AI says it did. None of that needs a phone, so a server can use the same rules.
 
 ## Add an app
 
 1. Add a line to `src/apps/index.ts`: its name, an SF Symbol, a color, and the screen it opens on.
 2. Put its screens in `src/app/<name>/`, and a `<Stack.Screen>` line in `src/app/_layout.tsx`.
 3. Put anything that is not a screen in `src/apps/<name>/`.
+4. To let Ask change it, describe it in an `ai.ts` and add a line to `src/apps/ask.ts`.
 
 `src/kit/` has what every app shares: the big number, rows, forms and buttons (`ui.tsx`), colors (`theme.ts`), headers and sheets (`nav.tsx`), saved data (`store.ts`, `storage.ts`) and the Keychain (`secrets.ts`).
 

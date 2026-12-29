@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
+import { jobProblem, newJob } from '../../apps/bucketwise/core/profile'
 import type { Job } from '../../apps/bucketwise/core/types'
 import { setProfile, store } from '../../apps/bucketwise/store'
 import { confirm } from '../../kit/confirm'
@@ -9,38 +10,20 @@ import { newId } from '../../kit/text'
 import { ActionRow, Notice, NumberRow, PickerRow, Screen, Section, Segments, SwitchRow, TextRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
 
-const newJob = (who: Job['who']): Job => ({
-  id: newId(),
-  name: '',
-  who,
-  kind: 'w2',
-  amount: 0,
-  unit: 'year',
-  hoursPerWeek: 40,
-  bonus: 0,
-  bonusMonth: 12,
-  retirementPct: 0,
-  retirementRoth: false,
-  matchPct: 0,
-  healthMonthly: 0,
-  hsaMonthly: 0,
-  afterTaxMonthly: 0,
-})
 const setJobs = (change: (jobs: Job[]) => Job[]) => store.set((d) => setProfile({ ...d.profile, jobs: change(d.profile.jobs) })(d))
 
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>()
   const { status, jobs } = useStore(store).profile
   const existing = jobs.find((j) => j.id === id)
-  const [job, setJob] = useState<Job>(() => existing ?? newJob(status === 'joint' && jobs.length ? 'spouse' : 'you'))
+  const [job, setJob] = useState<Job>(() => existing ?? newJob(newId(), status === 'joint' && jobs.length ? 'spouse' : 'you'))
   const [problem, setProblem] = useState('')
   const set = (change: Partial<Job>) => setJob((old) => ({ ...old, ...change }))
   const self = job.kind === 'self'
 
   const save = () => {
-    if (!job.amount) return setProblem(self ? 'Enter your profit.' : 'Enter your pay.')
-    if (job.retirementPct > 100 || job.matchPct > 100) return setProblem('A share of pay cannot be over 100%.')
-    if (job.unit === 'hour' && job.hoursPerWeek > 168) return setProblem('A week has 168 hours.')
+    const wrong = jobProblem(job)
+    if (wrong) return setProblem(wrong)
     const tidy = { ...job, name: job.name.trim() || 'Job' }
     setJobs((all) => (existing ? all.map((j) => (j.id === tidy.id ? tidy : j)) : [...all, tidy]))
     closeSheet()

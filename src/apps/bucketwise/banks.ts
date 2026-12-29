@@ -145,9 +145,28 @@ export function useBankUpdates() {
   const linking = Boolean(pending)
   useEffect(() => {
     if (!active || !(linking || waiting)) return
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') void run(linking ? collect : () => syncItems(waiting.split(',')), true)
-    }, linking ? 3000 : 10_000)
-    return () => clearInterval(timer)
+    // Often at first, then less and less, so an unfinished sign-in doesn't keep the phone busy.
+    let timer: ReturnType<typeof setTimeout> | undefined, wait = linking ? 3000 : 10_000, over = false
+    const later = () => {
+      clearTimeout(timer)
+      if (over) return
+      timer = setTimeout(async () => {
+        if (AppState.currentState === 'active') await run(linking ? collect : () => syncItems(waiting.split(',')), true)
+        wait = Math.min(60_000, wait * 1.15)
+        later()
+      }, wait)
+    }
+    later()
+    // Coming back from the bank's page is the moment it is most likely done.
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return
+      wait = 3000
+      later()
+    })
+    return () => {
+      over = true
+      clearTimeout(timer)
+      sub.remove()
+    }
   }, [active, linking, waiting])
 }

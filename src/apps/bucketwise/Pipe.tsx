@@ -1,13 +1,13 @@
-import { router, useIsFocused } from 'expo-router'
+import { router } from 'expo-router'
 import { memo, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
-import Animated, { useReducedMotion } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
 import { dollars } from '../../kit/text'
 import { SERIF, useDark } from '../../kit/theme'
 import type { Drinker } from './core/groups'
 import { INCOME } from './core/spending'
-import { loop, sway, type Moves } from './motion'
+import { loop, sway, useMoving, type Moves } from './motion'
 import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
 import { useScale } from './useScale'
 
@@ -73,7 +73,7 @@ function Drip({ fit, k, p, x, fall, size, count, moving }: { fit: Fit; k: number
 
 /** Drops flying off someone who is getting more than planned. */
 function Splash({ fit, p, x, y, moving }: { fit: Fit; p: Paint; x: number; y: number; moving: boolean }) {
-  return [-1, 1, -1, 1, -1, 1].map((side, i) => {
+  return [-1, 1, -1, 1].map((side, i) => {
     const size = 5 + (i % 3) * 1.5, out = side * (14 + i * 5)
     const at = (dx: number, dy: number) => [{ translateX: dx }, { translateY: dy }] as Moves
     return (
@@ -107,8 +107,7 @@ export function Pipe({ list, income, kept, saved, month, when }: {
   const p = paint(useDark())
   const window = useWindowDimensions()
   const [across, setAcross] = useState(window.width)
-  const still = useReducedMotion()
-  const moving = useIsFocused() && !still
+  const { moving, onLayout } = useMoving()
 
   const k = useScale(across), width = across / k, left = -(width - 390) / 2
   const at = useMemo(() => ({ left, width, height: AT.end }), [left, width])
@@ -158,7 +157,7 @@ export function Pipe({ list, income, kept, saved, month, when }: {
             <Drip fit={fit} k={k} p={p} x={d.x + d.leak / 2 + 7} fall={mouth - BASE - 6} size={5} count={1} moving={moving} />
           </>
         )}
-        {!gush && d.spent > 0.5 && <Drip fit={fit} k={k} p={p} x={d.x} fall={mouth - BASE - 6} size={6 + d.leak} count={d.leak > 2 ? 3 : 2} moving={moving} />}
+        {!gush && d.spent > 0.5 && <Drip fit={fit} k={k} p={p} x={d.x} fall={mouth - BASE - 6} size={6 + d.leak} count={2} moving={moving} />}
         {d.mood === 'over' && <Splash fit={fit} p={p} x={d.x} y={mouth} moving={moving} />}
         <Pressable
           accessibilityRole="button"
@@ -179,7 +178,10 @@ export function Pipe({ list, income, kept, saved, month, when }: {
   })
 
   return (
-    <View style={[styles.scene, { height: AT.end * k }]} onLayout={({ nativeEvent: { layout } }) => layout.width > 0 && setAcross(layout.width)}>
+    <View style={[styles.scene, { height: AT.end * k }]} onLayout={(e) => {
+      onLayout(e)
+      if (e.nativeEvent.layout.width > 0) setAcross(e.nativeEvent.layout.width)
+    }}>
       {/* The sky also fills the space behind the glass bar, and what you see when you pull the page down. */}
       <View style={[styles.sky, { backgroundColor: p.sky }]} />
       <View style={[StyleSheet.absoluteFill, { bottom: (AT.end - AT.far) * k, backgroundImage: `linear-gradient(to bottom, ${p.sky}, ${p.skyLow})` }]} />

@@ -1,0 +1,135 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { ask, ClaudeError } from '../../../ask/claude'
+import { check, forClaude, linesOf, make, readSteps, tryOut, Unclear, undo, type Apps, type Step } from '../../../kit/actions'
+import { createStore } from '../../../kit/store'
+import { rules } from '../ai'
+import { emptyData } from '../core/changes'
+import type { Data } from '../core/types'
+import { exampleData } from '../example'
+
+const setup = (d: Data = exampleData()) => {
+  const store = createStore(d), apps: Apps = { Bucketwise: { ...rules, store } }
+  return { store, apps }
+}
+const step = (name: string, details: Record<string, unknown>): Step => ({ app: 'Bucketwise', do: name, with: details })
+const lines = (...steps: Step[]) => linesOf(setup().apps, steps)
+
+it('shows a new monthly amount and changes nothing until it is accepted', () => {
+  const { store, apps } = setup(), before = store.get(), steps = [step('set_group_amount', { group: 'food', amount: 512 })]
+  expect(linesOf(apps, steps)).toMatchObject([{ what: 'Food', now: '$512 a month' }])
+  expect(store.get()).toBe(before)
+  const was = make(apps, steps)
+  expect(Object.values(store.get().budgets)).toContain(512)
+  undo(apps, was)
+  expect(rules.lines(before, store.get())).toEqual([])
+})
+it('keeps payments that arrived after a change when it is undone', () => {
+  const { store, apps } = setup(), was = make(apps, [step('set_plan', { inflation_percent: 4 })])
+  store.set((d) => ({ ...d, transactions: [{ ...d.transactions[0], id: 'new' }, ...d.transactions] }))
+  undo(apps, was)
+  expect(store.get().transactions[0].id).toBe('new')
+  expect(store.get().settings.inflationPct).toBe(exampleData().settings.inflationPct)
+})
+it('adds a goal, then changes and moves it', () => {
+  const add = step('save_goal', { name: 'Car', amount: 9000, by: '2098-06' })
+  expect(lines(add)).toEqual([{ what: 'Car', was: '', now: 'New bucket, $9,000 by Jun 2098' }])
+  expect(lines(add, step('save_goal', { goal: 'car', monthly: 200 }))[0].now).toContain('$200 a month')
+  const { apps } = setup(), after = tryOut(apps, [add, step('move_goal', { goal: 'Car', place: 1 })]).get('Bucketwise') as Data
+  expect(after.goals[0].name).toBe('Car')
+})
+it('refuses what the screens would refuse', () => {
+  const bad: [string, Record<string, unknown>, RegExp][] = [
+    ['save_goal', { name: 'Late', amount: 10, by: '2020-01' }, /not passed/],
+    ['save_goal', { name: 'Both', amount: 10, by: '2098-01', monthly: 5 }, /either/],
+    ['save_goal', { name: 'Trip', amount: 10, by: '2098-01', yearly_return: 5 }, /long-term/],
+    ['save_job', { name: 'New' }, /pay/],
+    ['set_group_amount', { group: 'Nothing like it', amount: 5 }, /There is no group/],
+    ['set_group_amount', { group: 'Food', amount: -5 }, /from 0/],
+    ['set_group_amount', { group: 'Food', amount: '5' }, /a number/],
+    ['set_group_amount', { group: 'Food' }, /Missing: amount/],
+    ['set_group_amount', { group: 'Food', amount: 5, sneaky: 1 }, /no "sneaky"/],
+    ['set_taxes', { state: 'Atlantis' }, /one of/],
+    ['toString', {}, /no change called/],
+  ]
+  for (const [name, details, why] of bad) expect(() => lines(step(name, details)), name).toThrow(why)
+  expect(() => linesOf(setup().apps, [{ app: 'constructor', do: 'x', with: {} }])).toThrow(Unclear)
+  expect(() => check({}, null)).toThrow(Unclear)
+})
+it('says every difference each kind of change makes', () => {
+  const d = exampleData(), job = d.profile.jobs[0].name, group = d.groups[1].name, shop = d.transactions.find((t) => t.name.length > 4 && /^[A-Za-z' ]+$/.test(t.name) && !/zelle|venmo|check|payment/i.test(t.name))!
+  const all: Step[] = [
+    step('save_group', { name: 'Pets', kinds: ['Medical'], amount: 60 }), step('save_group', { group, name: 'Renamed' }), step('delete_group', { group: d.groups[2].name }),
+    step('delete_goal', { goal: d.goals[0].name }), step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Left out' }),
+    step('save_job', { job, pay: 123456 }), step('save_job', { name: 'Side job', pay: 5000, self_employed: true }), step('delete_job', { job }),
+    step('set_taxes', { state: 'New York', new_york_city: true, filing: 'Married, together', children: 2 }), step('set_plan', { bonuses_to_goals: !d.settings.bonusToGoals }),
+  ]
+  for (const s of all) expect(lines(s).length, s.do).toBeGreaterThan(0)
+  expect(new Set(all.map((s) => s.do)).size + 3).toBe(Object.keys(rules.actions).length) // The other three are tested above.
+  expect(lines(step('set_taxes', { state: 'Texas' }))).toHaveLength(1)
+})
+it('works before anything is filled in', () => {
+  const { apps } = setup(emptyData())
+  expect(JSON.stringify(rules.setup(emptyData()))).not.toMatch(/NaN|undefined/)
+  expect(linesOf(apps, [step('save_job', { name: 'Work', pay: 80000 })])).toEqual([{ what: 'Work', was: '', now: 'New job, $80,000 a year' }])
+})
+it("reads changes out of Claude's answer, and nothing else", () => {
+  const change = { app: 'Bucketwise', do: 'set_plan', with: { inflation_percent: 3 } }
+  expect(readSteps(`Sure.\n\`\`\`json\n${JSON.stringify({ changes: [change] })}\n\`\`\`\nDone.`)).toEqual([change])
+  expect(readSteps(JSON.stringify({ changes: [change] }))).toEqual([change])
+  for (const text of ['', 'Hello', '{"changes":[]}', '{"changes":[{"app":1}]}', '{"changes":[null]}', '{broken', 'null']) expect(readSteps(text), text).toBeNull()
+})
+it('leaves single payments out of what it copies for Claude', () => {
+  const d = exampleData(), { apps } = setup(d), text = forClaude(apps, 'Hi')
+  expect(text.startsWith('Hi')).toBe(true)
+  for (const t of d.transactions) expect(text).not.toContain(t.id)
+})
+
+afterEach(() => vi.unstubAllGlobals())
+const reply = (stop_reason: string, content: object[]) => ({ ok: true, status: 200, json: async () => ({ stop_reason, content }) })
+const use = (name: string, input: object, id = name) => ({ type: 'tool_use', id, name: `Bucketwise-${name}`, input })
+const talk = (...replies: object[]) => {
+  const sent: any[] = []
+  vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+    sent.push(JSON.parse(init.body))
+    return replies.shift()
+  })
+  return sent
+}
+const base = (apps: Apps) => ({ key: 'k', apps, history: [], text: 'Lower food', payments: false, signal: new AbortController().signal })
+
+it('collects suggestions from Claude without making them, and lets it fix a mistake', async () => {
+  const { store, apps } = setup(), before = store.get()
+  const sent = talk(
+    reply('tool_use', [{ type: 'thinking', thinking: '', signature: 's' }, use('set_group_amount', { group: 'Snacks', amount: 5 }, 'a'), use('set_group_amount', { group: 'Food', amount: 400 }, 'b')]),
+    reply('end_turn', [{ type: 'text', text: 'Food goes to $400.' }]),
+  )
+  const got = await ask(base(apps))
+  expect(got).toMatchObject({ text: 'Food goes to $400.', steps: [step('set_group_amount', { group: 'Food', amount: 400 })] })
+  expect(store.get()).toBe(before)
+  const results = sent[1].messages.at(-1).content
+  expect(results.map((r: any) => [r.tool_use_id, r.is_error])).toEqual([['a', true], ['b', false]])
+  expect(sent[1].messages.slice(0, sent[0].messages.length)).toEqual(sent[0].messages) // Only ever added to.
+  expect(sent[1].messages[1].content[0]).toEqual({ type: 'thinking', thinking: '', signature: 's' })
+  expect(sent[1].tools).toEqual(sent[0].tools)
+})
+it('looks at payments only when allowed', async () => {
+  const { apps } = setup()
+  let sent = talk(reply('tool_use', [use('find_payments', {})]), reply('end_turn', []))
+  await ask(base(apps))
+  expect(sent[0].tools.some((t: any) => t.name.endsWith('find_payments'))).toBe(false)
+  expect(sent[1].messages.at(-1).content[0]).toMatchObject({ is_error: true })
+  sent = talk(reply('tool_use', [use('find_payments', { group: 'Food' })]), reply('end_turn', []))
+  await ask({ ...base(apps), payments: true })
+  const found = JSON.parse(sent[1].messages.at(-1).content[0].content)
+  expect(found.payments.length).toBeGreaterThan(0)
+  expect(found.payments.every((p: any) => p.group === 'Food')).toBe(true)
+})
+it('explains problems in plain words', async () => {
+  const { apps } = setup(), fail = (status: number) => ({ ok: false, status, json: async () => ({ error: {} }) })
+  for (const [answer, why] of [[fail(401), /key/], [fail(429), /busy/], [reply('refusal', []), /can't help/], [reply('max_tokens', []), /too much/]] as const) {
+    talk(answer)
+    await expect(ask(base(apps))).rejects.toThrow(why)
+  }
+  talk(...Array.from({ length: 20 }, () => reply('tool_use', [use('set_plan', {})])))
+  await expect(ask(base(apps))).rejects.toThrow(ClaudeError)
+})

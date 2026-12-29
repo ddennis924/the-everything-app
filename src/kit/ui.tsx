@@ -4,8 +4,10 @@ import { Host, Picker } from '@expo/ui'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Children, isValidElement, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
+import { Sight, type Band } from './sight'
+import { createStore } from './store'
 import { SERIF, useColors, useDark, useHexColors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
@@ -23,7 +25,9 @@ export function Screen({
   /** What shows behind the page. */ color?: ColorValue
 }) {
   const c = useColors()
+  const { height } = useWindowDimensions()
   const [refreshing, setRefreshing] = useState(false)
+  const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
   const pull = async () => {
     setRefreshing(true)
     await onRefresh!().catch(() => {})
@@ -37,9 +41,11 @@ export function Screen({
       automaticallyAdjustKeyboardInsets
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={100}
+      onScroll={({ nativeEvent: { contentOffset: { y }, layoutMeasurement } }) => band.set(() => ({ from: y, to: y + layoutMeasurement.height }))}
       refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={() => void pull()} />}
     >
-      {children}
+      <Sight.Provider value={band}>{children}</Sight.Provider>
     </ScrollView>
   )
 }

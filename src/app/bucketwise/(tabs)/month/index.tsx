@@ -19,7 +19,8 @@ import { Deep, Floor, Swim } from '../../../../apps/bucketwise/Deep'
 import { emptyData, store } from '../../../../apps/bucketwise/store'
 import { Transactions } from '../../../../apps/bucketwise/Transactions'
 import { usePlan } from '../../../../apps/bucketwise/usePlan'
-import { longDay, longMonth, monthName, shortDay, useToday } from '../../../../kit/date'
+import { longDay, longMonth, monthName, shortDay } from '../../../../kit/date'
+import { useToday } from '../../../../kit/useToday'
 import { TabBar } from '../../../../kit/nav'
 import { dollars, plural } from '../../../../kit/text'
 import { useDark } from '../../../../kit/theme'
@@ -145,6 +146,11 @@ export default function MonthScreen() {
             { title: 'Money out', actual: m.spent, planned: spend },
           ]}
         />
+        {!started && (
+          <Section>
+            <ActionRow label="Add your income to see what to expect" onPress={() => router.navigate('/bucketwise/income')} />
+          </Section>
+        )}
         <Segments
           label="Show as"
           value={view}
@@ -163,7 +169,7 @@ export default function MonthScreen() {
                 The stronger the color, the more you spent. Money you only moved is left out.
               </Body>
             </View>
-            <Transactions key={day ?? month} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} dates={!day} />
+            <Transactions key={day ?? month} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} days={!day} dates={false} />
           </>
         ) : (
           <>
@@ -178,21 +184,9 @@ export default function MonthScreen() {
               <Row bold label="Total" value={dollars(m.spent)} />
               <ActionRow label="Change your groups" onPress={budget} />
             </Section>
-            <Section title="Money in">
-              {Object.entries(INCOME)
-                .filter(([id]) => id === 'income' || Math.abs(m.totals[id] ?? 0) > 0.5)
-                .map(([id, label]) => (
-                  <Row key={id} label={label} hint={id === 'income' && started ? `${dollars(pay)} expected after tax` : undefined} value={dollars(m.totals[id] ?? 0)} onPress={() => openLine(id, month, label)} />
-                ))}
-              {!started && <ActionRow label="Add your income to see what to expect" onPress={() => router.navigate('/bucketwise/income')} />}
-            </Section>
             {moved.length > 0 && (
-              <Section title="Moved, not spent" footer="Investing, saving and paying your card never count as spending. Card purchases count on the day you make them.">
-                {moved.map(([id, label]) => {
-                  const amount = m.totals[id]
-                  const back = amount < 0 && (id === 'invest' || id === 'saving' || id === 'bucket')
-                  return <Row key={id} label={back ? `Taken out of ${label.toLowerCase()}` : label} value={dollars(Math.abs(amount))} onPress={() => openLine(id, month, label)} />
-                })}
+              <Section>
+                <Row label="Moved, not spent" hint={moved.map(([, label]) => label).join(', ')} onPress={() => openLine(moved.map(([id]) => id).join(), month, 'Moved, not spent')} />
               </Section>
             )}
           </>

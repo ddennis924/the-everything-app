@@ -1,4 +1,4 @@
-import { Stack, usePreventZoomTransitionDismissal } from 'expo-router'
+import { Stack } from 'expo-router'
 import { useBankUpdates } from '../../apps/bucketwise/banks'
 import { useSea } from '../../apps/bucketwise/Deep'
 import { halfSheet } from '../../kit/nav'
@@ -8,7 +8,6 @@ export { ErrorBoundary } from 'expo-router'
 
 export default function Layout() {
   useBankUpdates()
-  usePreventZoomTransitionDismissal() // Pulling down refreshes the page, so it must not also close the app.
   const sea = useSea()
   return (
     <Look.Provider value={sea}>
@@ -21,6 +20,7 @@ export default function Layout() {
         <Stack.Screen name="keys" options={{ presentation: 'modal' }} />
         <Stack.Screen name="expenses" options={halfSheet} />
         <Stack.Screen name="transaction" options={halfSheet} />
+        <Stack.Screen name="account" options={halfSheet} />
       </Stack>
     </Look.Provider>
   )

@@ -100,6 +100,10 @@ export interface Transaction {
   /** Plaid's sign: positive is money leaving the account. */
   amount: number
   name: string
+  /** What the bank wrote, when it says more than the name. */
+  text?: string
+  /** The shop's city, or Online. */
+  where?: string
   category: string
   /** Where you put it, if you said so: a group, or a kind of money that isn't spending. */
   ownCategory?: string

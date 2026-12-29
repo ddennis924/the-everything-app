@@ -1,0 +1,161 @@
+import type { Store } from './store'
+
+// What an AI may change in each app. Every setting is plain data, and an action is a named, checked way to change it.
+// Nothing here makes a change by itself: steps are tried on a copy, you see what would differ, and only then they count.
+
+/** One blank an action has. */
+export type Field = { about: string; needed?: boolean } & (
+  | { kind: 'text'; options?: readonly string[] }
+  | { kind: 'number'; min?: number; max?: number; /** Null means "none". */ orNone?: boolean }
+  | { kind: 'yes' }
+  | { kind: 'month' }
+  | { kind: 'list'; options?: readonly string[] }
+)
+type Value<F extends Field> = F extends { kind: 'number'; orNone: true } ? number | null : F extends { kind: 'number' } ? number : F extends { kind: 'yes' } ? boolean : F extends { kind: 'list' } ? string[] : string
+export type Values<S extends Record<string, Field>> = { [K in keyof S as S[K] extends { needed: true } ? K : never]: Value<S[K]> } & { [K in keyof S as S[K] extends { needed: true } ? never : K]?: Value<S[K]> }
+
+/** Something wrong with a request, in words both you and the AI can act on. */
+export class Unclear extends Error {}
+
+export interface Action<D> {
+  /** When to use it, for the AI. */
+  about: string
+  takes: Record<string, Field>
+  run: (d: D, given: Record<string, unknown>) => D
+}
+/** Keeps an action's blanks and its work in step. */
+export const action = <D, const S extends Record<string, Field>>(about: string, takes: S, run: (d: D, given: Values<S>) => D): Action<D> => ({ about, takes, run: run as Action<D>['run'] })
+
+/** One thing that would be different. */
+export interface Line { what: string; was: string; now: string }
+
+/** What an app tells an assistant about itself. */
+export interface AppRules<D = any> {
+  /** What the app is, in a sentence or two. */
+  about: string
+  /** Things you could ask, shown while there is nothing else to show. */
+  examples: string[]
+  actions: Record<string, Action<D>>
+  /** The settings and totals an AI needs to see. */
+  setup: (d: D) => unknown
+  /** What a change leads to, in one sentence. */
+  outcome: (d: D) => string
+  /** Every difference between two versions, worked out from the data itself, never from what the AI says it did. */
+  lines: (before: D, after: D) => Line[]
+  /** Puts the settings back, and keeps anything that arrived since. */
+  restore: (before: D) => (d: D) => D
+  /** Looks something up that is too long or too private for the setup. Used only with your permission. */
+  find?: { about: string; takes: Record<string, Field>; run: (d: D, given: Record<string, unknown>) => unknown }
+}
+export type AppAI<D = any> = AppRules<D> & { /** Where the data is. */ store: Pick<Store<D>, 'get' | 'set'> }
+export type Apps = Record<string, AppAI>
+
+/** One requested change: which app, what to do, and the details. */
+export interface Step { app: string; do: string; with: Record<string, unknown> }
+
+/** Checks details that came from outside against what an action takes. Throws `Unclear` for anything that doesn't fit. */
+export function check(takes: Record<string, Field>, given: unknown): Record<string, unknown> {
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) throw new Unclear('The details have to be an object.')
+  const out: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(given)) {
+    const f = Object.hasOwn(takes, key) ? takes[key] : undefined
+    if (!f) throw new Unclear(`There is no "${key}" here. It takes: ${Object.keys(takes).join(', ')}.`)
+    if (v === undefined || (v === null && !(f.kind === 'number' && f.orNone))) continue
+    const wrong = (need: string) => new Unclear(`"${key}" has to be ${need}.`)
+    if (f.kind === 'number' && v !== null) {
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw wrong('a number')
+      if (v < (f.min ?? 0) || v > (f.max ?? 1e9)) throw wrong(`from ${f.min ?? 0} to ${f.max ?? 1e9}`)
+    }
+    if (f.kind === 'yes' && typeof v !== 'boolean') throw wrong('true or false')
+    if (f.kind === 'month' && (typeof v !== 'string' || !/^2\d{3}-(0[1-9]|1[0-2])$/.test(v))) throw wrong('a month like 2027-06')
+    if (f.kind === 'text') {
+      if (typeof v !== 'string' || !v.trim() || v.length > 200) throw wrong('a short text')
+      if (f.options && !f.options.includes(v)) throw wrong(`one of: ${f.options.join(', ')}`)
+    }
+    if (f.kind === 'list') {
+      if (!Array.isArray(v) || v.length > 100 || v.some((x) => typeof x !== 'string')) throw wrong('a list of texts')
+      const odd = f.options && v.find((x) => !f.options!.includes(x))
+      if (odd !== undefined) throw wrong(`made of: ${f.options!.join(', ')}. "${odd}" is not one of them`)
+    }
+    out[key] = typeof v === 'string' ? v.trim() : v
+  }
+  const missing = Object.keys(takes).filter((k) => takes[k].needed && !(k in out))
+  if (missing.length) throw new Unclear(`Missing: ${missing.join(', ')}.`)
+  return out
+}
+
+/** The same blanks as a JSON schema. */
+export function schema(takes: Record<string, Field>) {
+  const one = (f: Field) => {
+    const description = f.about
+    if (f.kind === 'yes') return { type: 'boolean', description }
+    if (f.kind === 'number') return { type: f.orNone ? ['number', 'null'] : 'number', description }
+    if (f.kind === 'month') return { type: 'string', description: `${description} As YYYY-MM.` }
+    const text = { type: 'string', ...(f.options && { enum: f.options }) }
+    return f.kind === 'list' ? { type: 'array', items: text, description } : { ...text, description }
+  }
+  return {
+    type: 'object' as const,
+    properties: Object.fromEntries(Object.entries(takes).map(([k, f]) => [k, one(f)])),
+    required: Object.keys(takes).filter((k) => takes[k].needed),
+    additionalProperties: false,
+  }
+}
+
+/** What every app's data would be after these steps. Nothing is saved. Throws `Unclear` when a step can't be done. */
+export function tryOut(apps: Apps, steps: Step[]): Map<string, unknown> {
+  const after = new Map<string, unknown>()
+  for (const step of steps) {
+    const app = Object.hasOwn(apps, step.app) ? apps[step.app] : undefined
+    if (!app) throw new Unclear(`There is no app called "${step.app}".`)
+    const what = Object.hasOwn(app.actions, step.do) ? app.actions[step.do] : undefined
+    if (!what) throw new Unclear(`${step.app} has no change called "${step.do}".`)
+    after.set(step.app, what.run(after.get(step.app) ?? app.store.get(), check(what.takes, step.with)))
+  }
+  return after
+}
+
+/** Everything these steps would make different from how it is right now. */
+export const linesOf = (apps: Apps, steps: Step[]): Line[] => [...tryOut(apps, steps)].flatMap(([name, after]) => apps[name].lines(apps[name].store.get(), after))
+
+/** Makes the changes. Returns how things were, for Undo. */
+export function make(apps: Apps, steps: Step[]): Map<string, unknown> {
+  const after = tryOut(apps, steps), before = new Map([...after.keys()].map((name) => [name, apps[name].store.get()]))
+  for (const [name, d] of after) apps[name].store.set(() => d)
+  return before
+}
+export function undo(apps: Apps, before: Map<string, unknown>) {
+  for (const [name, d] of before) apps[name].store.set(apps[name].restore(d))
+}
+
+/** Finds the changes in something Claude wrote, or in a link. Null when there are none. */
+export function readSteps(text: string): Step[] | null {
+  const tries = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]).concat(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  for (const t of tries) {
+    let found: unknown
+    try {
+      found = JSON.parse(t)
+    } catch {
+      continue
+    }
+    const list = (found as { changes?: unknown } | null)?.changes
+    if (!Array.isArray(list) || !list.length || list.length > 200) continue
+    if (list.every((s) => typeof s?.app === 'string' && typeof s.do === 'string' && typeof s.with === 'object')) return list.map((s) => ({ app: s.app, do: s.do, with: s.with ?? {} }))
+  }
+  return null
+}
+
+/** Everything the Claude app needs to answer with changes this phone can read. */
+export function forClaude(apps: Apps, question: string): string {
+  const list = Object.entries(apps).map(([name, app]) => {
+    const actions = Object.entries(app.actions).map(([k, a]) => ({ do: k, about: a.about, with: schema(a.takes) }))
+    return `App "${name}": ${app.about}\n\nHow it is set up now:\n${JSON.stringify(app.setup(app.store.get()))}\n\nChanges it can make:\n${JSON.stringify(actions)}`
+  })
+  return `${question.trim() || 'Look at my setup and suggest what to change.'}
+
+This is about my personal iPhone app, Everything. If something should change, answer in a sentence or two and then give one JSON code block like this, using only the changes listed below:
+{"changes":[{"app":"${Object.keys(apps)[0]}","do":"name of the change","with":{}}]}
+I will copy your answer back into the app. It shows me each change, and nothing happens until I accept. If my question needs no change, just answer it.
+
+${list.join('\n\n')}`
+}

@@ -11,6 +11,7 @@ export default function Layout() {
       <Stack>
         <Stack.Screen name="index" options={{ title: 'Everything', headerLargeTitleEnabled: true }} />
         <Stack.Screen name="bucketwise" options={{ headerShown: false }} />
+        <Stack.Screen name="ask" options={{ headerShown: false, presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   )
