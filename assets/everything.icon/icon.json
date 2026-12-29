@@ -1,0 +1,41 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.93000,0.95000,0.98000,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "blue.svg",
+          "name": "blue"
+        },
+        {
+          "image-name": "green.svg",
+          "name": "green"
+        },
+        {
+          "image-name": "yellow.svg",
+          "name": "yellow"
+        },
+        {
+          "image-name": "orange.svg",
+          "name": "orange"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

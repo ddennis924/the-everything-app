@@ -1,0 +1,36 @@
+# Walks through the app on a simulated iPhone and takes a picture of each screen.
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+- assertVisible: Bucketwise
+- takeScreenshot: pictures/01-home
+- tapOn: Bucketwise
+- tapOn: See an example first
+- assertVisible: .*short of your goals.*
+- takeScreenshot: pictures/02-plan
+- swipe: { direction: UP }
+- takeScreenshot: pictures/03-plan-scrolled
+- tapOn: More for .*
+- assertVisible: Move down
+- takeScreenshot: pictures/04-goal-menu
+- tapOn: Edit
+- assertVisible: Edit goal
+- takeScreenshot: pictures/05-goal
+- tapOn: Cancel
+- tapOn: Income
+- assertVisible: Take-home pay
+- takeScreenshot: pictures/06-income
+- tapOn: Spending
+- scrollUntilVisible:
+    element: Mobile Plan
+- takeScreenshot: pictures/07-spending
+- tapOn: Mobile Plan
+- assertVisible: Category
+- takeScreenshot: pictures/08-category
+- tapOn: Close
+- tapOn: Accounts
+- assertVisible: Sample Bank
+- takeScreenshot: pictures/09-accounts
+- tapOn: All apps
+- assertVisible: Everything

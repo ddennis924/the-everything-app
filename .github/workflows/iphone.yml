@@ -1,0 +1,121 @@
+name: iPhone
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Where the build goes
+        type: choice
+        options: [simulator, testflight]
+        default: simulator
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # Builds the app and takes pictures of it on a simulated iPhone. Needs no Apple account.
+  simulator:
+    if: inputs.to == 'simulator'
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use an Xcode that has Liquid Glass
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${sdk%%.*}" -ge 26 ] || { echo "This Mac has the iOS $sdk tools, and Liquid Glass needs 26 or later."; exit 1; }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: >
+          xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet
+      - name: Start a simulated iPhone
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))]
+            | sort_by(.key | capture("iOS-(?<v>[0-9-]+)").v | split("-") | map(tonumber)) | last
+            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid')
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/Everything.app
+      - name: Get the tool that taps through the app
+        run: |
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+      - name: Take pictures and a video
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+        run: |
+          for look in light dark; do
+            xcrun simctl ui "$PHONE" appearance "$look"
+            mkdir -p "tour/$look/pictures"
+            xcrun simctl io "$PHONE" recordVideo --codec h264 --force "tour/$look/video.mp4" & video=$!
+            sleep 2
+            (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml") || failed=1
+            kill -INT "$video" && wait "$video" || true
+          done
+          exit "${failed:-0}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: tour }
+
+  # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
+  testflight:
+    if: inputs.to == 'testflight'
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use an Xcode that has Liquid Glass
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${sdk%%.*}" -ge 26 ] || { echo "This Mac has the iOS $sdk tools, and Liquid Glass needs 26 or later."; exit 1; }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Get the signing key ready
+        env:
+          KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$KEY" > ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Everything/Info.plist
+      - name: Build and sign
+        run: |
+          auth=(-allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild archive -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Everything.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -quiet "${auth[@]}"
+          plutil -create xml1 export.plist
+          plutil -insert method -string app-store-connect export.plist
+          plutil -insert teamID -string "$TEAM" export.plist
+          plutil -insert signingStyle -string automatic export.plist
+          xcodebuild -exportArchive -archivePath build/Everything.xcarchive -exportPath build/out -exportOptionsPlist export.plist "${auth[@]}"
+      - name: Send to TestFlight
+        run: xcrun altool --upload-app --type ios --file build/out/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+      - name: Remove the key
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys

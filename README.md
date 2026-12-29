@@ -1,1 +1,57 @@
-# the-everything-app
+# Everything
+
+One iPhone app that holds all your own apps. It is a native app built with React Native and Expo. The first app inside it is Bucketwise, a savings planner.
+
+## Put it on your iPhone
+
+Apple only lets a phone install apps signed by an Apple developer account, so you need the Apple Developer Program. You never need a computer: GitHub's cloud Macs build the app, and Apple's TestFlight app installs it. It does not go on the App Store.
+
+1. Join the Apple Developer Program.
+2. In App Store Connect, under **Users and Access**, then **Integrations**, make a team API key with the **Admin** role. Download its `.p8` file. Apple lets you download it once.
+3. In this repository on GitHub, open **Settings**, then **Secrets and variables**, then **Actions**, and add four secrets:
+   - `APPLE_TEAM_ID`: from Membership details at developer.apple.com
+   - `ASC_KEY_ID` and `ASC_ISSUER_ID`: shown beside the API key
+   - `ASC_KEY`: the full text of the `.p8` file
+4. Register the bundle ID `app.everything.q7m4x2` at developer.apple.com, then make an app with it in App Store Connect. The name there must be unused by anyone else. Your phone shows "Everything" whatever you pick.
+5. In **Actions**, choose **iPhone**, then **Run workflow**, and pick **testflight**.
+6. In App Store Connect, under **TestFlight**, add yourself as an internal tester. Install the TestFlight app and open Everything from there.
+
+A TestFlight build works for 90 days. Run step 5 again for a fresh one. Your data stays.
+
+## Bucketwise and Plaid
+
+Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. There is no server. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
+
+Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
+
+- **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
+- **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
+
+## Add an app
+
+1. Add a line to `src/apps/index.ts`: its name, an SF Symbol, a color, and the screen it opens on.
+2. Put its screens in `src/app/<name>/`, and a `<Stack.Screen>` line in `src/app/_layout.tsx`.
+3. Put anything that is not a screen in `src/apps/<name>/`.
+
+`src/kit/` has what every app shares: rows, forms and buttons (`ui.tsx`), headers and sheets (`nav.tsx`), saved data (`store.ts`, `storage.ts`) and the Keychain (`secrets.ts`).
+
+## Liquid Glass
+
+The app uses Apple's own glass, not a copy of it. Bars, tabs, sheets, menus and switches are the real iOS controls, so iOS draws the glass and handles dark mode, Reduce Transparency and older iPhones. Glass appears on iOS 26 and later.
+
+- **Top buttons:** `Bar`, `TabBar` and `SheetHeader`. The one main action gets the colored glass.
+- **Short sheets:** `halfSheet`, with `<Screen onGlass>` inside it.
+- **Menus and pickers:** `MenuButton` and `PickerRow`.
+- **Content stays solid.** Apple's rule is that glass floats above content and never sits on other glass.
+- The app icon is `assets/everything.icon`, in layers so iOS can light it.
+
+## Check it
+
+```
+npm run typecheck
+npm test
+```
+
+The **simulator** option of the iPhone workflow builds the app, taps through it on a simulated iPhone, and keeps pictures and a video in light and dark mode. It needs no Apple account.
+
+To add a tax year, add its federal figures to `FEDERAL` in `src/apps/bucketwise/core/tax.ts`, then run `tools/build_state_tax.py` and `tools/build_tax_cases.py`, which use [PolicyEngine US](https://policyengine.org).

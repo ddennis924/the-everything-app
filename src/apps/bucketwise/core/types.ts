@@ -1,0 +1,146 @@
+export type FilingStatus = 'single' | 'joint' | 'hoh'
+
+export interface Job {
+  id: string
+  name: string
+  who: 'you' | 'spouse'
+  kind: 'w2' | 'self'
+  /** W-2: gross pay. Self-employed: yearly profit after business costs. */
+  amount: number
+  unit: 'year' | 'hour'
+  hoursPerWeek: number
+  bonus: number
+  /** 1-12 */
+  bonusMonth: number
+  retirementPct: number
+  retirementRoth: boolean
+  /** Employer contribution, as a percent of pay. */
+  matchPct: number
+  /** Pre-tax medical, dental and vision premiums, per month. */
+  healthMonthly: number
+  hsaMonthly: number
+  /** Anything else taken from pay after tax, per month. */
+  afterTaxMonthly: number
+}
+
+export interface Profile {
+  taxYear: number
+  status: FilingStatus
+  /** Children under 17. */
+  kids: number
+  state: string
+  nyc: boolean
+  /** City or county income tax, as a percent of pay. */
+  localPct: number
+  over50You: boolean
+  over50Spouse: boolean
+  jobs: Job[]
+  /** Interest, rent and other yearly income taxed at ordinary rates. */
+  otherIncome: number
+  /** Yearly property tax on your home. */
+  propertyTax: number
+  /** Other yearly itemized deductions, such as mortgage interest and giving. */
+  itemized: number
+}
+
+export interface Goal {
+  id: string
+  name: string
+  /** bucket = saving for something soon; long = retirement, house, college. */
+  kind: 'bucket' | 'long'
+  /** target = reach an amount by a date; monthly = put away a fixed amount every month. */
+  mode: 'target' | 'monthly'
+  target: number
+  /** YYYY-MM */
+  targetDate: string
+  monthlyAmount: number
+  /** Amount set aside so far. Ignored when wholeAccount is on. */
+  saved: number
+  accountId: string | null
+  /** The linked account's full balance belongs to this goal. */
+  wholeAccount: boolean
+  returnPct: number
+  /** The target is in today's money and should grow with inflation. */
+  inflate: boolean
+  /** Workplace retirement contributions count toward this goal. */
+  payroll: boolean
+}
+
+export interface Settings {
+  inflationPct: number
+  bonusToGoals: boolean
+  /** How many past full months the spending average covers. */
+  spendingMonths: number
+}
+
+export interface Account {
+  id: string
+  itemId: string
+  name: string
+  mask: string | null
+  type: string
+  subtype: string | null
+  balance: number
+}
+
+export interface Item {
+  id: string
+  institution: string
+  kind: 'bank' | 'investment'
+  error: string | null
+  lastSynced: string | null
+  cursor: string | null
+}
+
+export interface Transaction {
+  id: string
+  accountId: string
+  date: string
+  /** Plaid's sign: positive is money leaving the account. */
+  amount: number
+  name: string
+  category: string
+  /** The category you chose, if you changed it. */
+  ownCategory?: string
+  pending: boolean
+}
+
+export interface CategorySpending {
+  id: string
+  label: string
+  average: number
+  planned: number | null
+}
+
+export interface SpendingSummary {
+  /** Length of the period averaged, in months. 0 = no transactions. */
+  months: number
+  from: string | null
+  to: string | null
+  categories: CategorySpending[]
+  /** Average monthly deposits categorized as income. */
+  income: number
+}
+
+/** A bank sign-in that was started but not picked up yet. */
+export interface PendingLink {
+  linkToken: string
+  url: string
+  kind: Item['kind']
+  /** Set when signing in to an existing connection again. */
+  itemId?: string
+}
+
+/** Everything the app remembers. It is kept on the phone. */
+export interface Data {
+  version: 1
+  profile: Profile
+  settings: Settings
+  goals: Goal[]
+  budgets: Record<string, number>
+  items: Item[]
+  accounts: Account[]
+  transactions: Transaction[]
+  pending: PendingLink | null
+  example: boolean
+}

@@ -1,0 +1,100 @@
+import { today } from '../../kit/date'
+import { storage } from '../../kit/storage'
+import { createStore } from '../../kit/store'
+import type { NewItem, SyncResult } from './plaid'
+import type { Data, Goal, Item, Profile, Settings } from './core/types'
+import { TAX_YEARS } from './core/tax'
+
+const KEY = 'bucketwise'
+
+/** The coming year once December starts, limited to the years we have tables for. */
+function defaultTaxYear(): number {
+  const now = new Date()
+  const year = now.getFullYear() + (now.getMonth() === 11 ? 1 : 0)
+  return Math.min(Math.max(year, TAX_YEARS[0]), TAX_YEARS[TAX_YEARS.length - 1])
+}
+
+export const emptyData = (): Data => ({
+  version: 1,
+  profile: {
+    taxYear: defaultTaxYear(), status: 'single', kids: 0, state: 'CA', nyc: false, localPct: 0, over50You: false, over50Spouse: false, jobs: [],
+    otherIncome: 0, propertyTax: 0, itemized: 0,
+  },
+  settings: { inflationPct: 2.5, bonusToGoals: true, spendingMonths: 3 },
+  goals: [], budgets: {}, items: [], accounts: [], transactions: [], pending: null, example: false,
+})
+
+function load(): Data {
+  try {
+    const saved = storage.get(KEY)
+    return saved ? { ...emptyData(), ...JSON.parse(saved) } : emptyData()
+  } catch {
+    return emptyData()
+  }
+}
+
+/** Everything Bucketwise remembers. Bank tokens are not in here: they are in the Keychain. */
+export const store = createStore(load(), (d) => storage.set(KEY, JSON.stringify(d)))
+
+// Changes. Each takes the current data and returns the new data.
+export type Change = (d: Data) => Data
+
+export const setProfile = (profile: Profile): Change => (d) => ({ ...d, profile })
+export const setSettings = (change: Partial<Settings>): Change => (d) => ({ ...d, settings: { ...d.settings, ...change } })
+export const saveGoal = (goal: Goal): Change => (d) => ({
+  ...d, goals: d.goals.some((g) => g.id === goal.id) ? d.goals.map((g) => (g.id === goal.id ? goal : g)) : [...d.goals, goal],
+})
+export const deleteGoal = (id: string): Change => (d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) })
+export const moveGoal = (id: string, by: number): Change => (d) => {
+  const goals = [...d.goals]
+  const from = goals.findIndex((g) => g.id === id)
+  if (from < 0 || from + by < 0 || from + by >= goals.length) return d
+  goals.splice(from + by, 0, ...goals.splice(from, 1))
+  return { ...d, goals }
+}
+export const setBudget = (category: string, amount: number | null): Change => (d) => {
+  const { [category]: _, ...budgets } = d.budgets
+  return { ...d, budgets: amount === null ? budgets : { ...budgets, [category]: amount } }
+}
+export const setCategory = (id: string, ownCategory: string): Change => (d) => ({
+  ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, ownCategory } : t)),
+})
+export const setPending = (pending: Data['pending']): Change => (d) => ({ ...d, pending })
+
+export const addItems = (found: NewItem[], kind: Item['kind']): Change => (d) => ({
+  ...d,
+  pending: null,
+  items: [
+    ...d.items,
+    ...found.filter((f) => !d.items.some((i) => i.id === f.id)).map(({ id, institution }) => ({ id, institution, kind, error: null, lastSynced: null, cursor: null })),
+  ],
+})
+export const removeItem = (id: string): Change => (d) => {
+  const accounts = d.accounts.filter((a) => a.itemId !== id)
+  const kept = new Set(accounts.map((a) => a.id))
+  return { ...d, items: d.items.filter((i) => i.id !== id), accounts, transactions: d.transactions.filter((t) => kept.has(t.accountId)) }
+}
+export const setItemError = (id: string, error: string | null): Change => (d) => ({
+  ...d, items: d.items.map((i) => (i.id === id ? { ...i, error } : i)),
+})
+
+/** Merges what the bank sent. Your own categories survive a charge going from pending to posted. */
+export const applySync = (itemId: string, r: SyncResult, now = new Date()): Change => (d) => {
+  if (!d.items.some((i) => i.id === itemId)) return d
+  const known = new Set(r.accounts.map((a) => a.id))
+  const byId = new Map(d.transactions.map((t) => [t.id, t]))
+  for (const { replaces, ...t } of r.changed) {
+    if (!known.has(t.accountId)) continue
+    const ownCategory = byId.get(t.id)?.ownCategory ?? (replaces ? byId.get(replaces)?.ownCategory : undefined)
+    byId.set(t.id, ownCategory ? { ...t, ownCategory } : t)
+  }
+  for (const id of r.removed) byId.delete(id)
+  // Averages reach back a year at most, so older transactions are dropped to save space.
+  const oldest = today(new Date(now.getFullYear() - 1, now.getMonth() - 1, 1))
+  return {
+    ...d,
+    items: d.items.map((i) => (i.id === itemId ? { ...i, cursor: r.cursor, error: null, lastSynced: r.ready ? now.toISOString() : i.lastSynced } : i)),
+    accounts: [...d.accounts.filter((a) => a.itemId !== itemId), ...r.accounts.map((a) => ({ ...a, itemId }))],
+    transactions: [...byId.values()].filter((t) => t.date >= oldest).sort((a, b) => b.date.localeCompare(a.date)),
+  }
+}
