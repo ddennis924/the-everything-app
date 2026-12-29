@@ -1,52 +1,48 @@
-15:49:31 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-15:49:31  > Flow tour
-15:49:47 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-15:49:55 Assert that "Bucketwise" is visible... COMPLETED
-15:49:55 Take screenshot pictures/01-home... COMPLETED
-15:50:02 Tap on "Ask or change anything"... COMPLETED
-15:50:02 Assert that "Copy for Claude" is visible... COMPLETED
-15:50:03 Take screenshot pictures/01-ask... COMPLETED
-15:50:05 Tap on "Close"... COMPLETED
-15:50:06 Tap on "Bucketwise"... COMPLETED
-15:50:07 Assert that "See an example first" is visible... COMPLETED
-15:50:08 Wait for animation to end... COMPLETED
-15:50:10 Tap on "See an example first"... COMPLETED
-15:50:13 Assert that "Net savings.*" is visible... COMPLETED
-15:50:14 Take screenshot pictures/02-month... COMPLETED
-15:50:18 Tap on "Housing.*"... COMPLETED
-15:50:18 Assert that "Housing.*" is visible... COMPLETED
-15:50:19 Take screenshot pictures/02-month-housing... COMPLETED
-15:50:22 Tap on "Close"... COMPLETED
-15:50:51 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-15:50:51 Take screenshot pictures/03-month-budget... COMPLETED
-15:50:57 Tap on "Food.*left of.*"... COMPLETED
-15:51:01 Tap on "Edit this group"... COMPLETED
-15:51:02 Assert that "Planned each month" is visible... COMPLETED
-15:51:02 Take screenshot pictures/04-group... COMPLETED
-15:51:06 Tap on "Planned each month"... COMPLETED
-15:51:06 Take screenshot pictures/04-group-typing... COMPLETED
-15:51:10 Tap on "Name"... COMPLETED
-15:51:11 Press Enter key... COMPLETED
-15:51:12 Take screenshot pictures/04-group-typed... COMPLETED
-15:51:14 Tap on "Cancel"... COMPLETED
-15:51:17 Tap on "Close"... COMPLETED
-15:51:18 Scrolling UP until "Calendar" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-15:51:22 Tap on "Calendar"... COMPLETED
-15:51:22 Take screenshot pictures/05-calendar... COMPLETED
-15:51:26 Tap on "Earlier month"... COMPLETED
-15:54:34 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... FAILED
-15:54:38 
-15:54:38 No visible element found: "All of .*"
-15:54:38 
-15:54:38 Could not find a visible element matching selector: "All of .*"
-15:54:38 Tip: Try adjusting the following settings to improve detection:
-15:54:38 - `timeout`: current = 180000ms → Increase if you need more time to find the element
-15:54:38 - `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
-15:54:38 - `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
-15:54:38 - `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
-15:54:38 - `centerElement`: current = false → Enable if you want the element to be centered after finding it
-15:54:38 
-15:54:38 
-15:54:38 ==== Debug output (logs & screenshots) ====
-15:54:38 
-15:54:38 /Users/runner/.maestro/tests/2026-12-29_154901
+17:10:31 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:10:31  > Flow tour
+17:10:51 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+17:11:01 Assert that "Bucketwise" is visible... COMPLETED
+17:11:01 Take screenshot pictures/01-home... COMPLETED
+17:11:11 Tap on "Ask or change anything"... COMPLETED
+17:11:13 Assert that "Copy for Claude" is visible... COMPLETED
+17:11:14 Take screenshot pictures/01-ask... COMPLETED
+17:11:18 Tap on "Close"... COMPLETED
+17:11:21 Tap on "Bucketwise"... COMPLETED
+17:11:22 Assert that "See an example first" is visible... COMPLETED
+17:11:27 Wait for animation to end... COMPLETED
+17:11:30 Tap on "See an example first"... COMPLETED
+17:11:35 Assert that "Net savings.*" is visible... COMPLETED
+17:11:35 Take screenshot pictures/02-month... COMPLETED
+17:11:40 Tap on "Housing.*"... COMPLETED
+17:11:41 Assert that "Housing.*" is visible... COMPLETED
+17:11:41 Take screenshot pictures/02-month-housing... COMPLETED
+17:11:45 Tap on "Close"... COMPLETED
+17:12:21 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+17:12:21 Take screenshot pictures/03-month-budget... COMPLETED
+17:12:28 Tap on "Food.*left of.*"... COMPLETED
+17:12:32 Tap on "Edit this group"... COMPLETED
+17:12:33 Assert that "Planned each month" is visible... COMPLETED
+17:12:33 Take screenshot pictures/04-group... COMPLETED
+17:12:37 Tap on "Planned each month"... COMPLETED
+17:12:38 Take screenshot pictures/04-group-typing... COMPLETED
+17:12:43 Tap on "Name"... COMPLETED
+17:12:44 Press Enter key... COMPLETED
+17:12:44 Take screenshot pictures/04-group-typed... COMPLETED
+17:12:47 Tap on "Cancel"... COMPLETED
+17:12:50 Tap on "Close"... COMPLETED
+17:13:04 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+17:13:10 Tap on "Calendar", Right of "Budget"... COMPLETED
+17:13:34 Assert that "The stronger the color.*" is visible... FAILED
+17:13:41 
+17:13:41 Assertion is false: "The stronger the color.*" is visible
+17:13:41 
+17:13:41 Assertion '"The stronger the color.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+17:13:41 
+17:13:41 Possible causes:
+17:13:41 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+17:13:41 - Element may be temporarily unavailable due to loading state
+17:13:41 - This could be a real regression that needs to be addressed
+17:13:41 
+17:13:41 ==== Debug output (logs & screenshots) ====
+17:13:41 
+17:13:41 /Users/runner/.maestro/tests/2026-12-29_171003
