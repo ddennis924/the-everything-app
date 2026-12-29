@@ -4,10 +4,11 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp,
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
 import { dollars } from '../../kit/text'
-import { SERIF, useColors, useDark } from '../../kit/theme'
+import { SERIF, useDark } from '../../kit/theme'
 import type { Drinker } from './core/drinkers'
 import { INCOME } from './core/spending'
-import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
+import { loop, sway, type Moves } from './motion'
+import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, sceneScale, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
 
 /** Names short enough to stand under a character. */
 const SHORT: Record<string, string> = { housing: 'Housing', utilities: 'Utilities', dining: 'Eating out', transport: 'Transport', loans: 'Loans', home: 'Home', personal: 'Self care', services: 'Services', cash: 'Cash', rest: 'The rest' }
@@ -16,12 +17,6 @@ const SPOTS = [{ x: 64, near: true }, { x: 289, near: true }, { x: 148, near: fa
 
 /** Turns drawing units into a spot on this screen. */
 type Fit = (x: number, y: number, w: number, h: number) => ViewStyle & { width: number; height: number }
-type Moves = NonNullable<ViewStyle['transform']>
-
-const loop = (frames: Record<string, { transform: Moves; opacity?: number }>, ms: number, how: 'linear' | 'ease-in' | 'ease-in-out' = 'linear', delay = 0) =>
-  ({ animationName: frames, animationDuration: ms, animationDelay: delay, animationIterationCount: 'infinite', animationTimingFunction: how }) as object
-/** There and back again. */
-const sway = (rest: object[], far: object[], ms: number, delay = 0) => loop({ '0%': { transform: rest as Moves }, '50%': { transform: far as Moves }, '100%': { transform: rest as Moves } }, ms, 'ease-in-out', delay)
 
 const Art = ({ xml, style }: { xml: string; style: StyleProp<ViewStyle> }) => (
   <View pointerEvents="none" style={style}>
@@ -104,15 +99,13 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
   month: string
   /** "so far in December" */ when: string
 }) {
-  const c = useColors()
   const p = paint(useDark())
   const window = useWindowDimensions()
   const [across, setAcross] = useState(window.width)
   const still = useReducedMotion()
   const moving = useIsFocused() && !still
 
-  // Wide screens get more park at the sides, not a giant drawing.
-  const k = Math.min(across / 390, 1.25), width = across / k, left = -(width - 390) / 2
+  const k = sceneScale(across), width = across / k, left = -(width - 390) / 2
   const at = useMemo(() => ({ left, width, height: AT.end }), [left, width])
   const fit: Fit = (x, y, w, h) => ({ position: 'absolute', left: (x - left) * k, top: y * k, width: w * k, height: h * k })
   const whole = fit(left, 0, width, AT.end)
@@ -180,7 +173,7 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
       {/* The sky also fills the space behind the glass bar, and what you see when you pull the page down. */}
       <View style={[styles.sky, { backgroundColor: p.sky }]} />
       <View style={[StyleSheet.absoluteFill, { bottom: (AT.end - AT.far) * k, backgroundImage: `linear-gradient(to bottom, ${p.sky}, ${p.skyLow})` }]} />
-      {[{ x: 214, y: 14, s: 0.9 }, { x: 44, y: 150, s: 1 }, { x: 262, y: 168, s: 0.8 }].map((q, i) => (
+      {[{ x: 296, y: 10, s: 0.8 }, { x: 44, y: 150, s: 1 }, { x: 262, y: 168, s: 0.8 }].map((q, i) => (
         <Animated.View key={i} pointerEvents="none" style={[fit(q.x, q.y, CLOUD.w * q.s, CLOUD.h * q.s), moving && sway([{ translateX: -10 }], [{ translateX: 14 }], 13000 + i * 4000, -i * 5000)]}>
           <SvgXml xml={puff} width="100%" height="100%" />
         </Animated.View>
@@ -241,14 +234,13 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
           <Text maxFontSizeMultiplier={1.15} style={[styles.when, { color: p.text }]}>{when}</Text>
         </View>
       </Pressable>
-      <View pointerEvents="none" style={[styles.page, { backgroundColor: c.page }]} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   // Cancels the page's own margins, so the scene runs edge to edge.
-  scene: { marginHorizontal: -16, marginTop: -16, marginBottom: -28 },
+  scene: { marginHorizontal: -16, marginTop: -16, marginBottom: -12 },
   sky: { position: 'absolute', left: 0, right: 0, top: -700, height: 702 },
   clip: { overflow: 'hidden' },
   dash: { position: 'absolute', borderRadius: 2 },
@@ -266,6 +258,4 @@ const styles = StyleSheet.create({
   net: { alignItems: 'flex-end', paddingBottom: 6 },
   netValue: { fontFamily: SERIF, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
   when: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
-  // The page slides over the end of the pool, like a sheet.
-  page: { position: 'absolute', left: 0, right: 0, bottom: -4, height: 30, borderTopLeftRadius: 30, borderTopRightRadius: 30, borderCurve: 'continuous' },
 })

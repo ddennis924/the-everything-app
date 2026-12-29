@@ -6,7 +6,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Children, isValidElement, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
-import { SERIF, useColors, useDark, useHexColors } from './theme'
+import { SERIF, useColors, useDark, useHexColors, type Colors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
 // Content stays solid. Glass belongs to what floats above it (bars, tabs, sheets, menus and switches), and iOS draws that.
@@ -15,10 +15,12 @@ export function Screen({
   children,
   onGlass,
   onRefresh,
+  color,
 }: {
   children: ReactNode
   /** For a `halfSheet`: lets its glass show through. */ onGlass?: boolean
   /** Runs when you pull the page down. */ onRefresh?: () => Promise<void>
+  /** What shows behind the page. */ color?: ColorValue
 }) {
   const c = useColors()
   const [refreshing, setRefreshing] = useState(false)
@@ -29,7 +31,7 @@ export function Screen({
   }
   return (
     <ScrollView
-      style={{ backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : c.page }}
+      style={{ backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
       contentContainerStyle={s.screen}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
@@ -68,6 +70,8 @@ export function Hero({ label, value, bad, children }: { label: string; value: st
   )
 }
 
+const edge = (c: Colors) => c.outline !== undefined && { borderWidth: 1.8, borderColor: c.outline }
+
 export function Heading({ children }: { children: string }) {
   const c = useColors()
   return (
@@ -84,7 +88,7 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
   return (
     <View style={s.section}>
       {title && <Heading>{title}</Heading>}
-      <View style={[s.card, { backgroundColor: c.card }]}>
+      <View style={[s.card, { backgroundColor: c.card }, edge(c)]}>
         {rows.map((row, i) => (
           <View key={row.key}>
             {i > 0 && <View style={[s.line, { backgroundColor: c.line }]} />}
@@ -99,7 +103,7 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
 
 export function Card({ children }: { children: ReactNode }) {
   const c = useColors()
-  return <View style={[s.card, s.padded, { backgroundColor: c.card }]}>{children}</View>
+  return <View style={[s.card, s.padded, { backgroundColor: c.card }, edge(c)]}>{children}</View>
 }
 
 interface RowProps {
@@ -144,7 +148,7 @@ export function MeterRow({ label, hint, value, share, onPress }: { label: string
         <Text style={[s.body, s.grow, { color: c.ink }]}>{label}</Text>
         <Text style={[s.body, s.figures, { color: c.ink }]}>{value}</Text>
       </View>
-      {share !== null && <Meter share={share} color={over ? c.bad : c.ink} />}
+      {share !== null && <Meter share={share} color={over ? c.bad : c.meter} />}
       <Text style={[s.small, { color: over ? c.bad : c.soft }]}>{hint}</Text>
     </Pressable>
   )
@@ -285,7 +289,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 export function Notice({ children, warning, action, onPress }: { children: ReactNode; warning?: boolean; action?: string; onPress?: () => void }) {
   const c = useColors()
   return (
-    <View accessibilityRole={warning ? 'alert' : undefined} style={[s.card, s.padded, s.tight, { backgroundColor: warning ? c.badBg : c.card }]}>
+    <View accessibilityRole={warning ? 'alert' : undefined} style={[s.card, s.padded, s.tight, { backgroundColor: warning ? c.badBg : c.card }, edge(c)]}>
       <Text style={[s.small, { color: c.ink }]}>{children}</Text>
       {action && <TextButton label={action} onPress={onPress!} />}
     </View>

@@ -12,12 +12,14 @@ import { INCOME, NOT_COUNTED } from '../../../../apps/bucketwise/core/spending'
 import { Pipe } from '../../../../apps/bucketwise/Pipe'
 import { useSpending } from '../../../../apps/bucketwise/spending'
 import { Start } from '../../../../apps/bucketwise/Start'
+import { Deep, Floor, Swim, useSea } from '../../../../apps/bucketwise/Deep'
 import { emptyData, store } from '../../../../apps/bucketwise/store'
 import { Transactions } from '../../../../apps/bucketwise/Transactions'
 import { usePlan } from '../../../../apps/bucketwise/usePlan'
 import { longDay, longMonth, monthName, shortDay, useToday } from '../../../../kit/date'
 import { TabBar } from '../../../../kit/nav'
 import { dollars, plural } from '../../../../kit/text'
+import { Look } from '../../../../kit/theme'
 import { ActionRow, Body, Heading, Hero, MeterRow, Notice, Row, Screen, Section, Segments } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
@@ -29,6 +31,7 @@ export default function MonthScreen() {
   const { keys } = useStore(banks)
   const { sorted, summary, names } = useSpending()
   const { income, plan, spend, started } = usePlan()
+  const sea = useSea()
   const today = useToday()
   const thisMonth = today.slice(0, 7)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -105,100 +108,106 @@ export default function MonthScreen() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      <Screen onRefresh={keys && !example ? refresh : undefined}>
-        <Pipe list={drinkers(m.totals, summary.categories)} income={m.income} kept={kept} saved={accounts.length ? netSavings(accounts) : null} labels={names} month={month} when={`${now ? 'so far ' : ''}in ${name}`} />
-        {partial && <Body small soft style={{ paddingHorizontal: 4 }}>{`Your bank's history starts on ${shortDay(firstDay)}, so this month is not complete.`}</Body>}
-        {madeUp}
-        {started && (
-          <Section title="Goals">
-            {plan.goals.map(({ goal, saved, target, status }) =>
-              goal.mode === 'target' ? (
-                <MeterRow
-                  key={goal.id}
-                  label={goal.name}
-                  value={dollars(saved)}
-                  share={target > 0 ? Math.min(1, saved / target) : 0}
-                  hint={`${status === 'done' ? 'Saved' : status === 'on-track' ? 'On track' : 'Behind'} · ${dollars(target)} by ${monthName(goal.targetDate)}`}
-                  onPress={() => router.navigate('/bucketwise/plan')}
-                />
-              ) : (
-                <Row key={goal.id} label={goal.name} hint="Every month" value={dollars(goal.monthlyAmount)} onPress={() => router.navigate('/bucketwise/plan')} />
-              ),
-            )}
-            {plan.goals.length === 0 && <ActionRow label="Add a goal" onPress={() => router.push('/bucketwise/goal')} />}
-          </Section>
-        )}
-        <Bars
-          done={!now}
-          groups={[
-            ...(started ? [{ title: 'Money in', actual: m.income, planned: pay }] : [{ title: 'Money in', actual: m.income }]),
-            { title: 'Money out', actual: m.spent, planned: spend },
-          ]}
-        />
-        {m.questions.length > 0 && (
-          <Transactions
-            title={plural(m.questions.length, 'quick question')}
-            footer={`${m.questions.length === 1 ? 'This is' : 'These are'} not counted until you say what ${m.questions.length === 1 ? 'it was' : 'they were'}.`}
-            list={m.questions}
-            names={names}
-            first={3}
+      <Look.Provider value={sea}>
+        <Screen color={sea.bottom} onRefresh={keys && !example ? refresh : undefined}>
+          <Deep />
+          <Pipe list={drinkers(m.totals, summary.categories)} income={m.income} kept={kept} saved={accounts.length ? netSavings(accounts) : null} labels={names} month={month} when={`${now ? 'so far ' : ''}in ${name}`} />
+          {partial && <Body small soft style={{ paddingHorizontal: 4 }}>{`Your bank's history starts on ${shortDay(firstDay)}, so this month is not complete.`}</Body>}
+          {started && (
+            <Section title="Goals">
+              {plan.goals.map(({ goal, saved, target, status }) =>
+                goal.mode === 'target' ? (
+                  <MeterRow
+                    key={goal.id}
+                    label={goal.name}
+                    value={dollars(saved)}
+                    share={target > 0 ? Math.min(1, saved / target) : 0}
+                    hint={`${status === 'done' ? 'Saved' : status === 'on-track' ? 'On track' : 'Behind'} · ${dollars(target)} by ${monthName(goal.targetDate)}`}
+                    onPress={() => router.navigate('/bucketwise/plan')}
+                  />
+                ) : (
+                  <Row key={goal.id} label={goal.name} hint="Every month" value={dollars(goal.monthlyAmount)} onPress={() => router.navigate('/bucketwise/plan')} />
+                ),
+              )}
+              {plan.goals.length === 0 && <ActionRow label="Add a goal" onPress={() => router.push('/bucketwise/goal')} />}
+            </Section>
+          )}
+          {madeUp}
+          <Swim />
+          <Bars
+            done={!now}
+            groups={[
+              ...(started ? [{ title: 'Money in', actual: m.income, planned: pay }] : [{ title: 'Money in', actual: m.income }]),
+              { title: 'Money out', actual: m.spent, planned: spend },
+            ]}
           />
-        )}
-        <Segments
-          label="Show as"
-          value={view}
-          options={[
-            ['budget', 'Budget'],
-            ['calendar', 'Calendar'],
-          ]}
-          onChange={setView}
-        />
+          {m.questions.length > 0 && (
+            <Transactions
+              title={plural(m.questions.length, 'quick question')}
+              footer={`${m.questions.length === 1 ? 'This is' : 'These are'} not counted until you say what ${m.questions.length === 1 ? 'it was' : 'they were'}.`}
+              list={m.questions}
+              names={names}
+              first={3}
+            />
+          )}
+          <Segments
+            label="Show as"
+            value={view}
+            options={[
+              ['budget', 'Budget'],
+              ['calendar', 'Calendar'],
+            ]}
+            onChange={setView}
+          />
 
-        {view === 'calendar' ? (
-          <>
-            <View style={{ gap: 10 }}>
-              <Calendar month={month} days={m.days} today={today} picked={day} onPick={setDay} />
-              <Body small soft style={{ paddingHorizontal: 4 }}>
-                The stronger the color, the more you spent. Money you only moved is left out.
-              </Body>
-            </View>
-            <Transactions key={day ?? month} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} dates={!day} />
-          </>
-        ) : (
-          <>
-            <Section title="Money out">
-              {lines.map((c) => (
-                <MeterRow key={c.id} label={c.label} hint={words(c)} value={dollars(c.spent)} share={c.planned ? c.spent / c.planned : null} onPress={() => openLine(c.id, month)} />
-              ))}
-              <Row bold label="Total" value={dollars(m.spent)} />
-              <ActionRow label="Change planned amounts" onPress={budget} />
-            </Section>
-            <Section title="Money in">
-              {Object.entries(INCOME)
-                .filter(([id]) => id === 'income' || Math.abs(m.totals[id] ?? 0) > 0.5)
-                .map(([id, label]) => (
-                  <Row key={id} label={label} hint={id === 'income' && started ? `${dollars(pay)} expected after tax` : undefined} value={dollars(m.totals[id] ?? 0)} onPress={() => openLine(id, month)} />
+          {view === 'calendar' ? (
+            <>
+              <View style={{ gap: 10 }}>
+                <Calendar month={month} days={m.days} today={today} picked={day} onPick={setDay} />
+                <Body small soft style={{ paddingHorizontal: 4 }}>
+                  The stronger the color, the more you spent. Money you only moved is left out.
+                </Body>
+              </View>
+              <Transactions key={day ?? month} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} dates={!day} />
+            </>
+          ) : (
+            <>
+              <Section title="Money out">
+                {lines.map((c) => (
+                  <MeterRow key={c.id} label={c.label} hint={words(c)} value={dollars(c.spent)} share={c.planned ? c.spent / c.planned : null} onPress={() => openLine(c.id, month)} />
                 ))}
-              {!started && <ActionRow label="Add your income to see what to expect" onPress={() => router.navigate('/bucketwise/income')} />}
-            </Section>
-            {moved.length > 0 && (
-              <Section title="Moved, not spent" footer="Investing, saving and paying your card never count as spending. Card purchases count on the day you make them.">
-                {moved.map(([id, label]) => {
-                  const amount = m.totals[id]
-                  const back = amount < 0 && (id === 'invest' || id === 'saving')
-                  return <Row key={id} label={back ? `Taken out of ${label.toLowerCase()}` : label} value={dollars(Math.abs(amount))} onPress={() => openLine(id, month)} />
-                })}
+                <Row bold label="Total" value={dollars(m.spent)} />
+                <ActionRow label="Change planned amounts" onPress={budget} />
               </Section>
-            )}
-          </>
-        )}
-        {recent.length > 1 && (
-          <View style={{ gap: 10 }}>
-            <Heading>Month by month</Heading>
-            <Columns months={recent} picked={month} today={today} onPick={go} />
-          </View>
-        )}
-      </Screen>
+              <Section title="Money in">
+                {Object.entries(INCOME)
+                  .filter(([id]) => id === 'income' || Math.abs(m.totals[id] ?? 0) > 0.5)
+                  .map(([id, label]) => (
+                    <Row key={id} label={label} hint={id === 'income' && started ? `${dollars(pay)} expected after tax` : undefined} value={dollars(m.totals[id] ?? 0)} onPress={() => openLine(id, month)} />
+                  ))}
+                {!started && <ActionRow label="Add your income to see what to expect" onPress={() => router.navigate('/bucketwise/income')} />}
+              </Section>
+              {moved.length > 0 && (
+                <Section title="Moved, not spent" footer="Investing, saving and paying your card never count as spending. Card purchases count on the day you make them.">
+                  {moved.map(([id, label]) => {
+                    const amount = m.totals[id]
+                    const back = amount < 0 && (id === 'invest' || id === 'saving')
+                    return <Row key={id} label={back ? `Taken out of ${label.toLowerCase()}` : label} value={dollars(Math.abs(amount))} onPress={() => openLine(id, month)} />
+                  })}
+                </Section>
+              )}
+            </>
+          )}
+          <Swim back />
+          {recent.length > 1 && (
+            <View style={{ gap: 10 }}>
+              <Heading>Month by month</Heading>
+              <Columns months={recent} picked={month} today={today} onPick={go} />
+            </View>
+          )}
+          <Floor />
+        </Screen>
+      </Look.Provider>
       <TabBar
         right={[
           { icon: 'chevron.left', label: 'Earlier month', disabled: month <= firstMonth, onPress: () => go(addMonths(month, -1)) },

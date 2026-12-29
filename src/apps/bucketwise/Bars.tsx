@@ -12,7 +12,7 @@ export function Bars({ groups, done }: { groups: { title: string; actual: number
       {groups.map((g) => (
         <View key={g.title} style={s.group}>
           <Body bold>{g.title}</Body>
-          {([[done ? 'Actual' : 'So far', g.actual, c.ink], ['Expected', g.planned, c.pale]] as const).map(([label, value, color]) => value === undefined ? null : (
+          {([[done ? 'Actual' : 'So far', g.actual, c.meter], ['Expected', g.planned, c.pale]] as const).map(([label, value, color]) => value === undefined ? null : (
             <View key={label} accessible accessibilityLabel={`${g.title}, ${label}: ${dollars(value)}`} style={s.row}>
               <Body small soft style={s.label}>
                 {label}

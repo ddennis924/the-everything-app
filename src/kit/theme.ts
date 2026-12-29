@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { DynamicColorIOS, Platform, useColorScheme, type ColorValue } from 'react-native'
 
 // Warm paper and dark ink, with one accent. Any other color has to mean something.
@@ -12,18 +13,20 @@ const dark: typeof light = {
   good: '#83d396', goodBg: '#1c3323', bad: '#ff9d88', badBg: '#43231b',
 }
 type Name = keyof typeof light
-export type Colors = Record<Name, ColorValue>
+export type Colors = Record<Name, ColorValue> & { /** How full a bar is. */ meter: ColorValue; /** A line around cards, on screens that are drawn. */ outline?: ColorValue }
 
 /** On the phone, each color switches between light and dark by itself. */
 const phone =
-  Platform.OS === 'ios' ? (Object.fromEntries((Object.keys(light) as Name[]).map((k) => [k, DynamicColorIOS({ light: light[k], dark: dark[k] })])) as Colors) : null
+  Platform.OS === 'ios' ? (Object.fromEntries((Object.keys(light) as Name[]).map((k) => [k, DynamicColorIOS({ light: light[k], dark: dark[k] })])) as Record<Name, ColorValue>) : null
 
 export const useDark = () => useColorScheme() === 'dark'
 /** Plain color codes, for the few places that cannot take a switching color. */
 export const useHexColors = () => (useDark() ? dark : light)
+/** Gives everything inside it other colors, for a part of the app with a look of its own. */
+export const Look = createContext<Partial<Colors> | null>(null)
 export const useColors = (): Colors => {
-  const hex = useHexColors()
-  return phone ?? hex
+  const hex = useHexColors(), base = phone ?? hex
+  return { ...base, meter: base.ink, ...useContext(Look) }
 }
 
 /** New York, the iPhone's own serif. For the one big number on a screen. */
