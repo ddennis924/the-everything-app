@@ -160,7 +160,8 @@ export function drinker(p: Paint, id: string, size: number, mood: Mood, used: nu
 export const PORTRAIT = { w: 84, h: 122 }
 export const portrait = (p: Paint, id: string) => drinker(p, id, 0.12, 'thirsty', null, '-small').replace(/viewBox="[^"]*"/, `viewBox="-34 -112 ${PORTRAIT.w} ${PORTRAIT.h}"`)
 
-export const SWIMMER = { w: 88, h: 96, line: 58 }
+/** Small enough to float between two amounts without touching either. */
+export const SWIMMER = { w: 66, h: 72, line: 43.5 }
 /** You: floating after a good month, worried when more went out than came in, stranded when nothing is saved. */
 export function swimmer(p: Paint, state: 'good' | 'worried' | 'dry'): string {
   const skin = '#d9b98f', head = through([[-13, -34], [-12, -46], [0, -52], [12, -46], [13, -33], [10, -20], [3, -13], [-5, -14], [-11, -22]])
