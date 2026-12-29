@@ -5,15 +5,17 @@ import { banks, refresh } from '../../../../apps/bucketwise/banks'
 import { Bars } from '../../../../apps/bucketwise/Bars'
 import { Calendar } from '../../../../apps/bucketwise/Calendar'
 import { Columns } from '../../../../apps/bucketwise/Columns'
+import { drinkers, netSavings } from '../../../../apps/bucketwise/core/drinkers'
 import { addMonths, monthsBetween } from '../../../../apps/bucketwise/core/plan'
 import { monthOf } from '../../../../apps/bucketwise/core/sort'
 import { INCOME, NOT_COUNTED } from '../../../../apps/bucketwise/core/spending'
+import { Pipe } from '../../../../apps/bucketwise/Pipe'
 import { useSpending } from '../../../../apps/bucketwise/spending'
 import { Start } from '../../../../apps/bucketwise/Start'
 import { emptyData, store } from '../../../../apps/bucketwise/store'
 import { Transactions } from '../../../../apps/bucketwise/Transactions'
 import { usePlan } from '../../../../apps/bucketwise/usePlan'
-import { longDay, longMonth, shortDay, useToday } from '../../../../kit/date'
+import { longDay, longMonth, monthName, shortDay, useToday } from '../../../../kit/date'
 import { TabBar } from '../../../../kit/nav'
 import { dollars, plural } from '../../../../kit/text'
 import { ActionRow, Body, Heading, Hero, MeterRow, Notice, Row, Screen, Section, Segments } from '../../../../kit/ui'
@@ -23,10 +25,10 @@ const budget = () => router.push('/bucketwise/budget')
 const openLine = (id: string, month: string) => router.push({ pathname: '/bucketwise/line', params: { id, month } })
 
 export default function MonthScreen() {
-  const { example } = useStore(store)
+  const { example, accounts } = useStore(store)
   const { keys } = useStore(banks)
   const { sorted, summary, names } = useSpending()
-  const { income, spend, started } = usePlan()
+  const { income, plan, spend, started } = usePlan()
   const today = useToday()
   const thisMonth = today.slice(0, 7)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -104,15 +106,28 @@ export default function MonthScreen() {
     <>
       <Stack.Screen options={{ title: name }} />
       <Screen onRefresh={keys && !example ? refresh : undefined}>
-        <Hero
-          label={kept < -0.5 ? `Spent beyond your income ${now ? 'so far ' : ''}in ${name}` : now ? `Kept so far in ${name}` : `Kept in ${name}`}
-          value={dollars(Math.abs(kept))}
-          bad={kept < -0.5 && !now}
-        >
-          <Body>{`${dollars(m.income)} came in and ${dollars(m.spent)} went out.`}</Body>
-          {partial && <Body small soft>{`Your bank's history starts on ${shortDay(firstDay)}, so this month is not complete.`}</Body>}
-        </Hero>
+        <Pipe list={drinkers(m.totals, summary.categories)} income={m.income} kept={kept} saved={accounts.length ? netSavings(accounts) : null} labels={names} month={month} when={`${now ? 'so far ' : ''}in ${name}`} />
+        {partial && <Body small soft style={{ paddingHorizontal: 4 }}>{`Your bank's history starts on ${shortDay(firstDay)}, so this month is not complete.`}</Body>}
         {madeUp}
+        {started && (
+          <Section title="Goals">
+            {plan.goals.map(({ goal, saved, target, status }) =>
+              goal.mode === 'target' ? (
+                <MeterRow
+                  key={goal.id}
+                  label={goal.name}
+                  value={dollars(saved)}
+                  share={target > 0 ? Math.min(1, saved / target) : 0}
+                  hint={`${status === 'done' ? 'Saved' : status === 'on-track' ? 'On track' : 'Behind'} · ${dollars(target)} by ${monthName(goal.targetDate)}`}
+                  onPress={() => router.navigate('/bucketwise/plan')}
+                />
+              ) : (
+                <Row key={goal.id} label={goal.name} hint="Every month" value={dollars(goal.monthlyAmount)} onPress={() => router.navigate('/bucketwise/plan')} />
+              ),
+            )}
+            {plan.goals.length === 0 && <ActionRow label="Add a goal" onPress={() => router.push('/bucketwise/goal')} />}
+          </Section>
+        )}
         <Bars
           done={!now}
           groups={[

@@ -8,12 +8,16 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/01-home
 - tapOn: Bucketwise
 - tapOn: See an example first
-- assertVisible: .*came in and.*
+- assertVisible: Net savings.*
 - takeScreenshot: pictures/02-month
+- tapOn: Housing.*
+- assertVisible: Rent and mortgage.*
+- takeScreenshot: pictures/02-month-housing
+- tapOn: Close
 - scrollUntilVisible:
-    element: Groceries.*
+    element: Groceries.*left of.*
 - takeScreenshot: pictures/03-month-budget
-- tapOn: Groceries.*
+- tapOn: Groceries.*left of.*
 - assertVisible: Planned each month
 - takeScreenshot: pictures/04-line
 - tapOn: Close

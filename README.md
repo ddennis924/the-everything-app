@@ -25,6 +25,7 @@ Add your Plaid client ID and secret inside the app, under **Accounts**. They are
 Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
 
 - **Not spending:** buying investments, moving savings, paying a card and moving money between your own accounts. `core/sort.ts` finds both sides of each transfer, so nothing counts twice.
+- **The pipe:** the top of each month. Money in runs through a leaky pipe, your biggest kinds of spending drink from the cracks, and what is left runs into the pool. The pool is your net savings: everything in your accounts less what you owe on cards, with loans left out. `pipeArt.ts` has the drawings and `Pipe.tsx` moves them.
 - **Needs your answer:** payments to people, unexplained deposits, and payments to a card you haven't connected. They stay out of the totals until you say what they were, and the app can remember your answer.
 - **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
 - **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
