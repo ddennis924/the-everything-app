@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { canRepeat, tidy } from '../../apps/bucketwise/core/sort'
 import { INCOME, NOT_COUNTED } from '../../apps/bucketwise/core/spending'
+import { Face } from '../../apps/bucketwise/Face'
 import { useSpending } from '../../apps/bucketwise/spending'
 import { setCategory, store } from '../../apps/bucketwise/store'
 import { longDay } from '../../kit/date'
@@ -14,8 +15,8 @@ import { useStore } from '../../kit/store'
 /** Says what a payment was, or changes what the app thought it was. */
 export default function TransactionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { accounts } = useStore(store)
-  const { sorted, names } = useSpending()
+  const { accounts, groups } = useStore(store)
+  const { sorted } = useSpending()
   const t = sorted.find((x) => x.id === id)
   const [every, setEvery] = useState(false)
   if (!t) {
@@ -37,11 +38,11 @@ export default function TransactionScreen() {
   const group = (title: string, options: Record<string, string>, footer?: string) => (
     <Section key={title} title={title} footer={footer}>
       {Object.entries(options).map(([k, label]) => (
-        <Row key={k} label={label} picked={!t.question && t.category === k} onPress={() => choose(k)} />
+        <Row key={k} lead={<Face id={groups.find((g) => g.id === k)?.look ?? k} height={46} />} label={label} picked={!t.question && t.category === k} onPress={() => choose(k)} />
       ))}
     </Section>
   )
-  const spending = group(incoming ? 'It paid me back for' : 'Spending', names, incoming ? 'Takes the amount off that line.' : undefined)
+  const spending = group(incoming ? 'It paid me back for' : 'Your groups', Object.fromEntries(groups.map((g) => [g.id, g.name])), incoming ? 'Takes the amount off that group.' : undefined)
   const income = group('Money in', INCOME)
   return (
     <>
@@ -54,7 +55,7 @@ export default function TransactionScreen() {
           <Body small soft>
             {[accounts.find((a) => a.id === t.accountId)?.name, t.name !== name && t.name, t.pending && 'Still pending'].filter(Boolean).join(' · ')}
           </Body>
-          {t.question === 'card' && <Body style={{ paddingTop: 8 }}>This card isn't connected, so the app can't see what you bought with it. Connect it, or choose a line to count this payment as spending.</Body>}
+          {t.question === 'card' && <Body style={{ paddingTop: 8 }}>This card isn't connected, so the app can't see what you bought with it. Connect it, or choose a group to count this payment as spending.</Body>}
         </View>
         {canRepeat(t.name) && (
           <Section>

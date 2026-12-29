@@ -11,15 +11,17 @@ appId: app.everything.q7m4x2
 - assertVisible: Net savings.*
 - takeScreenshot: pictures/02-month
 - tapOn: Housing.*
-- assertVisible: Rent and mortgage.*
+- assertVisible: Housing.*
 - takeScreenshot: pictures/02-month-housing
 - tapOn: Close
 - scrollUntilVisible:
-    element: Groceries.*left of.*
+    element: Food.*left of.*
 - takeScreenshot: pictures/03-month-budget
-- tapOn: Groceries.*left of.*
+- tapOn: Food.*left of.*
+- tapOn: Edit this group
 - assertVisible: Planned each month
-- takeScreenshot: pictures/04-line
+- takeScreenshot: pictures/04-group
+- tapOn: Cancel
 - tapOn: Close
 - scrollUntilVisible:
     element: Calendar
@@ -36,10 +38,16 @@ appId: app.everything.q7m4x2
     element: Zelle Payment to Sam.*
     direction: UP
     centerElement: true
-- tapOn: Zelle Payment to Sam.*
+- takeScreenshot: pictures/07-sort
+- tapOn: Food
+- assertVisible: Undo
+- tapOn: Something else
 - assertVisible: What was this.*
 - takeScreenshot: pictures/07-question
 - tapOn: Close
+# The tabs fold away when you scroll down, and come back when you scroll up.
+- swipe:
+    direction: DOWN
 - tapOn: Plan
 - assertVisible: .*short of your goals.*
 - takeScreenshot: pictures/08-plan

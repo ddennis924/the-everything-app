@@ -1,22 +1,27 @@
 import { router, useIsFocused } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
 import { dollars } from '../../kit/text'
 import { SERIF, useDark } from '../../kit/theme'
-import type { Drinker } from './core/drinkers'
+import type { Drinker } from './core/groups'
 import { INCOME } from './core/spending'
 import { loop, sway, type Moves } from './motion'
 import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, sceneScale, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
 
-/** Names short enough to stand under a character. */
-const SHORT: Record<string, string> = { housing: 'Housing', utilities: 'Utilities', dining: 'Eating out', transport: 'Transport', loans: 'Loans', home: 'Home', personal: 'Self care', services: 'Services', cash: 'Cash', rest: 'The rest' }
-/** Where they stand, biggest first. Two rows, so five fit side by side. */
-const SPOTS = [{ x: 64, near: true }, { x: 289, near: true }, { x: 148, near: false }, { x: 197, near: true }, { x: 250, near: false }]
+/** Where they stand, from left to right, for each number of groups. A minus means the back row. Two rows, so neighbors don't touch. */
+const SPOTS = [[], [180], [100, 250], [64, -170, 270], [64, -145, 215, -292], [64, -148, 197, -250, 289], [52, -94, 136, 218, -258, 298], [52, -94, 136, -177, 218, -258, 298]]
+/** Where you float, so you don't cover a name. */
+const SWIM = [180, 90, 175, 167, 140, 130, 177, 177]
+
 
 /** Turns drawing units into a spot on this screen. */
 type Fit = (x: number, y: number, w: number, h: number) => ViewStyle & { width: number; height: number }
+
+const Drinking = memo(function Drinking({ p, id, look, size, mood, used }: { p: Paint; id: string; look: string; size: number; mood: Mood; used: number | null }) {
+  return <SvgXml xml={drinker(p, look, size, mood, used, id)} width="100%" height="100%" />
+})
 
 const Art = ({ xml, style }: { xml: string; style: StyleProp<ViewStyle> }) => (
   <View pointerEvents="none" style={style}>
@@ -90,12 +95,11 @@ function Splash({ fit, p, x, y, moving }: { fit: Fit; p: Paint; x: number; y: nu
  * The month as a cartoon. Your money comes in through a leaky pipe, spending drinks from the cracks,
  * and whatever is left runs into the pool, which holds your savings.
  */
-export function Pipe({ list, income, kept, saved, labels, month, when }: {
+export function Pipe({ list, income, kept, saved, month, when }: {
   list: Drinker[]
   income: number
   kept: number
   /** Everything saved, today. Null when no account is known. */ saved: number | null
-  labels: Record<string, string>
   month: string
   /** "so far in December" */ when: string
 }) {
@@ -113,11 +117,14 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
   const spent = list.reduce((n, d) => n + d.spent, 0)
   const total = Math.max(1, income, spent)
   const most = Math.max(1, ...list.map((d) => d.spent))
+  const spots = SPOTS[list.length] ?? SPOTS.at(-1)!
+  const biggest = list.length > 5 ? 0.6 : list.length > 3 ? 0.78 : 1 // The more there are, the less room each one has.
   const people = list
+    .slice(0, spots.length)
     .map((d, i) => {
-      const { x, near } = SPOTS[i], used = d.planned === null ? null : d.planned ? d.spent / d.planned : 2
+      const x = Math.abs(spots[i]), near = spots[i] > 0, used = d.planned === null ? null : d.planned ? d.spent / d.planned : 2
       const mood: Mood = used !== null && used > 1.005 ? 'over' : used !== null && used > 0.97 ? 'full' : 'thirsty'
-      return { ...d, x, near, y: near ? AT.near : AT.far, size: Math.sqrt(d.spent / most), used, mood, leak: (d.spent / total) * AT.bore * 1.3, label: SHORT[d.id] ?? labels[d.id] ?? d.id }
+      return { ...d, x, near, y: near ? AT.near : AT.far, size: biggest * Math.sqrt(d.spent / most), used, mood, leak: (d.spent / total) * AT.bore * 1.3 }
     })
     .sort((a, b) => a.x - b.x)
   // When more goes out than comes in, the pipe still holds what the leaks need.
@@ -131,34 +138,34 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
   const scene = useMemo(() => park(p, at), [p, at])
   const sea = useMemo(() => waves(p, Math.ceil(width / WAVE + 1) * WAVE, AT.end - AT.surface + 8), [p, width])
   const puff = useMemo(() => cloud(p), [p])
-  const open = (lines: string[], title: string) => router.push({ pathname: '/bucketwise/expenses', params: { lines: lines.join(','), month, title } })
+  const open = (ids: string[], title: string) => router.push({ pathname: '/bucketwise/expenses', params: { ids: ids.join(','), month, title } })
 
   const row = (near: boolean) => people.filter((d) => d.near === near).map((d) => {
     const s = shape(d.size), mouth = d.y + s.mouthY, gush = d.leak >= 5
     return (
       <View key={d.id} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <Animated.View pointerEvents="none" style={[fit(d.x + s.box.x, d.y + s.box.y, s.box.w, s.box.h), { transformOrigin: 'bottom' }, moving && sway([{ scaleX: 1 }, { scaleY: 1 }], [{ scaleX: 1.04 }, { scaleY: 0.965 }], 760, -d.x * 7)]}>
-          <SvgXml xml={drinker(p, d.id, d.size, d.mood, d.used)} width="100%" height="100%" />
+          <Drinking p={p} id={d.id} look={d.look} size={d.size} mood={d.mood} used={d.used} />
         </Animated.View>
         {gush && (
           <>
-            <View pointerEvents="none" style={[fit(d.x - d.leak / 2, BASE + 4, d.leak, mouth + 3 - BASE), { backgroundColor: p.water }]} />
+            <View pointerEvents="none" style={[fit(d.x - d.leak / 2, BASE + 4, d.leak, mouth + 3 - BASE), styles.stream, { backgroundColor: p.water, borderColor: p.line }]} />
             <Dashes box={fit(d.x - d.leak / 2, BASE + 6, d.leak, mouth - BASE - 4)} k={k} p={p} moving={moving} />
             <View pointerEvents="none" style={[fit(d.x - d.leak / 2 - 4, mouth + 1, d.leak + 8, 6), styles.round, { backgroundColor: p.shine }]} />
             <Drip fit={fit} k={k} p={p} x={d.x + d.leak / 2 + 7} fall={mouth - BASE - 6} size={5} count={1} moving={moving} />
           </>
         )}
-        {!gush && <Drip fit={fit} k={k} p={p} x={d.x} fall={mouth - BASE - 6} size={6 + d.leak} count={d.leak > 2 ? 3 : 2} moving={moving} />}
+        {!gush && d.spent > 0.5 && <Drip fit={fit} k={k} p={p} x={d.x} fall={mouth - BASE - 6} size={6 + d.leak} count={d.leak > 2 ? 3 : 2} moving={moving} />}
         {d.mood === 'over' && <Splash fit={fit} p={p} x={d.x} y={mouth} moving={moving} />}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${d.label}, ${dollars(d.spent)}${d.planned === null ? '' : ` of ${dollars(d.planned)} planned`}`}
+          accessibilityLabel={`${d.name}, ${dollars(d.spent)}${d.planned === null ? '' : ` of ${dollars(d.planned)} planned`}`}
           accessibilityHint="Shows what is in it"
-          onPress={() => open(d.lines, d.id === 'rest' ? 'Everything else' : labels[d.id] ?? d.label)}
+          onPress={() => open([d.id], d.name)}
           style={({ pressed }) => [fit(d.x - Math.max(44, s.w / 2), d.y - s.h, Math.max(88, s.w), s.h + 50), styles.tap, pressed && { opacity: 0.6 }]}
         >
           <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.name, { color: p.text }]}>
-            {d.label}
+            {d.name}
           </Text>
           <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.amount, d.mood === 'over' ? { color: p.over, fontWeight: '800' } : { color: p.text }]}>
             {dollars(d.spent)}
@@ -194,12 +201,12 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
             </Animated.View>
           </View>
         )}
-        <Animated.View style={[fit(132 - SWIMMER.w / 2, AT.surface + (dry ? 26 : 4) - SWIMMER.line, SWIMMER.w, SWIMMER.h), moving && !dry && sway([{ translateY: 0 }, { rotate: '-2deg' }], [{ translateY: 4 }, { rotate: '3deg' }], 2800)]}>
+        <Animated.View style={[fit((SWIM[list.length] ?? SWIM.at(-1)!) - SWIMMER.w / 2, AT.surface + (dry ? 26 : 9) - SWIMMER.line, SWIMMER.w, SWIMMER.h), moving && !dry && sway([{ translateY: 0 }, { rotate: '-2deg' }], [{ translateY: 4 }, { rotate: '3deg' }], 2800)]}>
           <SvgXml xml={swimmer(p, dry ? 'dry' : kept < -0.5 ? 'worried' : 'good')} width="100%" height="100%" />
         </Animated.View>
         {drain > 0 && (
           <>
-            <View style={[fit(AT.drain - drain / 2, BASE - 6, drain, AT.surface - BASE + 8), { backgroundColor: p.water }]} />
+            <View style={[fit(AT.drain - drain / 2, BASE - 6, drain, AT.surface - BASE + 8), styles.stream, { backgroundColor: p.water, borderColor: p.line }]} />
             <Dashes box={fit(AT.drain - drain / 2, BASE + 6, drain, AT.surface - BASE - 6)} k={k} p={p} moving={moving} />
             <Animated.View style={[fit(AT.drain - drain / 2 - 9, AT.surface - 2, drain + 18, 8), styles.round, { backgroundColor: p.shine }, moving && sway([{ scaleX: 1 }], [{ scaleX: 1.18 }], 620)]} />
           </>
@@ -209,7 +216,7 @@ export function Pipe({ list, income, kept, saved, labels, month, when }: {
           const from = s.x + (i ? 16 : 0), to = (all[i + 1]?.x ?? AT.drain - 6) - (all[i + 1] ? 20 : 0), h = deep(all[i].flow) - 3
           return h > 4 && to - from > 8 && <Dashes key={i} box={fit(from, BASE - h, to - from, h)} k={k} p={p} across moving={moving} />
         })}
-        <Art xml={glassPipe(p, at, people.map((d) => ({ x: d.x, width: d.leak })))} style={whole} />
+        <Art xml={glassPipe(p, at, people.filter((d) => d.spent > 0.5).map((d) => ({ x: d.x, width: d.leak })))} style={whole} />
       </View>
 
       <Pressable
@@ -245,6 +252,7 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   dash: { position: 'absolute', borderRadius: 2 },
   round: { borderRadius: 8 },
+  stream: { borderLeftWidth: 1.6, borderRightWidth: 1.6 },
   drop: { borderCurve: 'circular' },
   tap: { alignItems: 'center', justifyContent: 'flex-end' },
   name: { fontSize: 14, lineHeight: 17, fontWeight: '700', width: 96, textAlign: 'center' },

@@ -1,5 +1,6 @@
 import type { SpendingSummary, Transaction } from './types'
 
+/** The kinds of spending a bank's label can tell apart. Your groups say where each one goes. */
 export const CATEGORIES: Record<string, string> = {
   housing: 'Rent and mortgage',
   utilities: 'Utilities and phone',

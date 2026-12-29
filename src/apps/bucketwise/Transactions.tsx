@@ -6,11 +6,12 @@ import { ActionRow, Row, Section } from '../../kit/ui'
 import { tidy, type Question, type Sorted } from './core/sort'
 import { INCOME, NOT_COUNTED } from './core/spending'
 
-const ASK: Record<Question, (out: boolean) => string> = {
+export const ASK: Record<Question, (out: boolean) => string> = {
   person: (out) => (out ? 'What did you pay for?' : 'What was this for?'),
   out: () => 'Where did this go?',
   in: () => 'Where did this come from?',
   card: () => "This card isn't connected, so its purchases are missing",
+  unsure: () => 'What was this?',
 }
 
 /** Rows you can tap to say what something was. */

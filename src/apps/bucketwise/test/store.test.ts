@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { addItems, applySync, emptyData, moveGoal, removeItem, saveGoal, setBudget, setCategory } from '../store'
+import { addItems, applySync, emptyData, moveGoal, removeItem, restoreChoices, saveGoal, setBudget, setCategory } from '../store'
 import { exampleData } from '../example'
 import type { SyncResult } from '../plaid'
 
@@ -39,4 +39,13 @@ it('orders goals and clears budgets', () => {
 it('keeps a year of heavy spending within phone storage', () => {
   const many = Array.from({ length: 4000 }, (_, i) => charge(`transaction-id-that-is-37-chars-${i}`, { name: 'A Fairly Long Merchant Name' }))
   expect(JSON.stringify(applySync('i', result({ changed: many }), now)(connected)).length).toBeLessThan(2_000_000)
+})
+
+it('undoes a choice for every payment with a name, and keeps earlier choices and newer payments', () => {
+  const before = setCategory('a1', 'giving')(applySync('i', result({ changed: [charge('a1', { name: 'Sam' }), charge('a2', { name: 'Sam' })] }), now)(connected))
+  let d = setCategory('a2', 'dining', true)(before)
+  expect(d.rules).toEqual({ sam: 'dining' })
+  d = restoreChoices(before)(applySync('i', result({ changed: [charge('a3')] }), now)(d))
+  expect(d.rules).toEqual({})
+  expect(Object.fromEntries(d.transactions.map((t) => [t.id, t.ownCategory]))).toEqual({ a1: 'giving', a2: undefined, a3: undefined })
 })

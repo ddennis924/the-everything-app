@@ -101,9 +101,19 @@ export interface Transaction {
   amount: number
   name: string
   category: string
-  /** The category you chose, if you changed it. */
+  /** Where you put it, if you said so: a group, or a kind of money that isn't spending. */
   ownCategory?: string
   pending: boolean
+}
+
+/** A group of costs, set up by you. Each one is a character at the pipe, and every expense goes in one of them. */
+export interface Group {
+  id: string
+  name: string
+  /** Which character it is. */
+  look: string
+  /** The kinds of spending that go in by themselves. A kind is in one group at most. */
+  holds: string[]
 }
 
 export interface CategorySpending {
@@ -138,10 +148,10 @@ export interface Data {
   profile: Profile
   settings: Settings
   goals: Goal[]
+  groups: Group[]
+  /** What each group may cost a month. */
   budgets: Record<string, number>
-  /** Lines you added or renamed: id to name. */
-  lines: Record<string, string>
-  /** Categories you chose for every payment with the same name. */
+  /** Where you put every payment with the same name: a group, or a kind of money that isn't spending. */
   rules: Record<string, string>
   items: Item[]
   accounts: Account[]

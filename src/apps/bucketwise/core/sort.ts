@@ -1,8 +1,11 @@
-import { CATEGORIES, day, INCOME, NOT_COUNTED } from './spending'
+import { day, INCOME, NOT_COUNTED } from './spending'
 import type { Account, Transaction } from './types'
 
-/** Why a transaction needs your eye. Until you answer, it is left out of the totals. */
-export type Question = 'person' | 'out' | 'in' | 'card'
+/**
+ * Why a transaction needs your eye. Until you answer, it is left out of the totals, except for 'unsure':
+ * that is spending for certain, so it counts as money out while it waits.
+ */
+export type Question = 'person' | 'out' | 'in' | 'card' | 'unsure'
 
 export interface Sorted extends Omit<Transaction, 'ownCategory'> {
   /** 'out' is spending, 'in' is income, 'moved' is neither. */
@@ -144,6 +147,7 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
       else if (category === 'transfer' && settled) question = leaving ? 'out' : 'in'
       else if (category === 'card' && place !== 'card' && leaving && settled && !cards.some((mask) => t.name.includes(mask))) question = 'card'
     }
+    if (!own && !question && category === 'other') question = 'unsure'
     const flow = category in INCOME ? 'in' : category in NOT_COUNTED ? 'moved' : 'out'
     return { ...plain, category, flow, moved: flow === 'moved' ? moved : 0, question, chosen: Boolean(own) }
   })
@@ -154,7 +158,7 @@ export interface Month {
   month: string
   spent: number
   income: number
-  /** What each line, income row and moved row adds up to, without anything that still needs an answer. */
+  /** What each line, income row and moved row adds up to, without anything it can't count until you answer. */
   totals: Record<string, number>
   days: Record<string, { spent: number; income: number }>
   questions: Sorted[]
@@ -164,10 +168,8 @@ export interface Month {
 export function monthOf(sorted: Sorted[], month: string): Month {
   const m: Month = { month, spent: 0, income: 0, totals: {}, days: {}, questions: [], list: sorted.filter((t) => t.date.startsWith(month)) }
   for (const t of m.list) {
-    if (t.question) {
-      m.questions.push(t)
-      continue
-    }
+    if (t.question) m.questions.push(t)
+    if (t.question && t.question !== 'unsure') continue
     const value = t.flow === 'out' ? t.amount : t.flow === 'in' ? -t.amount : t.moved
     m.totals[t.category] = (m.totals[t.category] ?? 0) + value
     if (t.flow === 'moved') continue
@@ -182,9 +184,6 @@ export function monthOf(sorted: Sorted[], month: string): Month {
   }
   return m
 }
-
-/** The names of all your lines, with your own on top of the ready-made ones. */
-export const lineNames = (own: Record<string, string>): Record<string, string> => ({ ...CATEGORIES, ...own })
 
 /** Accounts that look connected twice, which would count everything in them twice. */
 export function connectedTwice(accounts: Account[]): Account[] {

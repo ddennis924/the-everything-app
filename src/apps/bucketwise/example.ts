@@ -46,7 +46,7 @@ export function exampleData(): Data {
   data.goals.push({ ...base, id: 'g4', name: 'House down payment', kind: 'long', target: 60_000, saved: 4800, targetDate: addMonths(month, 36), returnPct: 3.5 })
   data.goals.push({ ...base, id: 'g5', name: 'Newer car', target: 9000, saved: 0, targetDate: addMonths(month, 20) })
 
-  data.budgets = { housing: 1725, groceries: 400, dining: 220, transport: 90, shopping: 100, fun: 60 }
+  data.budgets = { 'g-housing': 1725, 'g-bills': 650, 'g-food': 620, 'g-transport': 90, 'g-personal': 200 }
 
   const list: Transaction[] = []
   let n = 0
@@ -84,9 +84,11 @@ export function exampleData(): Data {
     add(on(16), 200, 'INDEX FUND PURCHASE', 'invest', 'checking')
     add(on(28), -9.12, 'Interest payment', 'interest', 'savings')
     if (back % 2 === 0) add(on(19), -32, 'Online Store', 'shopping')
+    // Banks can't always tell what a shop sells.
+    add(on(22), 64.5, 'SQ *BLUE DOOR 0418', 'other', 'card', back ? 'g-fun' : undefined)
     // Payments to a person can't be sorted by a computer. This month's are left for you.
-    add(on(6), 45, 'ZELLE PAYMENT TO SAM', 'transfer', 'checking', back ? 'dining' : undefined)
-    add(on(2), -30, 'ZELLE PAYMENT FROM ALEX', 'transfer', 'checking', back ? 'dining' : undefined)
+    add(on(6), 45, 'ZELLE PAYMENT TO SAM', 'transfer', 'checking', back ? 'g-food' : undefined)
+    add(on(2), -30, 'ZELLE PAYMENT FROM ALEX', 'transfer', 'checking', back ? 'g-food' : undefined)
   }
   data.transactions = list.sort((a, b) => b.date.localeCompare(a.date))
   return data

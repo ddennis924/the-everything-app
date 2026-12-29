@@ -90,3 +90,8 @@ it('adds up each day', () => {
   expect(m.days).toEqual({ '2026-11-03': { spent: 20, income: 2000 } })
   expect(m.list).toHaveLength(4)
 })
+
+it('asks about spending nobody could name, and counts it as money out meanwhile', () => {
+  expect(sum([t('card', 64, 'other', 'SQ *BLUE DOOR')])).toEqual({ spent: 64, income: 0, totals: { other: 64 }, asks: ['unsure'] })
+  expect(sum([t('card', 64, 'other', 'SQ *BLUE DOOR', '2026-11-10', { ownCategory: 'fun' })]).asks).toEqual([])
+})

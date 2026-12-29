@@ -2,8 +2,9 @@ import { today } from '../../kit/date'
 import { storage } from '../../kit/storage'
 import { createStore } from '../../kit/store'
 import type { NewItem, SyncResult } from './plaid'
+import { STARTERS } from './core/groups'
 import { nameKey } from './core/sort'
-import type { Data, Goal, Item, Profile, Settings, Transaction } from './core/types'
+import type { Data, Goal, Group, Item, Profile, Settings, Transaction } from './core/types'
 import { TAX_YEARS } from './core/tax'
 
 const KEY = 'bucketwise'
@@ -22,7 +23,7 @@ export const emptyData = (): Data => ({
     otherIncome: 0, propertyTax: 0, itemized: 0,
   },
   settings: { inflationPct: 2.5, bonusToGoals: true, spendingMonths: 3 },
-  goals: [], budgets: {}, lines: {}, rules: {}, items: [], accounts: [], transactions: [], pending: null, example: false,
+  goals: [], budgets: {}, groups: STARTERS, rules: {}, items: [], accounts: [], transactions: [], pending: null, example: false,
 })
 
 function load(): Data {
@@ -74,13 +75,31 @@ export const setCategory = (id: string, category: string | null, every = false):
     }),
   }
 }
-export const nameLine = (id: string, name: string): Change => (d) => ({ ...d, lines: { ...d.lines, [id]: name } })
-/** Removes a line you added. Its transactions go back to being sorted automatically. */
-export const deleteLine = (id: string): Change => (d) => {
-  const { [id]: _line, ...lines } = d.lines
+/** Puts every choice back to how it was in `before`, and keeps anything your bank sent since. */
+export const restoreChoices = (before: Pick<Data, 'rules' | 'transactions'>): Change => (d) => {
+  const own = new Map(before.transactions.map((t) => [t.id, t.ownCategory]))
+  return {
+    ...d,
+    rules: before.rules,
+    transactions: d.transactions.map((t) => {
+      if (!own.has(t.id) || own.get(t.id) === t.ownCategory) return t
+      const { ownCategory: _own, ...plain } = t
+      return own.get(t.id) ? { ...plain, ownCategory: own.get(t.id) } : plain
+    }),
+  }
+}
+/** Adds or changes a group. The kinds it holds leave the group they were in. */
+export const saveGroup = (group: Group, amount: number | null): Change => (d) => {
+  const others = (g: Group) => (g.holds.some((kind) => group.holds.includes(kind)) ? { ...g, holds: g.holds.filter((kind) => !group.holds.includes(kind)) } : g)
+  const groups = d.groups.map((g) => (g.id === group.id ? group : others(g)))
+  return setBudget(group.id, amount)({ ...d, groups: d.groups.some((g) => g.id === group.id) ? groups : [...groups, group] })
+}
+/** Removes a group. What was in it has to be sorted again. */
+export const deleteGroup = (id: string): Change => (d) => {
   const { [id]: _budget, ...budgets } = d.budgets
   return {
-    ...d, lines, budgets,
+    ...d, budgets,
+    groups: d.groups.filter((g) => g.id !== id),
     rules: Object.fromEntries(Object.entries(d.rules).filter(([, category]) => category !== id)),
     transactions: d.transactions.map((t) => {
       if (t.ownCategory !== id) return t

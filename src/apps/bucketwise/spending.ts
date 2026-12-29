@@ -1,6 +1,7 @@
 import { useToday } from '../../kit/date'
 import { useStore } from '../../kit/store'
-import { lineNames, sortOut, type Sorted } from './core/sort'
+import { groupNames, intoGroups } from './core/groups'
+import { sortOut, type Sorted } from './core/sort'
 import { summarize } from './core/spending'
 import type { Data, SpendingSummary } from './core/types'
 import { store } from './store'
@@ -15,14 +16,15 @@ function remember<A extends unknown[], R>(work: (...args: A) => R) {
     return last!.result
   }
 }
-const names = remember(lineNames)
-const sorted = remember(sortOut)
+const names = remember(groupNames)
+const meant = remember(sortOut)
+const grouped = remember(intoGroups)
 const summary = remember(summarize)
 const together = remember((s: Sorted[], sum: SpendingSummary, n: Record<string, string>): Spending => ({ sorted: s, summary: sum, names: n }))
 
 export function spendingOf(d: Data, today: string): Spending {
-  const n = names(d.lines)
-  const s = sorted(d.transactions, d.accounts, d.rules, today)
+  const n = names(d.groups)
+  const s = grouped(meant(d.transactions, d.accounts, d.rules, today), d.groups)
   return together(s, summary(s, d.budgets, d.settings.spendingMonths, today, n), n)
 }
 

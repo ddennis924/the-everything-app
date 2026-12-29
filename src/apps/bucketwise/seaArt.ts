@@ -1,24 +1,28 @@
-// What lives under the pool's surface: drawings for the page below the pipe.
-import { inked, range, rect, svg, type Paint } from './pipeArt'
+// What lives under the pool's surface: drawings for the page below the pipe, in the same scratchy ink.
+import { hatch, nib, oval, wobble } from './nib'
+import { ink, inked, range, svg, type Paint } from './pipeArt'
 
-export const FISH = { w: 66, h: 38 }
-export const fish = (p: Paint, body: string, fin: string) => svg(-33, -19, 66, 38, `
-  ${inked(p, 'M-14 0L-29 -11Q-25 0 -29 11z', fin)}${inked(p, 'M-4 -11Q3 -19 11 -11', fin)}${inked(p, 'M-17 0C-10 -14 14 -16 26 0C14 15 -10 13 -17 0z', body)}
-  <path d="M6 -9Q1 0 6 9M-4 -3l4 3 -4 3M-10 -2l3 2 -3 2" fill="none" stroke="${p.line}" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="-3" r="4" fill="#fff" stroke="${p.line}" stroke-width="1.6"/><circle cx="16" cy="-3" r="1.700" fill="${p.line}"/>`.replace('1.700', '1.7'))
+export const FISH = { w: 74, h: 44 }
+export const fish = (p: Paint, body: string, fin: string) => svg(-37, -22, 74, 44, `
+  ${inked(p, 'M-15 0L-33 -14L-27 -3L-34 1L-26 4L-32 14z', fin)}${inked(p, 'M-8 -10L-5 -19L0 -14L4 -20L7 -14L12 -17L13 -9z', fin, 1.8)}
+  ${inked(p, 'M-18 0C-10 -15 14 -17 27 -4L22 1L27 6C14 17 -10 14 -18 0z', body, 2.2)}${ink(p, `M4 -9Q-1 0 4 10M-9 -4l3 4l-3 4M-3 -5l3 5l-3 5${hatch(4, 5, 8, 7, 3)}`, 1.3)}
+  ${inked(p, oval(14, -5, 5, 5.4), p.bone, 1.8, 0.4)}<circle cx="15.5" cy="-5.5" r="1.5" fill="${p.line}"/>${ink(p, 'M8 -12L19 -10', 2)}${inked(p, 'M20 1l2 -4l2 4zM21 2l2 4l2 -3z', p.bone, 1, 0.2)}`)
 
-export const WEED = { w: 40, h: 84 }
-export const weed = (p: Paint, color: string) => svg(0, 0, 40, 84, `
-  ${inked(p, 'M10 84C2 66 16 56 9 38C5 28 9 18 14 12C14 24 20 32 17 46C14 60 20 70 17 84z', color)}${inked(p, 'M22 84C30 70 20 60 28 46C32 38 30 32 27 26C36 34 38 44 33 56C29 66 32 74 29 84z', color)}`)
+export const WEED = { w: 40, h: 88 }
+export const weed = (p: Paint, color: string) => svg(0, 0, 40, 88, `
+  ${inked(p, 'M10 88C1 68 16 58 8 40C4 28 9 16 15 8C13 22 21 32 17 46C13 60 20 72 17 88z', color)}${inked(p, 'M22 88C31 72 19 62 28 46C32 38 29 30 26 22C37 34 39 46 33 58C28 68 33 76 29 88z', color)}${ink(p, `M12 82C8 66 17 56 12 40M25 84C28 72 24 64 30 48`, 1.2)}`)
 
 /** The bottom of the pool, where the page ends. */
 export const FLOOR = 128
 export function floor(p: Paint, w: number): string {
-  const x = w - 104
+  const x = w - 108
+  const ground = (d: string, fill: string) => `<path d="${wobble(`${d}V${FLOOR + 8}H-8z`)}" fill="${fill}"/>${ink(p, d, 2.2)}`
+  const bone = `M40 96L72 88M40 96l-6 -4M40 96l-5 5M72 88l4 -5M72 88l6 3`
   return svg(0, 0, w, FLOOR, `
-  <path d="M-5 62Q${w * 0.2} 38 ${w * 0.45} 56T${w + 5} 46V${FLOOR + 5}H-5z" fill="${p.hill}" stroke="${p.line}" stroke-width="1.8"/>
-  ${inked(p, `M${x} 60h58v26h-58z`, '#d99a6c')}${inked(p, `M${x} 60q0 -22 29 -22t29 22z`, '#e8b184')}<path d="M${x + 14} 41v44M${x + 44} 41v44" stroke="${p.line}" stroke-width="1.6"/>${inked(p, `M${x + 23} 56h12v13h-12z`, '#f5d27f')}<circle cx="${x + 29}" cy="62" r="1.8" fill="${p.line}"/>
-  ${[[-10, 84], [66, 86], [74, 82]].map(([dx, y]) => `<ellipse cx="${x + dx}" cy="${y}" rx="6.5" ry="4" fill="#f5d27f" stroke="${p.line}" stroke-width="1.6"/>`).join('')}
-  <path d="M-5 92Q${w * 0.3} 74 ${w * 0.6} 90T${w + 5} 84V${FLOOR + 5}H-5z" fill="${p.hillMid}" stroke="${p.line}" stroke-width="1.8"/>
-  <g transform="translate(96 104) rotate(-12)">${inked(p, 'M0 -13L4 -4L13 -4L6 2L9 11L0 6L-9 11L-6 2L-13 -4L-4 -4z', '#f0926f')}<circle cx="-2.5" r="1.2" fill="${p.line}"/><circle cx="2.5" r="1.2" fill="${p.line}"/></g>
-  ${range(9).map((i) => rect(24 + ((i * 97) % (w - 40)), 104 + ((i * 7) % 17), 4, 1.8, p.line, 1)).join('')}`)
+  ${ground(`M-8 62Q${w * 0.2} 38 ${w * 0.45} 56T${w + 8} 46`, p.hill)}
+  ${inked(p, `M${x} 58L${x + 60} 62L${x + 57} 88L${x - 1} 85z`, p.trunk, 2.4)}${inked(p, `M${x - 2} 57C${x - 2} 34 ${x + 14} 28 ${x + 32} 30C${x + 52} 32 ${x + 64} 42 ${x + 62} 61z`, p.band, 2.4)}${ink(p, `M${x + 14} 34L${x + 13} 86M${x + 46} 36L${x + 45} 87${hatch(x + 58, 66, 9, 18, 4)}${hatch(x + 58, 42, 8, 14, 4)}`, 1.7)}${inked(p, oval(x + 29, 62, 6, 7), '#d2ab4e')}${ink(p, `M${x + 29} 59v6`, 2.4)}
+  ${[[-12, 86], [70, 88], [80, 83]].map(([dx, y]) => inked(p, oval(x + dx, y, 7, 4), '#d2ab4e', 1.7)).join('')}
+  ${ground(`M-8 92Q${w * 0.3} 74 ${w * 0.6} 90T${w + 8} 84`, p.hillMid)}
+  <g transform="translate(116 0)">${`<path d="${nib(bone, 5)}" fill="${p.line}"/><path d="${nib(bone, 2.6)}" fill="${p.bone}"/>`}</g><g transform="translate(70 104) rotate(-14)">${inked(p, 'M0 -15L5 -5L15 -5L7 2L11 13L0 7L-10 13L-7 2L-15 -4L-5 -5z', p.band)}${ink(p, 'M0 -8v6M7 -2l-5 2M-7 -2l5 2M4 7l-2 -4M-4 7l2 -4', 1.3)}</g>
+  ${ink(p, range(Math.round(w / 12)).map((i) => `M${(i * 97) % w} ${98 + ((i * 13) % 28)}l${4 + (i % 4) * 3} ${(i % 3) - 1}`).join(''), 1.3, 1, 0.6)}`)
 }

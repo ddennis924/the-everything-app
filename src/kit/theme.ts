@@ -13,7 +13,7 @@ const dark: typeof light = {
   good: '#83d396', goodBg: '#1c3323', bad: '#ff9d88', badBg: '#43231b',
 }
 type Name = keyof typeof light
-export type Colors = Record<Name, ColorValue> & { /** How full a bar is. */ meter: ColorValue; /** A line around cards, on screens that are drawn. */ outline?: ColorValue }
+export type Colors = Record<Name, ColorValue> & { /** How full a bar is. */ meter: ColorValue }
 
 /** On the phone, each color switches between light and dark by itself. */
 const phone =
@@ -21,12 +21,12 @@ const phone =
 
 export const useDark = () => useColorScheme() === 'dark'
 /** Plain color codes, for the few places that cannot take a switching color. */
-export const useHexColors = () => (useDark() ? dark : light)
-/** Gives everything inside it other colors, for a part of the app with a look of its own. */
+export const useHexColors = (): typeof light => ({ ...(useDark() ? dark : light), ...(useContext(Look) as Partial<typeof light> | null) })
+/** Gives everything inside it other colors, for an app with a look of its own. Use plain color codes. */
 export const Look = createContext<Partial<Colors> | null>(null)
 export const useColors = (): Colors => {
-  const hex = useHexColors(), base = phone ?? hex
-  return { ...base, meter: base.ink, ...useContext(Look) }
+  const hex = useHexColors(), look = useContext(Look), base = { ...hex, ...phone, ...look }
+  return { ...base, meter: look?.meter ?? base.ink }
 }
 
 /** New York, the iPhone's own serif. For the one big number on a screen. */

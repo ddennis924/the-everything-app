@@ -1,15 +1,15 @@
 import { MenuView } from '@expo/ui/community/menu'
 import SegmentedControl from '@expo/ui/community/segmented-control'
 import { Host, Picker } from '@expo/ui'
-import { isLiquidGlassAvailable } from 'expo-glass-effect'
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Children, isValidElement, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
-import { SERIF, useColors, useDark, useHexColors, type Colors } from './theme'
+import { SERIF, useColors, useDark, useHexColors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
-// Content stays solid. Glass belongs to what floats above it (bars, tabs, sheets, menus and switches), and iOS draws that.
+// Content stays quiet. Glass belongs to what floats above it (bars, tabs, sheets, menus and a few big choices), and iOS draws that.
 
 export function Screen({
   children,
@@ -70,8 +70,6 @@ export function Hero({ label, value, bad, children }: { label: string; value: st
   )
 }
 
-const edge = (c: Colors) => c.outline !== undefined && { borderWidth: 1.8, borderColor: c.outline }
-
 export function Heading({ children }: { children: string }) {
   const c = useColors()
   return (
@@ -88,7 +86,7 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
   return (
     <View style={s.section}>
       {title && <Heading>{title}</Heading>}
-      <View style={[s.card, { backgroundColor: c.card }, edge(c)]}>
+      <View style={[s.card, { backgroundColor: c.card }]}>
         {rows.map((row, i) => (
           <View key={row.key}>
             {i > 0 && <View style={[s.line, { backgroundColor: c.line }]} />}
@@ -103,7 +101,11 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
 
 export function Card({ children }: { children: ReactNode }) {
   const c = useColors()
-  return <View style={[s.card, s.padded, { backgroundColor: c.card }, edge(c)]}>{children}</View>
+  return (
+    <View style={[s.card, s.padded, { backgroundColor: c.card }]}>
+      {children}
+    </View>
+  )
 }
 
 interface RowProps {
@@ -114,12 +116,15 @@ interface RowProps {
   onPress?: () => void
   /** Shows a tick, for lists where you choose one. */
   picked?: boolean
+  /** A picture before the text. */
+  lead?: ReactNode
   children?: ReactNode
 }
-export function Row({ label, hint, value, bold, onPress, picked, children }: RowProps) {
+export function Row({ label, hint, value, bold, onPress, picked, lead, children }: RowProps) {
   const c = useColors()
   const inside = (
     <>
+      {lead}
       <View style={s.grow}>
         <Text style={[s.body, { color: c.ink }, bold && s.bold]}>{label}</Text>
         {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
@@ -139,17 +144,20 @@ export function Row({ label, hint, value, bold, onPress, picked, children }: Row
 }
 
 /** A row you can open, with a thin bar for how much of something is used. */
-export function MeterRow({ label, hint, value, share, onPress }: { label: string; hint: string; value: string; /** 1 is all of it. Null hides the bar. */ share: number | null; onPress: () => void }) {
+export function MeterRow({ label, hint, value, share, lead, onPress }: { label: string; hint: string; lead?: ReactNode; value: string; /** 1 is all of it. Null hides the bar. */ share: number | null; onPress?: () => void }) {
   const c = useColors()
   const over = share !== null && share > 1.005
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.meterRow, pressed && { backgroundColor: c.fill }]}>
-      <View style={s.meterTop}>
-        <Text style={[s.body, s.grow, { color: c.ink }]}>{label}</Text>
-        <Text style={[s.body, s.figures, { color: c.ink }]}>{value}</Text>
+    <Pressable disabled={!onPress} accessibilityRole={onPress && 'button'} onPress={onPress} style={({ pressed }) => [s.meterRow, pressed && { backgroundColor: c.fill }]}>
+      {lead}
+      <View style={s.meterText}>
+        <View style={s.meterTop}>
+          <Text style={[s.body, s.grow, { color: c.ink }]}>{label}</Text>
+          <Text style={[s.body, s.figures, { color: c.ink }]}>{value}</Text>
+        </View>
+        {share !== null && <Meter share={share} color={over ? c.bad : c.meter} />}
+        <Text style={[s.small, { color: over ? c.bad : c.soft }]}>{hint}</Text>
       </View>
-      {share !== null && <Meter share={share} color={over ? c.bad : c.meter} />}
-      <Text style={[s.small, { color: over ? c.bad : c.soft }]}>{hint}</Text>
     </Pressable>
   )
 }
@@ -201,9 +209,13 @@ interface NumberRowProps {
   prefix?: string
   suffix?: string
   placeholder?: string
+  /** A picture before the text. */
+  lead?: ReactNode
+  /** Opens something when you tap the name. */
+  onPress?: () => void
 }
 /** A number you type at the end of the row. Commas are fine. */
-export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0' }: NumberRowProps) {
+export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0', lead, onPress }: NumberRowProps) {
   const c = useColors()
   const [draft, setDraft] = useState<string | null>(null)
   const shown = !value ? (value === 0 && onClear ? '0' : '') : value.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -215,10 +227,13 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
   }
   return (
     <View style={s.row}>
-      <View style={s.grow}>
-        <Text style={[s.body, { color: c.ink }]}>{label}</Text>
-        {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
-      </View>
+      <Pressable disabled={!onPress} accessible={!!onPress} accessibilityRole={onPress && 'button'} accessibilityLabel={onPress && `Edit ${label}`} onPress={onPress} style={({ pressed }) => [s.named, pressed && { opacity: 0.5 }]}>
+        {lead}
+        <View style={s.grow}>
+          <Text style={[s.body, { color: c.ink }]}>{label}</Text>
+          {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
+        </View>
+      </Pressable>
       <View style={s.number}>
         <TextInput
           accessibilityLabel={label}
@@ -289,7 +304,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 export function Notice({ children, warning, action, onPress }: { children: ReactNode; warning?: boolean; action?: string; onPress?: () => void }) {
   const c = useColors()
   return (
-    <View accessibilityRole={warning ? 'alert' : undefined} style={[s.card, s.padded, s.tight, { backgroundColor: warning ? c.badBg : c.card }, edge(c)]}>
+    <View accessibilityRole={warning ? 'alert' : undefined} style={[s.card, s.padded, s.tight, { backgroundColor: warning ? c.badBg : c.card }]}>
       <Text style={[s.small, { color: c.ink }]}>{children}</Text>
       {action && <TextButton label={action} onPress={onPress!} />}
     </View>
@@ -301,6 +316,28 @@ export function TextButton({ label, onPress, bold }: { label: string; onPress: (
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12} style={({ pressed }) => [s.textButton, pressed && { opacity: 0.5 }]}>
       <Text style={[s.body, { color: c.tint }, bold && s.bold]}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/**
+ * A button made of the iPhone's own glass, for choices that float on a colored page. It bends and lights up under your finger.
+ * Never fade it or anything around it: glass inside something see-through stops being drawn.
+ */
+export function GlassTile({ label, onPress, children, style }: { label: string; onPress: () => void; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const dark = useDark()
+  if (isLiquidGlassAvailable()) {
+    return (
+      <GlassView isInteractive style={[s.tile, style]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.inTile}>
+          {children}
+        </Pressable>
+      </GlassView>
+    )
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tile, s.inTile, dark ? s.darkTile : s.lightTile, style, pressed && { transform: [{ scale: 0.96 }] }]}>
+      {children}
     </Pressable>
   )
 }
@@ -347,7 +384,9 @@ const s = StyleSheet.create({
   line: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 11, paddingHorizontal: 16 },
   grow: { flex: 1, gap: 2 },
-  meterRow: { gap: 7, paddingVertical: 13, paddingHorizontal: 16 },
+  named: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  meterText: { flex: 1, gap: 7 },
+  meterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16 },
   meterTop: { flexDirection: 'row', gap: 12 },
   meter: { height: 6, borderRadius: 3 },
   body: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
@@ -360,5 +399,9 @@ const s = StyleSheet.create({
   picker: { marginRight: -8 },
   segments: { height: 34 },
   textButton: { alignSelf: 'flex-start', paddingVertical: 4 },
+  tile: { borderRadius: 24, borderCurve: 'continuous' },
+  inTile: { alignItems: 'center', gap: 4, paddingTop: 10, paddingBottom: 11, paddingHorizontal: 6 },
+  lightTile: { backgroundColor: 'rgba(255,255,255,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' },
+  darkTile: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 })
