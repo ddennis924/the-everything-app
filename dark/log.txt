@@ -1,32 +1,34 @@
+Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+ > Flow tour
+Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+Assert that "Bucketwise" is visible... COMPLETED
+Take screenshot pictures/01-home... COMPLETED
+Tap on "Ask or change anything"... COMPLETED
+Assert that "Copy for Claude" is visible... COMPLETED
+Take screenshot pictures/01-ask... COMPLETED
+Tap on "Close"... COMPLETED
+Tap on "Bucketwise"... COMPLETED
+Assert that "See an example first" is visible... COMPLETED
+Tap on "See an example first"... COMPLETED
+Assert that "Net savings.*" is visible... COMPLETED
+Take screenshot pictures/02-month... COMPLETED
+Tap on "Housing.*"... COMPLETED
+Assert that "Housing.*" is visible... COMPLETED
+Take screenshot pictures/02-month-housing... COMPLETED
+Tap on "Close"... COMPLETED
+Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... FAILED
 
-iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
+No visible element found: "Food.*left of.*"
 
-The stack trace was:
-xcuitest.installer.LocalXCTestInstaller$IOSDriverTimeoutException: iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
-	at xcuitest.installer.LocalXCTestInstaller.start$lambda$3(LocalXCTestInstaller.kt:134)
-	at maestro.utils.Metrics.measured(Metrics.kt:48)
-	at xcuitest.installer.LocalXCTestInstaller.start(LocalXCTestInstaller.kt:104)
-	at xcuitest.XCTestDriverClient.restartXCTestRunner(XCTestDriverClient.kt:60)
-	at ios.xctest.XCTestIOSDevice.open(XCTestIOSDevice.kt:25)
-	at ios.LocalIOSDevice.open(LocalIOSDevice.kt:27)
-	at maestro.drivers.IOSDriver.open$lambda$3(IOSDriver.kt:96)
-	at maestro.utils.Metrics.measured(Metrics.kt:48)
-	at maestro.utils.Metrics.measured$default(Metrics.kt:42)
-	at maestro.drivers.IOSDriver.open(IOSDriver.kt:95)
-	at maestro.Maestro$Companion.ios(Maestro.kt:806)
-	at maestro.cli.session.MaestroSessionManager.createIOS(MaestroSessionManager.kt:444)
-	at maestro.cli.session.MaestroSessionManager.createMaestro(MaestroSessionManager.kt:216)
-	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:105)
-	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
-	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
-	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
-	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
-	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
-	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+Could not find a visible element matching selector: "Food.*left of.*"
+Tip: Try adjusting the following settings to improve detection:
+- `timeout`: current = 20000ms → Increase if you need more time to find the element
+- `speed`: current = 40 (0-100 scale) → Increase for faster scrolling if element is far away
+- `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
+- `visibilityPercentage`: current = 100% → Lower this value if you want to detect partially visible elements
+- `centerElement`: current = false → Enable if you want the element to be centered after finding it
 
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/.maestro/tests/2026-12-29_110956
