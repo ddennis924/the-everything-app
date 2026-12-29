@@ -34,7 +34,7 @@ it('orders goals and clears budgets', () => {
   expect(moveGoal('g3', -1)(e).goals.map((g) => g.id)).toEqual(['g1', 'g3', 'g2', 'g4', 'g5'])
   expect(moveGoal('g1', -1)(e)).toBe(e)
   expect(saveGoal({ ...e.goals[0], name: 'New' })(e).goals).toHaveLength(5)
-  expect(setBudget('travel', null)(setBudget('travel', 5)(e)).budgets).toEqual({})
+  expect(setBudget('travel', null)(setBudget('travel', 5)(e)).budgets).toEqual(e.budgets)
 })
 it('keeps a year of heavy spending within phone storage', () => {
   const many = Array.from({ length: 4000 }, (_, i) => charge(`transaction-id-that-is-37-chars-${i}`, { name: 'A Fairly Long Merchant Name' }))

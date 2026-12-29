@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import { banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
+import { connectedTwice } from '../../../../apps/bucketwise/core/sort'
 import { savedFor } from '../../../../apps/bucketwise/core/plan'
 import type { Account } from '../../../../apps/bucketwise/core/types'
 import { emptyData, setPending, setSettings, store } from '../../../../apps/bucketwise/store'
@@ -53,6 +54,9 @@ export default function AccountsScreen() {
           </Section>
         )}
 
+        {connectedTwice(accounts).map((a) => (
+          <Notice key={a.id} warning>{`${a.name}${a.mask ? ` ••${a.mask}` : ''} looks connected twice, so everything in it counts twice. Disconnect one of them.`}</Notice>
+        ))}
         {items.map((item) => (
           <Section key={item.id} title={item.institution} footer={!item.lastSynced && !item.error ? 'Plaid is gathering your transactions. This can take a few minutes.' : undefined}>
             {item.error && <Row label={item.error === 'ITEM_LOGIN_REQUIRED' ? 'Your bank wants you to sign in again.' : item.error} />}
@@ -71,7 +75,7 @@ export default function AccountsScreen() {
           </Section>
         ))}
 
-        {canConnect && updated && <Body small soft style={{ paddingHorizontal: 16 }}>{`Updated ${shortDay(today(new Date(updated)))}. Pull down to check for new transactions.`}</Body>}
+        {canConnect && updated && <Body small soft style={{ paddingHorizontal: 4 }}>{`Updated ${shortDay(today(new Date(updated)))}. Pull down to check for new transactions.`}</Body>}
 
         <Section title="Plan settings" footer="Bonus money goes to unfinished goals in order, after tax.">
           <NumberRow label="Inflation a year" suffix="%" value={settings.inflationPct} onChange={(n) => store.set(setSettings({ inflationPct: Math.min(20, n) }))} />

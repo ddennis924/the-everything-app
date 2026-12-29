@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest'
 import { categorize, summarize } from '../core/spending'
 
-it('keeps card payments, transfers, loans received and taxes out of spending', () => {
-  expect(categorize('LOAN_PAYMENTS', 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT')).toBe('transfer')
-  expect(categorize('LOAN_PAYMENTS', 'LOAN_PAYMENTS_MORTGAGE_PAYMENT')).toBe('housing')
-  expect(categorize('LOAN_PAYMENTS', 'LOAN_PAYMENTS_CAR_PAYMENT')).toBe('loans')
-  expect(categorize('LOAN_DISBURSEMENTS', 'LOAN_DISBURSEMENTS_PERSONAL')).toBe('transfer')
-  expect(categorize('TRANSFER_OUT', 'TRANSFER_OUT_SAVINGS')).toBe('transfer')
-  expect(categorize('TRANSFER_OUT', 'TRANSFER_OUT_WITHDRAWAL')).toBe('cash')
-  expect(categorize('GOVERNMENT_AND_NON_PROFIT', 'GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT')).toBe('taxes')
-  expect(categorize('RENT_AND_UTILITIES', 'RENT_AND_UTILITIES_RENT')).toBe('housing')
-  expect(categorize('RENT_AND_UTILITIES', 'RENT_AND_UTILITIES_WATER')).toBe('utilities')
+it("puts each of Plaid's labels where it belongs, in both versions of its list", () => {
+  const cases: [string, string, string][] = [
+    ['LOAN_PAYMENTS', 'CREDIT_CARD_PAYMENT', 'card'], ['LOAN_PAYMENTS', 'MORTGAGE_PAYMENT', 'housing'], ['LOAN_PAYMENTS', 'CAR_PAYMENT', 'loans'], ['LOAN_PAYMENTS', 'BNPL', 'loans'],
+    ['LOAN_DISBURSEMENTS', 'PERSONAL', 'ignore'], ['TRANSFER_IN', 'CASH_ADVANCES_AND_LOANS', 'ignore'],
+    ['TRANSFER_OUT', 'INVESTMENT_AND_RETIREMENT_FUNDS', 'invest'], ['TRANSFER_IN', 'INVESTMENT_AND_RETIREMENT_FUNDS', 'invest'], ['TRANSFER_OUT', 'CRYPTO', 'invest'],
+    ['TRANSFER_OUT', 'SAVINGS', 'saving'], ['TRANSFER_OUT', 'WITHDRAWAL', 'cash'], ['TRANSFER_OUT', 'ACCOUNT_TRANSFER', 'transfer'], ['TRANSFER_OUT', 'TRANSFER_OUT_FROM_APPS', 'transfer'], ['TRANSFER_IN', 'WIRE', 'transfer'],
+    ['INCOME', 'WAGES', 'income'], ['INCOME', 'SALARY', 'income'], ['INCOME', 'DIVIDENDS', 'interest'], ['INCOME', 'INTEREST_EARNED', 'interest'], ['INCOME', 'TAX_REFUND', 'taxes'], ['INCOME', 'RENTAL', 'moneyin'],
+    ['GOVERNMENT_AND_NON_PROFIT', 'TAX_PAYMENT', 'taxes'], ['RENT_AND_UTILITIES', 'RENT', 'housing'], ['RENT_AND_UTILITIES', 'WATER', 'utilities'], ['OTHER', 'OTHER', 'other'],
+  ]
+  for (const [primary, detail, want] of cases) expect([detail, categorize(primary, `${primary}_${detail}`)]).toEqual([detail, want])
   expect(categorize(null, null)).toBe('other')
 })
 

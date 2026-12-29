@@ -72,7 +72,7 @@ it('restarts from the first cursor when data changes mid-page', async () => {
   conflictsLeft = 1
   const r = await p.sync('t', 'bank', null)
   expect(r).toMatchObject({ ready: true, cursor: 'p2', removed: ['pend'] })
-  expect(r.changed.map((t) => [t.id, t.category, t.replaces])).toEqual([['food', 'groceries', null], ['card', 'transfer', 'pend']])
+  expect(r.changed.map((t) => [t.id, t.category, t.replaces])).toEqual([['food', 'groceries', null], ['card', 'card', 'pend']])
 })
 it('passes on faults, and treats an already removed bank as removed', async () => {
   script = 'login'

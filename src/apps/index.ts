@@ -11,5 +11,5 @@ export interface AppInfo {
 
 /** Every app on the home screen, in order. Add a line here and its screens in `src/app/<name>/`. */
 export const apps: AppInfo[] = [
-  { name: 'Bucketwise', symbol: 'basket.fill', color: '#1b64be', open: '/bucketwise/plan' },
+  { name: 'Bucketwise', symbol: 'basket.fill', color: '#5546c8', open: '/bucketwise/month' },
 ]

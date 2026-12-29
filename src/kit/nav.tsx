@@ -2,10 +2,10 @@ import { isLiquidGlassAvailable } from 'expo-glass-effect'
 import { Stack, router, type NativeStackNavigationOptions } from 'expo-router'
 import { Bar, type BarButton } from './bar'
 
-/** Gives a tab its own title that shrinks into the glass bar as you scroll. */
-export function TabStack({ title }: { title: string }) {
+/** Gives a tab its own title in the glass bar. `large` is for a tab with no big number of its own. */
+export function TabStack({ title, large = false }: { title: string; large?: boolean }) {
   return (
-    <Stack screenOptions={{ headerLargeTitleEnabled: true, headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack screenOptions={{ headerLargeTitleEnabled: large, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="index" options={{ title }} />
     </Stack>
   )

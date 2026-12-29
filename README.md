@@ -1,6 +1,6 @@
 # Everything
 
-One iPhone app that holds all your own apps. It is a native app built with React Native and Expo. The first app inside it is Bucketwise, a savings planner.
+One iPhone app that holds all your own apps. It is a native app built with React Native and Expo. The first app inside it is Bucketwise. It shows what each month cost, what you kept, and whether that is enough for your goals.
 
 ## Put it on your iPhone
 
@@ -24,6 +24,8 @@ Add your Plaid client ID and secret inside the app, under **Accounts**. They are
 
 Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
 
+- **Not spending:** buying investments, moving savings, paying a card and moving money between your own accounts. `core/sort.ts` finds both sides of each transfer, so nothing counts twice.
+- **Needs your answer:** payments to people, unexplained deposits, and payments to a card you haven't connected. They stay out of the totals until you say what they were, and the app can remember your answer.
 - **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
 - **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
 
@@ -33,7 +35,7 @@ Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid'
 2. Put its screens in `src/app/<name>/`, and a `<Stack.Screen>` line in `src/app/_layout.tsx`.
 3. Put anything that is not a screen in `src/apps/<name>/`.
 
-`src/kit/` has what every app shares: rows, forms and buttons (`ui.tsx`), headers and sheets (`nav.tsx`), saved data (`store.ts`, `storage.ts`) and the Keychain (`secrets.ts`).
+`src/kit/` has what every app shares: the big number, rows, forms and buttons (`ui.tsx`), colors (`theme.ts`), headers and sheets (`nav.tsx`), saved data (`store.ts`, `storage.ts`) and the Keychain (`secrets.ts`).
 
 ## Liquid Glass
 

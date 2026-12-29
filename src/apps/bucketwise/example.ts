@@ -13,7 +13,7 @@ export function exampleData(): Data {
   const random = () => (seedValue = (seedValue * 16807) % 2147483647) / 2147483647
   const around = (n: number) => Math.round(n * (0.8 + random() * 0.4) * 100) / 100
 
-  const account = (a: Omit<Account, 'itemId' | 'subtype'>, itemId = 'bank'): Account => ({ subtype: null, itemId, ...a })
+  const account = (a: Omit<Account, 'itemId' | 'subtype'> & { subtype?: string }, itemId = 'bank'): Account => ({ subtype: null, itemId, ...a })
   data.example = true
   data.items = [
     { id: 'bank', institution: 'Sample Bank', kind: 'bank', error: null, lastSynced: now.toISOString(), cursor: null },
@@ -21,7 +21,7 @@ export function exampleData(): Data {
   ]
   data.accounts = [
     account({ id: 'checking', name: 'Checking', mask: '1044', type: 'depository', balance: 4210 }),
-    account({ id: 'savings', name: 'Savings', mask: '2093', type: 'depository', balance: 19_800 }),
+    account({ id: 'savings', name: 'Savings', mask: '2093', type: 'depository', subtype: 'savings', balance: 19_800 }),
     account({ id: 'card', name: 'Credit card', mask: '7781', type: 'credit', balance: 1312 }),
     account({ id: 'k401', name: '401(k)', mask: '5520', type: 'investment', balance: 61_400 }, 'broker'),
   ]
@@ -46,11 +46,13 @@ export function exampleData(): Data {
   data.goals.push({ ...base, id: 'g4', name: 'House down payment', kind: 'long', target: 60_000, saved: 4800, targetDate: addMonths(month, 36), returnPct: 3.5 })
   data.goals.push({ ...base, id: 'g5', name: 'Newer car', target: 9000, saved: 0, targetDate: addMonths(month, 20) })
 
+  data.budgets = { housing: 1725, groceries: 400, dining: 220, transport: 90, shopping: 100, fun: 60 }
+
   const list: Transaction[] = []
   let n = 0
-  const add = (date: string, amount: number, name: string, category: string, accountId = 'card') => {
+  const add = (date: string, amount: number, name: string, category: string, accountId = 'card', ownCategory?: string) => {
     if (date <= today(now)) {
-      list.push({ id: `t${n++}`, accountId, date, amount, name, category, pending: false })
+      list.push({ id: `t${n++}`, accountId, date, amount, name, category, pending: false, ...(ownCategory && { ownCategory }) })
     }
   }
   for (let back = 6; back >= 0; back--) {
@@ -73,7 +75,18 @@ export function exampleData(): Data {
     add(on(17), around(110), 'Online Store', 'shopping')
     if (back % 3 === 0) add(on(23), around(85), 'Dental Office', 'medical')
     for (const d of [14, 28]) add(on(d), -2752.4, 'Payroll Deposit', 'income', 'checking')
-    add(on(26), 1200, 'Card payment', 'transfer', 'checking')
+    // Money that only moves, seen from both sides.
+    const bill = around(960)
+    add(on(26), bill, 'CARD PAYMENT TO 7781', 'card', 'checking')
+    add(on(27), -bill, 'Payment, thank you', 'card')
+    add(on(15), 350, 'TRANSFER TO SAVINGS 2093', 'saving', 'checking')
+    add(on(15), -350, 'TRANSFER FROM CHECKING 1044', 'transfer', 'savings')
+    add(on(16), 200, 'INDEX FUND PURCHASE', 'invest', 'checking')
+    add(on(28), -9.12, 'Interest payment', 'interest', 'savings')
+    if (back % 2 === 0) add(on(19), -32, 'Online Store', 'shopping')
+    // Payments to a person can't be sorted by a computer. This month's are left for you.
+    add(on(6), 45, 'ZELLE PAYMENT TO SAM', 'transfer', 'checking', back ? 'dining' : undefined)
+    add(on(2), -30, 'ZELLE PAYMENT FROM ALEX', 'transfer', 'checking', back ? 'dining' : undefined)
   }
   data.transactions = list.sort((a, b) => b.date.localeCompare(a.date))
   return data

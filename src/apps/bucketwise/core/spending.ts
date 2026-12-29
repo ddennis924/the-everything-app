@@ -20,12 +20,21 @@ export const CATEGORIES: Record<string, string> = {
   other: 'Other',
 }
 
-/** Categories that are not monthly spending. */
-export const NOT_SPENDING: Record<string, string> = {
-  income: 'Income',
+/** Money that came in for good. */
+export const INCOME: Record<string, string> = {
+  income: 'Pay',
+  interest: 'Interest and dividends',
+  moneyin: 'Other money in',
+}
+
+/** Money that only moved, or that the plan already accounts for somewhere else. */
+export const NOT_COUNTED: Record<string, string> = {
+  invest: 'Investments',
+  saving: 'Savings',
+  card: 'Card payments',
+  transfer: 'Between your accounts',
   taxes: 'Taxes and refunds',
-  transfer: 'Transfer or card payment',
-  ignore: 'Ignore (paid from a bucket)',
+  ignore: 'Left out',
 }
 
 /**
@@ -36,14 +45,19 @@ export function categorize(primary: string | null | undefined, detailed: string 
   const has = (word: string) => (detailed ?? '').slice(primary?.length ?? 0).includes(word)
   switch (primary) {
     case 'INCOME':
-      return has('TAX_REFUND') ? 'taxes' : 'income'
-    case 'TRANSFER_IN':
+      if (has('TAX_REFUND')) return 'taxes'
+      if (has('INTEREST') || has('DIVIDENDS')) return 'interest'
+      return /SALARY|WAGES|CONTRACTOR|GIG_ECONOMY|MILITARY/.test(detailed ?? '') ? 'income' : 'moneyin'
     case 'LOAN_DISBURSEMENTS':
-      return 'transfer'
+      return 'ignore' // Borrowed money is not income.
+    case 'TRANSFER_IN':
     case 'TRANSFER_OUT':
+      if (has('INVESTMENT') || has('CRYPTO')) return 'invest'
+      if (has('SAVINGS')) return 'saving'
+      if (has('CASH_ADVANCES')) return 'ignore'
       return has('WITHDRAWAL') ? 'cash' : 'transfer'
     case 'LOAN_PAYMENTS':
-      return has('CREDIT_CARD') ? 'transfer' : has('MORTGAGE') ? 'housing' : 'loans'
+      return has('CREDIT_CARD') ? 'card' : has('MORTGAGE') ? 'housing' : 'loans'
     case 'RENT_AND_UTILITIES':
       return has('RENT') ? 'housing' : 'utilities'
     case 'FOOD_AND_DRINK':
@@ -73,7 +87,7 @@ export function categorize(primary: string | null | undefined, detailed: string 
   }
 }
 
-const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000
+export const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000
 const isoDay = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10)
 
 /**
@@ -85,6 +99,7 @@ export function summarize(
   planned: Record<string, number>,
   months: number,
   today: string,
+  labels: Record<string, string> = CATEGORIES,
 ): SpendingSummary {
   const first = transactions.reduce<string | null>((min, t) => (!min || t.date < min ? t.date : min), null)
   let from: string | null = null
@@ -115,7 +130,7 @@ export function summarize(
     months: length,
     from,
     to,
-    categories: Object.entries(CATEGORIES).map(([id, label]) => ({
+    categories: Object.entries(labels).map(([id, label]) => ({
       id, label, average: Math.max(0, average(id)), planned: planned[id] ?? null,
     })),
     income: Math.max(0, -average('income')),

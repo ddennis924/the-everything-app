@@ -1,29 +1,30 @@
-import { Color } from 'expo-router'
 import { DynamicColorIOS, Platform, useColorScheme, type ColorValue } from 'react-native'
 
+// Warm paper and dark ink, with one accent. Any other color has to mean something.
 const light = {
-  page: '#f2f2f7', card: '#ffffff', ink: '#000000', soft: '#6b6b70', faint: '#8e8e93', line: '#d9d9de', tint: '#0088ff', fill: '#e9e9ee',
-  good: '#0b6b1d', goodBg: '#e1f4e4', bad: '#b3261e', badBg: '#fdeae7',
+  page: '#faf8f5', card: '#ffffff', ink: '#2b2928', soft: '#66615d', faint: '#948e89', line: '#ebe7e1', fill: '#f3f0ea', pale: '#ddd7cf',
+  tint: '#5546c8', washA: '#ffdcc7', washB: '#ddd3ff', low: '#f1eefd', mid: '#dcd5fa', high: '#bdb1f2',
+  good: '#1f6b3a', goodBg: '#e4f2e6', bad: '#ad3420', badBg: '#fcebe5',
 }
 const dark: typeof light = {
-  page: '#000000', card: '#1c1c1e', ink: '#ffffff', soft: '#a1a1a8', faint: '#7c7c82', line: '#38383a', tint: '#0091ff', fill: '#2c2c2e',
-  good: '#6fd97e', goodBg: '#17331b', bad: '#ff9a8a', badBg: '#43201b',
+  page: '#151312', card: '#211e1d', ink: '#f6f2ed', soft: '#aaa39d', faint: '#827b76', line: '#35312f', fill: '#2d2927', pale: '#4b4541',
+  tint: '#a99eff', washA: '#4a2c1f', washB: '#30275a', low: '#2a2640', mid: '#39325f', high: '#4f4589',
+  good: '#83d396', goodBg: '#1c3323', bad: '#ff9d88', badBg: '#43231b',
 }
-export type Colors = Record<keyof typeof light, ColorValue>
+type Name = keyof typeof light
+export type Colors = Record<Name, ColorValue>
 
-const both = (key: keyof typeof light) => DynamicColorIOS({ light: light[key], dark: dark[key] })
-/** Apple's own colors, which follow dark mode, raised sheets and the Increase Contrast setting. */
-const system: Colors | null = Platform.OS === 'ios'
-  ? {
-      page: Color.ios.systemGroupedBackground, card: Color.ios.secondarySystemGroupedBackground, ink: Color.ios.label, soft: Color.ios.secondaryLabel,
-      faint: Color.ios.tertiaryLabel, line: Color.ios.separator, tint: Color.ios.systemBlue, fill: Color.ios.systemFill, bad: both('bad'), badBg: both('badBg'), good: both('good'), goodBg: both('goodBg'),
-    }
-  : null
+/** On the phone, each color switches between light and dark by itself. */
+const phone =
+  Platform.OS === 'ios' ? (Object.fromEntries((Object.keys(light) as Name[]).map((k) => [k, DynamicColorIOS({ light: light[k], dark: dark[k] })])) as Colors) : null
 
 export const useDark = () => useColorScheme() === 'dark'
-/** Plain color codes, for the few places that cannot take one of Apple's colors. */
+/** Plain color codes, for the few places that cannot take a switching color. */
 export const useHexColors = () => (useDark() ? dark : light)
 export const useColors = (): Colors => {
   const hex = useHexColors()
-  return system ?? hex
+  return phone ?? hex
 }
+
+/** New York, the iPhone's own serif. For the one big number on a screen. */
+export const SERIF = Platform.select({ ios: 'ui-serif', default: 'Georgia, serif' })

@@ -88,10 +88,13 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
         for (let more = true; more; ) {
           const page = await call<Plaid.TransactionsSyncResponse>('/transactions/sync', { access_token: token, cursor: all.cursor ?? undefined, count: 500 })
           for (const t of [...page.added, ...page.modified]) {
+            const primary = t.personal_finance_category?.primary
+            // For pay and transfers, the bank's own text says more than Plaid's guess at a shop.
+            const plain = /^(TRANSFER|OTHER|INCOME|LOAN)/.test(primary ?? 'OTHER')
             all.changed.push({
-              id: t.transaction_id, accountId: t.account_id, date: t.date, amount: t.amount, pending: t.pending, replaces: t.pending_transaction_id ?? null,
-              name: t.merchant_name ?? t.name ?? 'Unknown',
-              category: categorize(t.personal_finance_category?.primary, t.personal_finance_category?.detailed),
+              id: t.transaction_id, accountId: t.account_id, date: t.authorized_date ?? t.date, amount: t.amount, pending: t.pending, replaces: t.pending_transaction_id ?? null,
+              name: (plain ? t.name || t.merchant_name : t.merchant_name || t.name) || 'Unknown',
+              category: categorize(primary, t.personal_finance_category?.detailed),
             })
           }
           all.removed.push(...page.removed.map((t) => t.transaction_id))

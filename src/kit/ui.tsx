@@ -6,9 +6,9 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { Children, isValidElement, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type StyleProp, type TextInputProps, type TextStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
-import { useColors, useDark, useHexColors } from './theme'
+import { SERIF, useColors, useDark, useHexColors } from './theme'
 
-// The building blocks every app shares. They follow the iPhone's own Settings app: grouped rows on a plain page.
+// The building blocks every app shares: a big quiet number, then plain rows on warm paper.
 // Content stays solid. Glass belongs to what floats above it (bars, tabs, sheets, menus and switches), and iOS draws that.
 
 export function Screen({
@@ -51,17 +51,39 @@ export function Body({ children, soft, small, bold, oneLine, style }: { children
   )
 }
 
+/** The one number a screen is about, on a soft wash of color. Everything else stays quiet. */
+export function Hero({ label, value, bad, children }: { label: string; value: string; bad?: boolean; children?: ReactNode }) {
+  const c = useColors()
+  const { page, washA, washB } = useHexColors()
+  const wash = `linear-gradient(to bottom, ${page}00 50%, ${page} 100%), linear-gradient(to right, ${washA}, ${washB})`
+  return (
+    <View style={s.hero}>
+      <View pointerEvents="none" style={[s.wash, { backgroundImage: wash }]} />
+      <Body soft>{label}</Body>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[s.heroValue, { color: bad ? c.bad : c.ink }]}>
+        {value}
+      </Text>
+      <View style={s.heroMore}>{children}</View>
+    </View>
+  )
+}
+
+export function Heading({ children }: { children: string }) {
+  const c = useColors()
+  return (
+    <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.ink }]}>
+      {children}
+    </Text>
+  )
+}
+
 /** A group of rows with a hairline between them. */
 export function Section({ title, footer, children }: { title?: string; footer?: ReactNode; children: ReactNode }) {
   const c = useColors()
   const rows = Children.toArray(children).filter(isValidElement)
   return (
     <View style={s.section}>
-      {title && (
-        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.ink }]}>
-          {title}
-        </Text>
-      )}
+      {title && <Heading>{title}</Heading>}
       <View style={[s.card, { backgroundColor: c.card }]}>
         {rows.map((row, i) => (
           <View key={row.key}>
@@ -112,6 +134,31 @@ export function Row({ label, hint, value, bold, onPress, picked, children }: Row
   )
 }
 
+/** A row you can open, with a thin bar for how much of something is used. */
+export function MeterRow({ label, hint, value, share, onPress }: { label: string; hint: string; value: string; /** 1 is all of it. Null hides the bar. */ share: number | null; onPress: () => void }) {
+  const c = useColors()
+  const over = share !== null && share > 1.005
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.meterRow, pressed && { backgroundColor: c.fill }]}>
+      <View style={s.meterTop}>
+        <Text style={[s.body, s.grow, { color: c.ink }]}>{label}</Text>
+        <Text style={[s.body, s.figures, { color: c.ink }]}>{value}</Text>
+      </View>
+      {share !== null && <Meter share={share} color={over ? c.bad : c.ink} />}
+      <Text style={[s.small, { color: over ? c.bad : c.soft }]}>{hint}</Text>
+    </Pressable>
+  )
+}
+
+export function Meter({ share, color }: { share: number; color: ColorValue }) {
+  const c = useColors()
+  return (
+    <View style={[s.meter, { backgroundColor: c.pale }]}>
+      <View style={[s.meter, { width: `${Math.min(1, Math.max(0, share)) * 100}%`, backgroundColor: color }]} />
+    </View>
+  )
+}
+
 export function ActionRow({ label, onPress, danger, disabled, busy }: { label: string; onPress: () => void; danger?: boolean; disabled?: boolean; busy?: boolean }) {
   const c = useColors()
   return (
@@ -150,12 +197,9 @@ interface NumberRowProps {
   prefix?: string
   suffix?: string
   placeholder?: string
-  signed?: boolean
-  /** Wait until you finish typing before reporting the number. */
-  late?: boolean
 }
 /** A number you type at the end of the row. Commas are fine. */
-export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0', signed, late }: NumberRowProps) {
+export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0' }: NumberRowProps) {
   const c = useColors()
   const [draft, setDraft] = useState<string | null>(null)
   const shown = !value ? (value === 0 && onClear ? '0' : '') : value.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -174,7 +218,7 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
       <View style={s.number}>
         <TextInput
           accessibilityLabel={label}
-          keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'}
+          keyboardType="decimal-pad"
           returnKeyType="done"
           selectTextOnFocus
           value={text}
@@ -183,15 +227,12 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
           style={[s.body, s.figures, s.numberInput, { color: c.ink }]}
           onFocus={() => setDraft(shown)}
           onChangeText={(raw) => {
-            const t = raw.replace(/[−–—]/g, '-').replace('$', '')
-            if (!(signed ? /^-?[\d,]*\.?\d*$/ : /^[\d,]*\.?\d*$/).test(t)) return
+            const t = raw.replace('$', '')
+            if (!/^[\d,]*\.?\d*$/.test(t)) return
             setDraft(t)
-            if (!late) report(t)
+            report(t)
           }}
-          onBlur={() => {
-            if (late && draft !== null && draft !== shown) report(draft)
-            setDraft(null)
-          }}
+          onBlur={() => setDraft(null)}
         />
         {suffix && <Text style={[s.body, { color: c.soft }]}>{suffix}</Text>}
       </View>
@@ -287,16 +328,24 @@ export function MenuButton({ label, items }: { label: string; items: { label: st
 }
 
 const s = StyleSheet.create({
-  screen: { padding: 16, gap: 24, paddingBottom: 40 },
-  section: { gap: 7 },
-  sectionTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', paddingHorizontal: 16 },
-  footer: { fontSize: 13, lineHeight: 18, paddingHorizontal: 16 },
-  card: { borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden' },
+  screen: { padding: 16, gap: 32, paddingBottom: 48 },
+  hero: { gap: 2, paddingTop: 8, paddingHorizontal: 4 },
+  heroMore: { gap: 8 },
+  // Reaches past the edges and up behind the glass bar, also when you pull the page down.
+  wash: { position: 'absolute', left: -20, right: -20, top: -400, height: 720 },
+  heroValue: { fontFamily: SERIF, fontSize: 60, lineHeight: 72, letterSpacing: -1.2, fontWeight: '400' },
+  section: { gap: 10 },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2, paddingHorizontal: 4 },
+  footer: { fontSize: 14, lineHeight: 19, paddingHorizontal: 4 },
+  card: { borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' },
   padded: { padding: 18, gap: 14 },
   tight: { gap: 6, paddingVertical: 14 },
   line: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 11, paddingHorizontal: 16 },
   grow: { flex: 1, gap: 2 },
+  meterRow: { gap: 7, paddingVertical: 13, paddingHorizontal: 16 },
+  meterTop: { flexDirection: 'row', gap: 12 },
+  meter: { height: 6, borderRadius: 3 },
   body: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
   small: { fontSize: 14, lineHeight: 19, fontWeight: '400' },
   bold: { fontWeight: '600' },

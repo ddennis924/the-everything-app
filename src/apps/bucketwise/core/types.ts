@@ -95,6 +95,7 @@ export interface Item {
 export interface Transaction {
   id: string
   accountId: string
+  /** The day you paid, when the bank says. Otherwise the day it posted. */
   date: string
   /** Plaid's sign: positive is money leaving the account. */
   amount: number
@@ -138,6 +139,10 @@ export interface Data {
   settings: Settings
   goals: Goal[]
   budgets: Record<string, number>
+  /** Lines you added or renamed: id to name. */
+  lines: Record<string, string>
+  /** Categories you chose for every payment with the same name. */
+  rules: Record<string, string>
   items: Item[]
   accounts: Account[]
   transactions: Transaction[]

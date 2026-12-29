@@ -7,30 +7,49 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/01-home
 - tapOn: Bucketwise
 - tapOn: See an example first
+- assertVisible: .*came in and.*
+- takeScreenshot: pictures/02-month
+- scrollUntilVisible:
+    element: Groceries
+- takeScreenshot: pictures/03-month-budget
+- tapOn: Groceries
+- assertVisible: Planned each month
+- takeScreenshot: pictures/04-line
+- tapOn: Close
+- scrollUntilVisible:
+    element: Calendar
+    direction: UP
+    centerElement: true
+- tapOn: Calendar
+- takeScreenshot: pictures/05-calendar
+- tapOn: Earlier month
+- scrollUntilVisible:
+    element: All of .*
+- takeScreenshot: pictures/06-earlier-month
+- tapOn: Later month
+- scrollUntilVisible:
+    element: Zelle Payment to Sam
+    direction: UP
+    centerElement: true
+- tapOn: Zelle Payment to Sam
+- assertVisible: What was this.*
+- takeScreenshot: pictures/07-question
+- tapOn: Close
+- tapOn: Plan
 - assertVisible: .*short of your goals.*
-- takeScreenshot: pictures/02-plan
-- swipe: { direction: UP }
-- takeScreenshot: pictures/03-plan-scrolled
-- tapOn: More for .*
+- takeScreenshot: pictures/08-plan
+- tapOn: More for Emergency fund
 - assertVisible: Move down
-- takeScreenshot: pictures/04-goal-menu
+- takeScreenshot: pictures/09-goal-menu
 - tapOn: Edit
 - assertVisible: Edit goal
-- takeScreenshot: pictures/05-goal
+- takeScreenshot: pictures/10-goal
 - tapOn: Cancel
 - tapOn: Income
-- assertVisible: Take-home pay
-- takeScreenshot: pictures/06-income
-- tapOn: Spending
-- scrollUntilVisible:
-    element: Mobile Plan
-- takeScreenshot: pictures/07-spending
-- tapOn: Mobile Plan
-- assertVisible: Category
-- takeScreenshot: pictures/08-category
-- tapOn: Close
+- assertVisible: Take-home pay each month
+- takeScreenshot: pictures/11-income
 - tapOn: Accounts
 - assertVisible: Sample Bank
-- takeScreenshot: pictures/09-accounts
+- takeScreenshot: pictures/12-accounts
 - tapOn: All apps
 - assertVisible: Everything

@@ -1,27 +1,76 @@
 import { useLocalSearchParams } from 'expo-router'
-import { CATEGORIES, NOT_SPENDING } from '../../apps/bucketwise/core/spending'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { canRepeat, tidy } from '../../apps/bucketwise/core/sort'
+import { INCOME, NOT_COUNTED } from '../../apps/bucketwise/core/spending'
+import { useSpending } from '../../apps/bucketwise/spending'
 import { setCategory, store } from '../../apps/bucketwise/store'
-import { shortDay } from '../../kit/date'
+import { longDay } from '../../kit/date'
 import { closeSheet, SheetHeader } from '../../kit/nav'
-import { Body, Row, Screen, Section } from '../../kit/ui'
+import { cents } from '../../kit/text'
+import { ActionRow, Body, Row, Screen, Section, SwitchRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
 
+/** Says what a payment was, or changes what the app thought it was. */
 export default function TransactionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const t = useStore(store).transactions.find((x) => x.id === id)
-  const choose = (category: string) => {
-    store.set(setCategory(id, category))
+  const { accounts } = useStore(store)
+  const { sorted, names } = useSpending()
+  const t = sorted.find((x) => x.id === id)
+  const [every, setEvery] = useState(false)
+  if (!t) {
+    return (
+      <>
+        <Screen onGlass>
+          <Body soft>This payment is gone. Your bank may have replaced it.</Body>
+        </Screen>
+        <SheetHeader title="Payment" />
+      </>
+    )
+  }
+  const name = tidy(t.name)
+  const incoming = t.amount < 0
+  const choose = (category: string | null) => {
+    store.set(setCategory(id, category, every))
     closeSheet()
   }
-  const list = (options: Record<string, string>) => Object.entries(options).map(([k, label]) => <Row key={k} label={label} picked={(t?.ownCategory ?? t?.category) === k} onPress={() => choose(k)} />)
+  const group = (title: string, options: Record<string, string>, footer?: string) => (
+    <Section key={title} title={title} footer={footer}>
+      {Object.entries(options).map(([k, label]) => (
+        <Row key={k} label={label} picked={!t.question && t.category === k} onPress={() => choose(k)} />
+      ))}
+    </Section>
+  )
+  const spending = group(incoming ? 'It paid me back for' : 'Spending', names, incoming ? 'Takes the amount off that line.' : undefined)
+  const income = group('Money in', INCOME)
   return (
     <>
       <Screen onGlass>
-        <Body soft>{t ? `${t.name}, ${shortDay(t.date)}` : 'This transaction is gone.'}</Body>
-        {t && <Section title="Spending">{list(CATEGORIES)}</Section>}
-        {t && <Section title="Not spending">{list(NOT_SPENDING)}</Section>}
+        <View style={{ gap: 2, paddingHorizontal: 4 }}>
+          <Body bold style={{ fontSize: 22, lineHeight: 28 }}>
+            {name}
+          </Body>
+          <Body>{`${cents(-t.amount)} on ${longDay(t.date)}`}</Body>
+          <Body small soft>
+            {[accounts.find((a) => a.id === t.accountId)?.name, t.name !== name && t.name, t.pending && 'Still pending'].filter(Boolean).join(' · ')}
+          </Body>
+          {t.question === 'card' && <Body style={{ paddingTop: 8 }}>This card isn't connected, so the app can't see what you bought with it. Connect it, or choose a line to count this payment as spending.</Body>}
+        </View>
+        {canRepeat(t.name) && (
+          <Section>
+            <SwitchRow label="Do this for every one" hint={`All payments named ${name}, now and later.`} value={every} onChange={setEvery} />
+          </Section>
+        )}
+        {incoming ? [income, spending] : spending}
+        {group('Not counted', NOT_COUNTED, 'For money you only moved, or a one-off you had saved up for.')}
+        {!incoming && income}
+        {t.chosen && (
+          <Section>
+            <ActionRow label="Undo my choice" onPress={() => choose(null)} />
+          </Section>
+        )}
       </Screen>
-      <SheetHeader title="Category" />
+      <SheetHeader title="What was this?" />
     </>
   )
 }

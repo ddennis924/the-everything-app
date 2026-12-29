@@ -12,6 +12,8 @@ export default function Layout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="goal" options={{ presentation: 'modal' }} />
       <Stack.Screen name="job" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="budget" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="line" options={{ presentation: 'modal' }} />
       <Stack.Screen name="keys" options={{ presentation: 'modal' }} />
       <Stack.Screen name="transaction" options={halfSheet} />
     </Stack>

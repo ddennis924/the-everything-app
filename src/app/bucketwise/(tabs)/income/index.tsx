@@ -1,13 +1,12 @@
 import { router } from 'expo-router'
 import { useMemo } from 'react'
-import { StyleSheet, View } from 'react-native'
 import { FEDERAL, predictIncome, STATES, TAX_YEARS, type TaxResult } from '../../../../apps/bucketwise/core/tax'
 import type { Profile } from '../../../../apps/bucketwise/core/types'
 import { useSpending } from '../../../../apps/bucketwise/spending'
 import { setProfile, store } from '../../../../apps/bucketwise/store'
 import { TabBar } from '../../../../kit/nav'
 import { dollars } from '../../../../kit/text'
-import { ActionRow, Body, Card, Notice, NumberRow, PickerRow, Row, Screen, Section, SwitchRow } from '../../../../kit/ui'
+import { ActionRow, Body, Hero, Notice, NumberRow, PickerRow, Row, Screen, Section, SwitchRow } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
 const STATUSES = [
@@ -18,7 +17,7 @@ const STATUSES = [
 
 export default function IncomeScreen() {
   const p = useStore(store).profile
-  const deposits = useSpending().income
+  const deposits = useSpending().summary.income
   const set = (change: Partial<Profile>) => store.set((d) => setProfile({ ...d.profile, ...change })(d))
   const { year, month } = useMemo(() => predictIncome(p), [p])
 
@@ -26,25 +25,18 @@ export default function IncomeScreen() {
     <>
       <Screen>
         {year.gross > 0 && (
-          <Card>
-            <View>
-              <Body soft>Take-home pay</Body>
-              <Body style={s.figure}>
-                {dollars(month.net)}
-                <Body soft> a month</Body>
-              </Body>
-            </View>
+          <Hero label="Take-home pay each month" value={dollars(month.net)}>
             {year.gross > month.gross * 12 + 1 && (
               <Body small soft>
                 Without your bonus. The yearly figures below include it.
               </Body>
             )}
             {deposits > 0 && (
-              <Body small>
+              <Body>
                 {`Your bank shows about ${dollars(deposits)} a month in income deposits, ${Math.abs(deposits - month.net) < month.net * 0.03 ? 'which matches this closely.' : `${dollars(Math.abs(deposits - month.net))} ${deposits > month.net ? 'more' : 'less'} than predicted. Bonuses, a pay change or your W-4 can explain a gap.`}`}
               </Body>
             )}
-          </Card>
+          </Hero>
         )}
         {year.retirementCapped && <Notice warning>{`Your retirement contribution is above the ${p.taxYear} legal limit, so it is capped here.`}</Notice>}
 
@@ -122,5 +114,3 @@ function Breakdown({ title, year, state }: { title: string; year: TaxResult; sta
     </Section>
   )
 }
-
-const s = StyleSheet.create({ figure: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -0.5 } })

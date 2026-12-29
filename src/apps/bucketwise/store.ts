@@ -2,7 +2,8 @@ import { today } from '../../kit/date'
 import { storage } from '../../kit/storage'
 import { createStore } from '../../kit/store'
 import type { NewItem, SyncResult } from './plaid'
-import type { Data, Goal, Item, Profile, Settings } from './core/types'
+import { nameKey } from './core/sort'
+import type { Data, Goal, Item, Profile, Settings, Transaction } from './core/types'
 import { TAX_YEARS } from './core/tax'
 
 const KEY = 'bucketwise'
@@ -21,7 +22,7 @@ export const emptyData = (): Data => ({
     otherIncome: 0, propertyTax: 0, itemized: 0,
   },
   settings: { inflationPct: 2.5, bonusToGoals: true, spendingMonths: 3 },
-  goals: [], budgets: {}, items: [], accounts: [], transactions: [], pending: null, example: false,
+  goals: [], budgets: {}, lines: {}, rules: {}, items: [], accounts: [], transactions: [], pending: null, example: false,
 })
 
 function load(): Data {
@@ -56,9 +57,38 @@ export const setBudget = (category: string, amount: number | null): Change => (d
   const { [category]: _, ...budgets } = d.budgets
   return { ...d, budgets: amount === null ? budgets : { ...budgets, [category]: amount } }
 }
-export const setCategory = (id: string, ownCategory: string): Change => (d) => ({
-  ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, ownCategory } : t)),
-})
+/** Files a transaction where you say. `every` does the same for all payments with that name, now and later. Null goes back to automatic. */
+export const setCategory = (id: string, category: string | null, every = false): Change => (d) => {
+  const chosen = d.transactions.find((t) => t.id === id)
+  if (!chosen) return d
+  const key = nameKey(chosen.name)
+  const { [key]: _, ...rules } = d.rules
+  const same = (t: Transaction) => t.id === id || (every && nameKey(t.name) === key)
+  return {
+    ...d,
+    rules: every && category ? { ...rules, [key]: category } : category ? d.rules : rules,
+    transactions: d.transactions.map((t) => {
+      if (!same(t)) return t
+      const { ownCategory: _own, ...plain } = t
+      return category && !every ? { ...plain, ownCategory: category } : plain
+    }),
+  }
+}
+export const nameLine = (id: string, name: string): Change => (d) => ({ ...d, lines: { ...d.lines, [id]: name } })
+/** Removes a line you added. Its transactions go back to being sorted automatically. */
+export const deleteLine = (id: string): Change => (d) => {
+  const { [id]: _line, ...lines } = d.lines
+  const { [id]: _budget, ...budgets } = d.budgets
+  return {
+    ...d, lines, budgets,
+    rules: Object.fromEntries(Object.entries(d.rules).filter(([, category]) => category !== id)),
+    transactions: d.transactions.map((t) => {
+      if (t.ownCategory !== id) return t
+      const { ownCategory: _own, ...plain } = t
+      return plain
+    }),
+  }
+}
 export const setPending = (pending: Data['pending']): Change => (d) => ({ ...d, pending })
 
 export const addItems = (found: NewItem[], kind: Item['kind']): Change => (d) => ({
@@ -86,6 +116,7 @@ export const applySync = (itemId: string, r: SyncResult, now = new Date()): Chan
   for (const { replaces, ...t } of r.changed) {
     if (!known.has(t.accountId)) continue
     const ownCategory = byId.get(t.id)?.ownCategory ?? (replaces ? byId.get(replaces)?.ownCategory : undefined)
+    if (replaces) byId.delete(replaces) // Never count a charge twice, once pending and once posted.
     byId.set(t.id, ownCategory ? { ...t, ownCategory } : t)
   }
   for (const id of r.removed) byId.delete(id)
