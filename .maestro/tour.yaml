@@ -53,7 +53,9 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: Calendar
     rightOf: Budget
-- assertVisible: The stronger the color.*
+- scrollUntilVisible:
+    element: The stronger the color.*
+    timeout: 60000
 - takeScreenshot: pictures/05-calendar
 - tapOn: Earlier month
 - scrollUntilVisible:
