@@ -18,7 +18,10 @@ export default function JobScreen() {
   const existing = jobs.find((j) => j.id === id)
   const [job, setJob] = useState<Job>(() => existing ?? newJob(newId(), status === 'joint' && jobs.length ? 'spouse' : 'you'))
   const [problem, setProblem] = useState('')
-  const set = (change: Partial<Job>) => setJob((old) => ({ ...old, ...change }))
+  const set = (change: Partial<Job>) => {
+    setProblem('')
+    setJob((old) => ({ ...old, ...change }))
+  }
   const self = job.kind === 'self'
 
   const save = () => {

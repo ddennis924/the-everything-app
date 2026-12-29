@@ -25,7 +25,10 @@ export default function GroupScreen() {
   const [amount, setAmount] = useState<number | null>(old ? (budgets[old.id] ?? null) : null)
   const [problem, setProblem] = useState('')
   const usual = summary.months > 0 && old ? (summary.categories.find((c) => c.id === old.id)?.average ?? 0) : null
-  const change = (part: Partial<Group>) => setGroup({ ...group, ...part })
+  const change = (part: Partial<Group>) => {
+    setProblem('')
+    setGroup({ ...group, ...part })
+  }
   const save = () => {
     if (!group.name.trim()) return setProblem('Give the group a name.')
     store.set(saveGroup({ ...group, name: group.name.trim() }, amount))

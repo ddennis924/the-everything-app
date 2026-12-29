@@ -43,6 +43,6 @@ export function headline(plan: Plan): { good: boolean; amount: number; long: [st
   if (!plan.goals.length) return { good: true, amount: plan.available, long: ['You have', 'a month to put toward goals'] }
   if (plan.leftover >= -0.5) return { good: true, amount: Math.max(0, plan.leftover), long: ['Your goals fit, with', 'a month to spare'] }
   if (plan.goals.every((g) => g.status === 'done' || g.status === 'on-track'))
-    return { good: true, amount: -plan.leftover, long: ['Your goals all finish on time, but the first months are', 'tight'] }
+    return { good: true, amount: -plan.leftover, long: ['Your goals finish on time, but the first months are', 'short'] }
   return { good: false, amount: -plan.leftover, long: ['You are', 'a month short of your goals'] }
 }

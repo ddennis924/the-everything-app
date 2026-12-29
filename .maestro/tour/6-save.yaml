@@ -1,0 +1,86 @@
+# Everything that saves: sorting with Always and Undo, a group, a job, and adding, moving and deleting a goal.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- scrollUntilVisible:
+    element: Skip for now
+    timeout: 180000
+- scrollUntilVisible:
+    element: 2 payments to sort
+    timeout: 60000
+    direction: UP
+- tapOn: Fun
+- assertVisible: Zelle Payment to Sam went to Fun.
+- assertVisible: 1 payment to sort
+- tapOn: Always
+- assertVisible: Zelle Payment to Sam always goes to Fun.
+- takeScreenshot: pictures/17-always
+- tapOn: Undo
+- assertVisible: 2 payments to sort
+- assertVisible: Zelle Payment to Sam
+- tapOn: Skip for now
+- assertNotVisible: Zelle Payment to Sam
+- assertVisible: 2 payments to sort
+- scrollUntilVisible:
+    element: Food, .*
+    timeout: 60000
+    direction: UP
+    centerElement: true
+- tapOn: Food, .*
+- tapOn: Edit this group
+- tapOn: Planned each month
+- inputText: "650"
+- tapOn: Save
+- assertVisible: .*of \$650
+- takeScreenshot: pictures/18-group-saved
+- tapOn: Close
+- tapOn: Income
+- tapOn: Day job.*
+- assertVisible: Pay before tax
+- takeScreenshot: pictures/19-job
+- tapOn: Pay before tax
+- inputText: "120000"
+- tapOn: Save
+- assertVisible: .*120,000 a year
+- takeScreenshot: pictures/20-job-saved
+- tapOn: Plan
+- tapOn: Add a goal
+- assertVisible: New goal
+- tapOn: Save
+- assertVisible: Give the goal a name.
+- takeScreenshot: pictures/21-goal-problem
+- tapOn: Name
+- inputText: Bike
+- assertNotVisible: Give the goal a name.
+- tapOn: Amount needed
+- inputText: "900"
+- takeScreenshot: pictures/22-goal-typed
+- tapOn: Save
+- scrollUntilVisible:
+    element: More for Bike
+    timeout: 60000
+    centerElement: true
+- takeScreenshot: pictures/23-goal-added
+- tapOn: More for Bike
+- tapOn: Move up
+- waitForAnimationToEnd
+- tapOn: More for Bike
+- tapOn: Move down
+- waitForAnimationToEnd
+- tapOn: More for Bike
+- tapOn: Edit
+- scrollUntilVisible:
+    element: Delete goal
+    timeout: 60000
+- tapOn: Delete goal
+- assertVisible: Delete .Bike.*
+- takeScreenshot: pictures/24-goal-delete
+- tapOn: Delete
+- assertNotVisible: More for Bike

@@ -20,7 +20,10 @@ export default function GoalScreen() {
   const existing = goals.find((x) => x.id === id)
   const [g, setG] = useState<Goal>(() => existing ?? newGoal(newId(), today))
   const [problem, setProblem] = useState('')
-  const set = (change: Partial<Goal>) => setG((old) => ({ ...old, ...change }))
+  const set = (change: Partial<Goal>) => {
+    setProblem('')
+    setG((old) => ({ ...old, ...change }))
+  }
 
   const holders = accounts.filter((a) => a.type !== 'credit' && a.type !== 'loan')
   const account = holders.find((a) => a.id === g.accountId)

@@ -1,0 +1,48 @@
+# Starting with your own numbers, without a bank. What you type must still be there after closing the app.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- tapOn: Accounts
+- tapOn: Start with mine
+- assertVisible: Add your Plaid keys
+- takeScreenshot: pictures/25-accounts-empty
+- tapOn: Month
+- assertVisible: Start here
+- takeScreenshot: pictures/26-start
+- tapOn: Plan your spending.*
+- tapOn: Food
+- inputText: "400"
+- assertVisible: .*\$400.*
+- takeScreenshot: pictures/27-spending-typed
+- tapOn: Close
+- assertVisible: Planned spending each month
+- tapOn: Income
+- tapOn: Add a job
+- tapOn: Pay before tax
+- inputText: "60000"
+- tapOn: Save
+- assertVisible: .*60,000 a year
+- tapOn: Month
+- assertVisible: Left to save each month
+- takeScreenshot: pictures/28-month-mine
+- tapOn: Ask
+- tapOn: Ask settings
+- assertVisible: Claude key
+- takeScreenshot: pictures/29-ask-settings
+- tapOn: Your server.*
+- assertVisible: 1. Give your server a key
+- takeScreenshot: pictures/30-server
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- assertVisible: Left to save each month
