@@ -12,10 +12,18 @@ appId: app.everything.q7m4x2
 - scrollUntilVisible:
     element: Skip for now
     timeout: 180000
-    centerElement: true
+- scrollUntilVisible:
+    element: .* to sort
+    timeout: 60000
+    direction: UP
 - takeScreenshot: pictures/07-sort
 - tapOn: Food
 - assertVisible: Undo
+- takeScreenshot: pictures/07-sorted
+- scrollUntilVisible:
+    element: Something else
+    timeout: 60000
+    centerElement: true
 - tapOn: Something else
 - assertVisible: Paid from.*
 - takeScreenshot: pictures/07-question

@@ -19,11 +19,13 @@ export function Screen({
   onGlass,
   onRefresh,
   color,
+  holdFrom,
 }: {
   children: ReactNode
   /** For a `halfSheet`: lets its glass show through. */ onGlass?: boolean
   /** Runs when you pull the page down. */ onRefresh?: () => Promise<void>
   /** What shows behind the page. */ color?: ColorValue
+  /** Keeps what you're looking at in place when something above it grows or shrinks. Counts from this child on. */ holdFrom?: number
 }) {
   const c = useColors()
   const { height } = useWindowDimensions()
@@ -55,6 +57,7 @@ export function Screen({
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
       scrollToOverflowEnabled
+      maintainVisibleContentPosition={holdFrom === undefined ? undefined : { minIndexForVisible: holdFrom }}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={100}
@@ -140,14 +143,16 @@ interface RowProps {
   picked?: boolean
   /** A picture before the text. */
   lead?: ReactNode
+  /** Never squeezes the text. What's beside it gets shorter instead. */
+  whole?: boolean
   children?: ReactNode
 }
-export function Row({ label, hint, value, bold, onPress, picked, lead, children }: RowProps) {
+export function Row({ label, hint, value, bold, onPress, picked, lead, whole, children }: RowProps) {
   const c = useColors()
   const inside = (
     <>
       {lead}
-      <View style={s.grow}>
+      <View style={[s.grow, whole && s.whole]}>
         <Text style={[s.body, { color: c.ink }, bold && s.bold]}>{label}</Text>
         {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
       </View>
@@ -287,21 +292,19 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
 /** The iPhone's pop-up menu for choosing one thing. */
 export function PickerRow<T extends string | number>({
   label,
-  hint,
   value,
   options,
   onChange,
 }: {
   label: string
-  hint?: string
   value: T
   options: readonly (readonly [T, string])[]
   onChange: (v: T) => void
 }) {
   const { tint } = useHexColors()
   return (
-    <Row label={label} hint={hint}>
-      <Host matchContents seedColor={tint} style={s.picker}>
+    <Row label={label} whole>
+      <Host fitContents seedColor={tint} style={s.picker}>
         <Picker<T> accessibilityLabel={label} selectedValue={value} onValueChange={onChange}>
           {options.map(([v, text]) => (
             <Picker.Item key={v} value={v} label={text} />
@@ -409,6 +412,7 @@ const s = StyleSheet.create({
   line: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 11, paddingHorizontal: 16 },
   grow: { flex: 1, gap: 2 },
+  whole: { flexBasis: 'auto', flexShrink: 0 },
   named: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   meterText: { flex: 1, gap: 7 },
   meterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 16 },

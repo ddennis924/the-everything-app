@@ -114,7 +114,8 @@ export default function MonthScreen() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      <Screen color={water.pool} onRefresh={keys && !example ? refresh : undefined}>
+      <Screen color={water.pool} holdFrom={1} onRefresh={keys && !example ? refresh : undefined}>
+        {/* Lies behind the whole page, so the page can't hold its place by this one. */}
         <Deep />
         <Pipe list={drinkers(m.totals, groups, summary.categories)} income={m.income} kept={m.kept} saved={accounts.length ? netSavings(accounts, bucketAccounts(goals)) : null} month={month} when={`${now ? 'so far ' : ''}in ${name}${put > 0.5 ? `,\nafter ${dollars(put)} for buckets` : put < -0.5 ? `,\nwith ${dollars(-put)} from buckets` : ''}`} />
         <Sorter key={`sort-${month}`} list={m.questions} earlier={earlier} onEarlier={go} />
@@ -169,7 +170,7 @@ export default function MonthScreen() {
                 The stronger the color, the more you spent. Money you only moved is left out.
               </Body>
             </View>
-            <Transactions key={day ?? month} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} days={!day} dates={false} />
+            <Transactions key={day ?? 'all'} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} days={!day} dates={false} />
           </>
         ) : (
           <>

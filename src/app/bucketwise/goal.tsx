@@ -79,10 +79,10 @@ export default function GoalScreen() {
               label="Account"
               value={account?.id ?? ''}
               onChange={(a) => set({ accountId: a || null, wholeAccount: isSavings(holders.find((x) => x.id === a)) && !goals.some((x) => x.id !== g.id && x.accountId === a) })}
-              options={[['', 'None'], ...holders.map((a) => [a.id, `${accountName(a)} (${dollars(a.balance)})`] as const)]}
+              options={[['', 'None'], ...holders.map((a) => [a.id, accountName(a)] as const)]}
             />
           )}
-          {account && <SwitchRow label="Use the whole balance" hint="The saved amount then follows the account." value={g.wholeAccount} onChange={(wholeAccount) => set({ wholeAccount })} />}
+          {account && <SwitchRow label="Use the whole balance" hint={`It has ${dollars(account.balance)} now. The saved amount then follows the account.`} value={g.wholeAccount} onChange={(wholeAccount) => set({ wholeAccount })} />}
           {!(account && g.wholeAccount) && <NumberRow label="Amount" prefix="$" value={g.saved} onChange={(saved) => set({ saved })} />}
         </Section>
         {g.kind === 'long' && g.mode === 'target' && (

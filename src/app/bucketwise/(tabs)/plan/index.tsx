@@ -12,7 +12,7 @@ import { useColors } from '../../../../kit/theme'
 import { ActionRow, Body, Hero, MenuButton, Meter, Notice, NumberRow, Row, Screen, Section, SwitchRow, TextButton } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
-const STATUS = { done: 'Saved', 'on-track': 'On track', late: 'Late', short: 'Not funded' } as const
+const STATUS = { done: 'Saved', 'on-track': 'On track', late: 'Behind', short: 'Not funded' } as const
 
 const addGoal = () => router.push('/bucketwise/goal')
 const bar = <TabBar right={[{ icon: 'plus', label: 'Add a goal', onPress: addGoal }]} />

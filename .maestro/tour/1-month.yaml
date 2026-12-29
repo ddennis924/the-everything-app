@@ -57,20 +57,18 @@ appId: app.everything.q7m4x2
     element: The stronger the color.*
     timeout: 60000
 - takeScreenshot: pictures/05-calendar
+# What is above the calendar gets shorter in another month. The calendar must not move because of it, so there's no scrolling here.
 - tapOn: Earlier month
+- waitForAnimationToEnd
+- takeScreenshot: pictures/05-calendar-earlier
 # Any Friday with spending. Its payments take the place of the whole month's, until it's tapped again.
 - tapOn: Friday, .* out.*
-- scrollUntilVisible:
-    element: Friday, [A-Za-z]+ [0-9]+
-    timeout: 60000
+- assertNotVisible: All of .*
+- assertVisible: Friday, [A-Za-z]+ [0-9]+
 - takeScreenshot: pictures/05-calendar-day
-- scrollUntilVisible:
-    element: Friday, .* out.*
-    timeout: 60000
-    direction: UP
 - tapOn: Friday, .* out.*
-- scrollUntilVisible:
-    element: All of .*
-    timeout: 180000
+- assertVisible: All of .*
 - takeScreenshot: pictures/06-earlier-month
 - tapOn: Later month
+- assertVisible: The stronger the color.*
+- takeScreenshot: pictures/06-later-month
