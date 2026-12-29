@@ -76,14 +76,15 @@ jobs:
           xcrun simctl spawn "$PHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           mkdir -p tour
           bash .maestro/rest.sh now
+          # What the screen looked like if a step failed. The tour keeps its own pictures below.
+          find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \; || true
           # The tour runs with Reduce Motion on: the tool that taps waits for the page to stand still before every step.
           for look in light dark; do
             xcrun simctl ui "$PHONE" appearance "$look"
             mkdir -p "tour/$look/pictures"
             (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$GITHUB_WORKSPACE/.maestro/tour.yaml" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee log.txt) || failed=1
+            find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
           done
-          # What the screen looked like when a step failed.
-          find ~/.maestro/tests -name '*.png' -exec cp {} tour/ \; || true
           exit "${failed:-0}"
       - uses: actions/upload-artifact@v7
         if: always()

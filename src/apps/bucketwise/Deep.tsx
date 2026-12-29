@@ -16,7 +16,7 @@ export function useSea(): Partial<Colors> {
 }
 
 /** Bubbles rise in two sheets, each repeating itself, so the whole sea needs two movements and not one for every bubble. */
-const BUBBLES = [{ every: 620, ms: 14_000, sizes: [5, 10, 7.5, 12.5] }, { every: 470, ms: 17_000, sizes: [7.5, 5, 10] }]
+const BUBBLES = [{ every: 620, ms: 14_000, sizes: [5, 10, 7.5, 11] }, { every: 470, ms: 17_000, sizes: [7.5, 5, 10] }]
 
 /** The water behind the page, from just under the surface to the bottom. */
 export function Deep() {
@@ -36,9 +36,9 @@ export function Deep() {
       {BUBBLES.map(({ every, ms, sizes }, n) => (
         <Animated.View key={n} style={[styles.bubbles, { height: tall + every }, moving && loop({ '0%': { transform: [{ translateY: 0 }] }, '100%': { transform: [{ translateY: -every }] } }, ms)]}>
           {Array.from({ length: Math.min(9, Math.ceil(tall / every) + 1) * sizes.length }, (_, i) => {
-            const size = sizes[i % sizes.length], turn = (i % sizes.length) + n * 2
-            // Mostly along the edges, where the cards leave room to see them.
-            const left = turn % 3 === 0 ? 3 + ((turn * 7) % 6) : turn % 3 === 1 ? width - 14 + ((turn * 5) % 6) : (turn * 83) % width
+            const size = sizes[i % sizes.length], turn = (i % sizes.length) + n, gap = 1 + ((turn * 7) % 4)
+            // Along the edges, beside the cards. A bubble must never pass over a number.
+            const left = turn % 2 ? gap : width - size - gap
             return <View key={i} style={[styles.bubble, { left, top: 60 + (i * every) / sizes.length + ((turn * 37) % 60), width: size, height: size, borderRadius: size }]} />
           })}
         </Animated.View>

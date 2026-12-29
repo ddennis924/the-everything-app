@@ -4,7 +4,7 @@ import { Host, Picker } from '@expo/ui'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { HeaderHeightContext } from 'expo-router/react-navigation'
-import { Children, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
@@ -212,12 +212,13 @@ export function SwitchRow({ label, hint, value, onChange }: { label: string; hin
 }
 
 export function TextRow({ label, ...input }: { label: string } & TextInputProps) {
-  const c = useColors()
+  const c = useColors(), box = useRef<ComponentRef<typeof TextInput>>(null)
+  // A tap anywhere on the row starts typing.
   return (
-    <View style={s.row}>
+    <Pressable accessible={false} onPress={() => box.current?.focus()} style={s.row}>
       <Text style={[s.body, { color: c.ink }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} placeholderTextColor={c.faint} {...input} style={[s.body, s.input, { color: c.ink }]} />
-    </View>
+      <TextInput ref={box} accessibilityLabel={label} placeholderTextColor={c.faint} {...input} style={[s.body, s.input, { color: c.ink }]} />
+    </Pressable>
   )
 }
 
@@ -240,6 +241,7 @@ interface NumberRowProps {
 export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', suffix, placeholder = '0', lead, onPress }: NumberRowProps) {
   const c = useColors()
   const [draft, setDraft] = useState<string | null>(null)
+  const box = useRef<ComponentRef<typeof TextInput>>(null)
   const shown = !value ? (value === 0 && onClear ? '0' : '') : value.toLocaleString('en-US', { maximumFractionDigits: 2 })
   const text = draft ?? (shown && prefix + shown)
   const report = (t: string) => {
@@ -248,7 +250,7 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
     else if (Number.isFinite(n)) onChange(n)
   }
   return (
-    <View style={s.row}>
+    <Pressable accessible={false} onPress={() => box.current?.focus()} style={s.row}>
       <Pressable disabled={!onPress} accessible={!!onPress} accessibilityRole={onPress && 'button'} accessibilityLabel={onPress && `Edit ${label}`} onPress={onPress} style={({ pressed }) => [s.named, pressed && { opacity: 0.5 }]}>
         {lead}
         <View style={s.grow}>
@@ -258,6 +260,7 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
       </Pressable>
       <View style={s.number}>
         <TextInput
+          ref={box}
           accessibilityLabel={label}
           keyboardType="decimal-pad"
           returnKeyType="done"
@@ -277,7 +280,7 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
         />
         {suffix && <Text style={[s.body, { color: c.soft }]}>{suffix}</Text>}
       </View>
-    </View>
+    </Pressable>
   )
 }
 

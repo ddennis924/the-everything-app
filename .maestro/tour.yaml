@@ -18,7 +18,10 @@ appId: app.everything.q7m4x2
 - extendedWaitUntil:
     visible: See an example first
     timeout: 30000
-- tapOn: See an example first
+- waitForAnimationToEnd
+- tapOn:
+    text: See an example first
+    retryTapIfNoChange: true
 - assertVisible: Net savings.*
 - takeScreenshot: pictures/02-month
 - tapOn: Housing.*
@@ -55,9 +58,12 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/06-earlier-month
 - tapOn: Later month
 - scrollUntilVisible:
-    element: Zelle Payment to Sam.*
-    timeout: 180000
+    element: Money in.*
+    timeout: 60000
     direction: UP
+- scrollUntilVisible:
+    element: Skip for now
+    timeout: 60000
     centerElement: true
 - takeScreenshot: pictures/07-sort
 - tapOn: Food
