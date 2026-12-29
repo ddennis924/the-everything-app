@@ -6,7 +6,7 @@ import { Bars } from '../../../../apps/bucketwise/Bars'
 import { Calendar } from '../../../../apps/bucketwise/Calendar'
 import { Columns } from '../../../../apps/bucketwise/Columns'
 import { drinkers, netSavings } from '../../../../apps/bucketwise/core/groups'
-import { addMonths, monthsBetween } from '../../../../apps/bucketwise/core/plan'
+import { addMonths, bucketAccounts, monthsBetween } from '../../../../apps/bucketwise/core/plan'
 import { monthOf } from '../../../../apps/bucketwise/core/sort'
 import { INCOME, NOT_COUNTED } from '../../../../apps/bucketwise/core/spending'
 import { Face } from '../../../../apps/bucketwise/Face'
@@ -30,7 +30,7 @@ const budget = () => router.push('/bucketwise/budget')
 const openLine = (id: string, month: string, title = '') => router.push({ pathname: '/bucketwise/expenses', params: { ids: id, month, title } })
 
 export default function MonthScreen() {
-  const { example, accounts, groups } = useStore(store)
+  const { example, accounts, groups, goals } = useStore(store)
   const { keys } = useStore(banks)
   const { sorted, summary, names } = useSpending()
   const { income, plan, spend, started } = usePlan()
@@ -84,7 +84,7 @@ export default function MonthScreen() {
   const month = chosen && chosen >= firstMonth && chosen <= thisMonth ? chosen : thisMonth
   const now = month === thisMonth
   const m = monthOf(sorted, month)
-  const kept = m.income - m.spent
+  const put = m.totals.bucket ?? 0
   const name = longMonth(month, today)
   const go = (to: string) => {
     setChosen(to)
@@ -115,7 +115,7 @@ export default function MonthScreen() {
       <Stack.Screen options={{ title: name }} />
       <Screen color={water.hillMid} onRefresh={keys && !example ? refresh : undefined}>
         <Deep />
-        <Pipe list={drinkers(m.totals, groups, summary.categories)} income={m.income} kept={kept} saved={accounts.length ? netSavings(accounts) : null} month={month} when={`${now ? 'so far ' : ''}in ${name}`} />
+        <Pipe list={drinkers(m.totals, groups, summary.categories)} income={m.income} kept={m.kept} saved={accounts.length ? netSavings(accounts, bucketAccounts(goals)) : null} month={month} when={`${now ? 'so far ' : ''}in ${name}${put > 0.5 ? `,\nafter ${dollars(put)} for buckets` : put < -0.5 ? `,\nwith ${dollars(-put)} from buckets` : ''}`} />
         <Sorter key={`sort-${month}`} list={m.questions} earlier={earlier} onEarlier={go} />
         {partial && <Body small soft style={{ paddingHorizontal: 4 }}>{`Your bank's history starts on ${shortDay(firstDay)}, so this month is not complete.`}</Body>}
         {started && (
@@ -190,7 +190,7 @@ export default function MonthScreen() {
               <Section title="Moved, not spent" footer="Investing, saving and paying your card never count as spending. Card purchases count on the day you make them.">
                 {moved.map(([id, label]) => {
                   const amount = m.totals[id]
-                  const back = amount < 0 && (id === 'invest' || id === 'saving')
+                  const back = amount < 0 && (id === 'invest' || id === 'saving' || id === 'bucket')
                   return <Row key={id} label={back ? `Taken out of ${label.toLowerCase()}` : label} value={dollars(Math.abs(amount))} onPress={() => openLine(id, month, label)} />
                 })}
               </Section>

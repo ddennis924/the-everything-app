@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { addMonths } from '../../apps/bucketwise/core/plan'
+import { addMonths, isBucket } from '../../apps/bucketwise/core/plan'
+import { isSavings } from '../../apps/bucketwise/core/sort'
 import type { Goal } from '../../apps/bucketwise/core/types'
 import { deleteGoal, saveGoal, store } from '../../apps/bucketwise/store'
 import { confirm } from '../../kit/confirm'
@@ -58,7 +59,7 @@ export default function GoalScreen() {
       <Screen>
         {problem !== '' && <Notice warning>{problem}</Notice>}
         <Section>
-          <TextRow label="Name" placeholder="Summer trip" value={g.name} onChangeText={(name) => set({ name })} />
+          <TextRow label="Name" placeholder="Vacation" value={g.name} onChangeText={(name) => set({ name })} />
         </Section>
         <Segments
           label="Type of goal"
@@ -89,12 +90,12 @@ export default function GoalScreen() {
             <NumberRow label="Amount each month" prefix="$" value={g.monthlyAmount} onChange={(monthlyAmount) => set({ monthlyAmount })} />
           </Section>
         )}
-        <Section title="Saved so far" footer={account && !g.wholeAccount ? 'Part of an account can go to each goal. Update this when you move money.' : undefined}>
+        <Section title="Saved so far" footer={isBucket(g) ? "This account is only for this goal, so what happens in it isn't spending or income, and it isn't in your net savings. Move money back out whenever you want to use it." : account && !g.wholeAccount ? 'Part of an account can go to each goal. Update this when you move money.' : undefined}>
           {holders.length > 0 && (
             <PickerRow
               label="Account"
               value={account?.id ?? ''}
-              onChange={(a) => set({ accountId: a || null, wholeAccount: false })}
+              onChange={(a) => set({ accountId: a || null, wholeAccount: isSavings(holders.find((x) => x.id === a)) && !goals.some((x) => x.id !== g.id && x.accountId === a) })}
               options={[['', 'None'], ...holders.map((a) => [a.id, `${a.name}${a.mask ? ` ••${a.mask}` : ''} (${dollars(a.balance)})`] as const)]}
             />
           )}

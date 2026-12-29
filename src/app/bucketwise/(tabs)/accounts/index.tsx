@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
 import { connectedTwice } from '../../../../apps/bucketwise/core/sort'
-import { savedFor } from '../../../../apps/bucketwise/core/plan'
+import { isBucket, savedFor } from '../../../../apps/bucketwise/core/plan'
 import type { Account } from '../../../../apps/bucketwise/core/types'
 import { emptyData, setPending, setSettings, store } from '../../../../apps/bucketwise/store'
 import { confirm } from '../../../../kit/confirm'
@@ -17,6 +17,7 @@ export default function AccountsScreen() {
   const describe = (a: Account) => {
     if (a.type === 'credit' || a.type === 'loan') return 'Owed'
     const mine = goals.filter((g) => g.accountId === a.id)
+    if (mine.some(isBucket)) return `Only for ${mine.map((g) => g.name).join(', ')}, not in your net savings`
     if (!mine.length) return 'Not assigned to a goal'
     const free = a.balance - mine.reduce((sum, g) => sum + savedFor(g, accounts), 0)
     return `${mine.map((g) => `${g.name} ${dollars(savedFor(g, accounts))}`).join(', ')}${free > 0.5 ? `. ${dollars(free)} not assigned` : ''}`

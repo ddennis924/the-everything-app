@@ -126,8 +126,6 @@ export interface CategorySpending {
 export interface SpendingSummary {
   /** Length of the period averaged, in months. 0 = no transactions. */
   months: number
-  from: string | null
-  to: string | null
   categories: CategorySpending[]
   /** Average monthly deposits categorized as income. */
   income: number

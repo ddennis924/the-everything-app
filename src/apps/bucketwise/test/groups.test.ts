@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { exampleData } from '../example'
-import { drinkers, intoGroups, netSavings, STARTERS } from '../core/groups'
+import { drinkers, intoGroups, netSavings, STARTERS, unusual } from '../core/groups'
+import { bucketAccounts } from '../core/plan'
 import { monthOf, sortOut } from '../core/sort'
 import { CATEGORIES } from '../core/spending'
 import type { Transaction } from '../core/types'
@@ -52,10 +53,16 @@ it('forgets answers and amounts that pointed at a deleted group', () => {
 })
 it('leaves only the made-up mysteries unsorted in the example', () => {
   const d = exampleData()
-  const rows = intoGroups(sortOut(d.transactions, d.accounts, d.rules, today()), d.groups)
+  const rows = intoGroups(sortOut(d.transactions, d.accounts, d.rules, today(), bucketAccounts(d.goals)), d.groups)
   // How many there are depends on how far into the month you look.
   expect(rows.filter((t) => t.question && !/BLUE DOOR|ZELLE PAYMENT (TO SAM|FROM ALEX)/.test(t.name))).toEqual([])
 })
 it('counts savings after cards, and leaves loans out', () => {
-  expect(netSavings([{ type: 'depository', balance: 4000 }, { type: 'investment', balance: 1000 }, { type: 'credit', balance: 600 }, { type: 'loan', balance: 200_000 }])).toBe(4400)
+  const accounts = [{ id: 'a', type: 'depository', balance: 4000 }, { id: 'b', type: 'investment', balance: 1000 }, { id: 'c', type: 'credit', balance: 600 }, { id: 'd', type: 'loan', balance: 200_000 }, { id: 'away', type: 'depository', balance: 900 }]
+  expect(netSavings(accounts)).toBe(5300)
+  expect(netSavings(accounts, new Set(['away']))).toBe(4400)
+})
+it('finds the months a vacation made unusual', () => {
+  const back = { ...buy('a', 'bucket'), amount: -10, date: '2026-01-10' }
+  expect(unusual(sortOut([back, buy('b', 'dining'), buy('c', 'bucket')], [card], {}, '2026-12-28'))).toEqual(['2026-01', '2025-12'])
 })

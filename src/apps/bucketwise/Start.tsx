@@ -15,7 +15,7 @@ export function Start() {
         <Row label="Add your income" hint="Works out your taxes and take-home pay" onPress={() => router.navigate('/bucketwise/income')} />
         <Row label="Connect a bank" hint="Fills in what you spend" onPress={() => router.navigate('/bucketwise/accounts')} />
         <Row label="Plan your spending" hint="Or type it in yourself" onPress={() => router.push('/bucketwise/budget')} />
-        <Row label="Add a goal" hint={goals ? `${plural(goals, 'goal')} so far` : 'A trip, a car, an emergency fund, retirement'} onPress={() => router.push('/bucketwise/goal')} />
+        <Row label="Add a goal" hint={goals ? `${plural(goals, 'goal')} so far` : 'A rainy day, a vacation, a house, retirement'} onPress={() => router.push('/bucketwise/goal')} />
       </Section>
       {!goals && (
         <Section>

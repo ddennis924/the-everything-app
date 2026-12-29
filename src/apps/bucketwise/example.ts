@@ -17,12 +17,14 @@ export function exampleData(): Data {
   data.example = true
   data.items = [
     { id: 'bank', institution: 'Sample Bank', kind: 'bank', error: null, lastSynced: now.toISOString(), cursor: null },
-    { id: 'broker', institution: 'Sample Retirement', kind: 'investment', error: null, lastSynced: now.toISOString(), cursor: null },
+    { id: 'broker', institution: 'Sample Investments', kind: 'investment', error: null, lastSynced: now.toISOString(), cursor: null },
   ]
   data.accounts = [
     account({ id: 'checking', name: 'Checking', mask: '1044', type: 'depository', balance: 4210 }),
-    account({ id: 'savings', name: 'Savings', mask: '2093', type: 'depository', subtype: 'savings', balance: 19_800 }),
+    account({ id: 'savings', name: 'Rainy day savings', mask: '2093', type: 'depository', subtype: 'savings', balance: 13_200 }),
+    account({ id: 'away', name: 'Vacation savings', mask: '3310', type: 'depository', subtype: 'savings', balance: 1800 }),
     account({ id: 'card', name: 'Credit card', mask: '7781', type: 'credit', balance: 1312 }),
+    account({ id: 'broker', name: 'Brokerage', mask: '6127', type: 'investment', balance: 4800 }, 'broker'),
     account({ id: 'k401', name: '401(k)', mask: '5520', type: 'investment', balance: 61_400 }, 'broker'),
   ]
   data.profile = {
@@ -37,14 +39,14 @@ export function exampleData(): Data {
     kind: 'bucket', mode: 'target', target: 0, targetDate: addMonths(month, 12), monthlyAmount: 0, saved: 0, accountId: 'savings',
     wholeAccount: false, returnPct: 0, inflate: false, payroll: false,
   }
-  data.goals.push({ ...base, id: 'g1', name: 'Emergency fund', target: 18_000, saved: 13_200, targetDate: addMonths(month, 14), returnPct: 3.5 })
-  data.goals.push({ ...base, id: 'g2', name: 'Italy trip', target: 4500, saved: 1800, targetDate: addMonths(month, 9) })
+  data.goals.push({ ...base, id: 'g1', name: 'Rainy day', target: 18_000, wholeAccount: true, targetDate: addMonths(month, 14), returnPct: 3.5 })
+  data.goals.push({ ...base, id: 'g2', name: 'Italy trip', target: 4500, targetDate: addMonths(month, 9), accountId: 'away', wholeAccount: true })
   data.goals.push({
     ...base, id: 'g3', name: 'Retirement at 62', kind: 'long', target: 1_300_000, targetDate: addMonths(month, 12 * 29), accountId: 'k401',
     wholeAccount: true, returnPct: 7, inflate: true, payroll: true,
   })
-  data.goals.push({ ...base, id: 'g4', name: 'House down payment', kind: 'long', target: 60_000, saved: 4800, targetDate: addMonths(month, 36), returnPct: 3.5 })
-  data.goals.push({ ...base, id: 'g5', name: 'Newer car', target: 9000, saved: 0, targetDate: addMonths(month, 20) })
+  data.goals.push({ ...base, id: 'g4', name: 'House down payment', kind: 'long', target: 60_000, accountId: 'broker', wholeAccount: true, targetDate: addMonths(month, 36), returnPct: 3.5 })
+  data.goals.push({ ...base, id: 'g5', name: 'Newer car', target: 9000, accountId: null, targetDate: addMonths(month, 20) })
 
   data.budgets = { 'g-housing': 1725, 'g-bills': 650, 'g-food': 620, 'g-transport': 90, 'g-personal': 200 }
 
@@ -82,7 +84,15 @@ export function exampleData(): Data {
     add(on(15), 350, 'TRANSFER TO SAVINGS 2093', 'saving', 'checking')
     add(on(15), -350, 'TRANSFER FROM CHECKING 1044', 'transfer', 'savings')
     add(on(16), 200, 'INDEX FUND PURCHASE', 'invest', 'checking')
-    add(on(28), -9.12, 'Interest payment', 'interest', 'savings')
+    // Money for the trip waits in its own account. Last month some of it paid for the flights.
+    add(on(8), 300, 'TRANSFER TO SAVINGS 3310', 'saving', 'checking')
+    add(on(8), -300, 'TRANSFER FROM CHECKING 1044', 'transfer', 'away')
+    if (back === 1) {
+      add(on(20), 1140, 'Skyline Airlines', 'travel')
+      add(on(24), 1140, 'TRANSFER TO CHECKING 1044', 'transfer', 'away')
+      add(on(24), -1140, 'TRANSFER FROM SAVINGS 3310', 'transfer', 'checking')
+    }
+    add(on(28), -9.12, 'Interest payment', 'interest', 'checking')
     if (back % 2 === 0) add(on(19), -32, 'Online Store', 'shopping')
     // Banks can't always tell what a shop sells.
     add(on(22), 64.5, 'SQ *BLUE DOOR 0418', 'other', 'card', back ? 'g-fun' : undefined)

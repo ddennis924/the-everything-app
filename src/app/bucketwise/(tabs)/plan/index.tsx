@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { monthsBetween, overclaimed, type GoalPlan } from '../../../../apps/bucketwise/core/plan'
+import { isOver, monthsBetween, overclaimed, type GoalPlan } from '../../../../apps/bucketwise/core/plan'
 import { Start } from '../../../../apps/bucketwise/Start'
 import { emptyData, moveGoal, saveGoal, store } from '../../../../apps/bucketwise/store'
 import { headline, usePlan } from '../../../../apps/bucketwise/usePlan'
@@ -100,6 +100,7 @@ function GoalRow({ plan: g, today, first, last, bonusHelps }: { plan: GoalPlan; 
   const missing = g.required - g.funded
   const late = finish ? monthsBetween(goal.targetDate, finish) : 0
   const share = g.target > 0 ? Math.min(1, g.saved / g.target) : 0
+  const over = isOver(goal, today)
   const behind = g.status === 'late' || g.status === 'short'
   const pace = !behind
     ? missing > 0.5 && g.status !== 'done'
@@ -118,7 +119,7 @@ function GoalRow({ plan: g, today, first, last, bonusHelps }: { plan: GoalPlan; 
           <Body bold style={s.grow}>
             {goal.name}
           </Body>
-          <Text style={[s.status, { color: behind ? c.bad : c.good, backgroundColor: behind ? c.badBg : c.goodBg }]}>{STATUS[g.status]}</Text>
+          <Text style={[s.status, { color: behind ? c.bad : c.good, backgroundColor: behind ? c.badBg : c.goodBg }]}>{over ? 'Ready' : STATUS[g.status]}</Text>
         </View>
         {goal.mode === 'target' && (
           <View accessibilityLabel={`${Math.round(share * 100)}% saved`}>
@@ -126,7 +127,7 @@ function GoalRow({ plan: g, today, first, last, bonusHelps }: { plan: GoalPlan; 
           </View>
         )}
         <Body small>
-          {goal.mode === 'target' ? `${dollars(g.saved)} of ${dollars(g.target)} by ${monthName(goal.targetDate)}` : `${dollars(goal.monthlyAmount)} every month`}
+          {over ? `${dollars(g.saved)} to use. Pick a new month to save for it again.` : goal.mode === 'target' ? `${dollars(g.saved)} of ${dollars(g.target)} by ${monthName(goal.targetDate)}` : `${dollars(goal.monthlyAmount)} every month`}
           {goal.mode === 'target' && g.status !== 'done'
             ? ` · ${g.required > 0.5 ? `${dollars(g.required)} a month` : 'nothing more from take-home pay'}${g.fromPayroll > 0.5 ? `, plus ${dollars(g.fromPayroll)} from payroll` : ''}`
             : ''}

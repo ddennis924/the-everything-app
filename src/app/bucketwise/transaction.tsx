@@ -13,6 +13,9 @@ import { ActionRow, Body, Row, Screen, Section, SwitchRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
 
 /** Says what a payment was, or changes what the app thought it was. */
+/** Goal buckets are left out: the app sees those moves by itself. */
+const { bucket: _, ...KINDS } = NOT_COUNTED
+
 export default function TransactionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { accounts, groups } = useStore(store)
@@ -63,7 +66,7 @@ export default function TransactionScreen() {
           </Section>
         )}
         {incoming ? [income, spending] : spending}
-        {group('Not counted', NOT_COUNTED, 'For money you only moved, or a one-off you had saved up for.')}
+        {group('Not counted', KINDS, 'For money you only moved, or a one-off you had saved up for.')}
         {!incoming && income}
         {t.chosen && (
           <Section>

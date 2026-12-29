@@ -32,6 +32,12 @@ export function futureTarget(goal: Goal, inflationPct: number, today: string): n
   return goal.target * (1 + inflationPct / 100) ** (Math.max(0, monthsBetween(today, goal.targetDate)) / 12)
 }
 
+/** A short-term goal with an account of its own, such as a vacation. You will spend it, so the rest of the app looks past that account. */
+export const isBucket = (g: Goal) => g.kind === 'bucket' && g.wholeAccount && g.accountId !== null
+export const bucketAccounts = (goals: Goal[]): Set<string> => new Set(goals.filter(isBucket).map((g) => g.accountId!))
+/** Its month has come: the money is yours to use, and it asks for nothing more. */
+export const isOver = (g: Goal, today: string) => isBucket(g) && g.mode === 'target' && g.targetDate <= today.slice(0, 7)
+
 export function savedFor(goal: Goal, accounts: Account[]): number {
   if (!goal.wholeAccount) return goal.saved
   return accounts.find((a) => a.id === goal.accountId)?.balance ?? goal.saved
@@ -103,7 +109,7 @@ export function buildPlan(input: PlanInput): Plan {
     }
   })
   const reached = (r: (typeof rows)[number]) => r.goal.mode === 'target' && r.balance >= r.target - 0.5
-  for (const r of rows) if (reached(r)) r.finish = 0
+  for (const r of rows) if (reached(r) || isOver(r.goal, input.today)) r.finish = 0
 
   for (let m = 1; m <= HORIZON; m++) {
     const open = rows.filter((r) => r.finish === null && r.goal.mode === 'target')

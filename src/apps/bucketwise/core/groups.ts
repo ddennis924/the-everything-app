@@ -1,4 +1,5 @@
 import type { Sorted } from './sort'
+import { addMonths } from './plan'
 import type { Account, Group, SpendingSummary } from './types'
 
 /** The pipe has room for this many. */
@@ -35,6 +36,13 @@ export interface Drinker extends Group { spent: number; planned: number | null }
 export const drinkers = (totals: Record<string, number>, groups: Group[], categories: SpendingSummary['categories']): Drinker[] =>
   groups.map((g) => ({ ...g, spent: Math.max(0, totals[g.id] ?? 0), planned: categories.find((c) => c.id === g.id)?.planned ?? null }))
 
-/** Everything in your accounts, less what you owe on cards. Long loans, like a mortgage, are left out. */
-export const netSavings = (accounts: Pick<Account, 'type' | 'balance'>[]) =>
-  accounts.reduce((n, a) => n + (a.type === 'loan' ? 0 : a.type === 'credit' ? -a.balance : a.balance), 0)
+/**
+ * Months that say nothing about what a normal month costs, because you took money out of a goal bucket to
+ * spend. The card is often paid a month after the trip, so the month before counts too.
+ */
+export const unusual = (sorted: Sorted[]): string[] =>
+  [...new Set(sorted.filter((t) => t.category === 'bucket' && t.amount < 0).flatMap((t) => [t.date.slice(0, 7), addMonths(t.date.slice(0, 7), -1)]))]
+
+/** Everything in your accounts, less what you owe on cards. Long loans, like a mortgage, and goal buckets, which you will spend, are left out. */
+export const netSavings = (accounts: Pick<Account, 'id' | 'type' | 'balance'>[], buckets: Set<string> = new Set()) =>
+  accounts.reduce((n, a) => n + (a.type === 'loan' || buckets.has(a.id) ? 0 : a.type === 'credit' ? -a.balance : a.balance), 0)

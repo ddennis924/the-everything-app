@@ -50,26 +50,29 @@ export function tidy(name: string): string {
   return plain ? plain[0].toUpperCase() + plain.slice(1) : name
 }
 
-type Place = 'invest' | 'saving' | 'card' | 'loan' | 'cash'
+type Place = 'invest' | 'saving' | 'card' | 'loan' | 'cash' | 'bucket'
+export const isSavings = (a: Account | undefined) => ['savings', 'money market', 'cd'].includes(a?.subtype ?? '')
 function placeOf(a: Account | undefined): Place {
   if (a?.type === 'investment' || a?.type === 'brokerage') return 'invest'
   if (a?.type === 'credit') return 'card'
   if (a?.type === 'loan') return 'loan'
-  return ['savings', 'money market', 'cd'].includes(a?.subtype ?? '') ? 'saving' : 'cash'
+  return isSavings(a) ? 'saving' : 'cash'
 }
 
 /**
  * Decides what each transaction means for your month. Buying investments, saving, paying a card and moving
  * money between your own accounts are not spending, and money coming back from them is not income.
+ *
+ * `buckets` are the accounts of goals you will spend. Only what goes in and comes back out counts, as `bucket`.
  */
-export function sortOut(transactions: Transaction[], accounts: Account[], rules: Record<string, string>, today: string): Sorted[] {
-  const places = new Map(accounts.map((a) => [a.id, placeOf(a)]))
+export function sortOut(transactions: Transaction[], accounts: Account[], rules: Record<string, string>, today: string, buckets: Set<string> = new Set()): Sorted[] {
+  const places = new Map(accounts.map((a) => [a.id, buckets.has(a.id) ? 'bucket' : placeOf(a)]))
   const cards = accounts.filter((a) => placeOf(a) === 'card' && a.mask).map((a) => a.mask!)
   const rows = transactions.map((t) => {
-    const own = t.ownCategory ?? rules[nameKey(t.name)]
     const place = places.get(t.accountId) ?? 'cash'
+    const own = t.ownCategory ?? (place === 'bucket' ? undefined : rules[nameKey(t.name)])
     let category = own ?? t.category
-    if (!own && place !== 'invest' && place !== 'loan') {
+    if (!own && place !== 'invest' && place !== 'loan' && place !== 'bucket') {
       if (place === 'card') {
         // Brokers do not take credit cards, so this is a fee or a subscription.
         if (category === 'invest') category = 'services'
@@ -83,10 +86,12 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
   type R = (typeof rows)[number]
 
   // Find both halves of each transfer: the same amount leaving one account and reaching another within a few days.
-  const mayMove = (r: R) => (r.own ? MOVED.has(r.own) : MOVED.has(r.category) || ['other', 'moneyin', 'loans', 'housing'].includes(r.category) || r.place === 'loan')
+  const mayMove = (r: R) => (r.own ? MOVED.has(r.own) : MOVED.has(r.category) || ['other', 'moneyin', 'loans', 'housing'].includes(r.category) || r.place === 'loan' || r.place === 'bucket')
   const matches = (out: R, into: R) => {
     if (out.t.accountId === into.t.accountId || Math.abs(day(out.t.date) - day(into.t.date)) > WINDOW) return false
     if (into.place === 'loan') return true
+    const outside = [out, into].filter((r) => r.place !== 'bucket')
+    if (outside.length < 2) return outside.every((r) => MOVED.has(r.category) || (TRANSFER_WORDS.test(r.t.name) && !['loans', 'housing'].includes(r.category)))
     if ([out, into].some((r) => ['loans', 'housing'].includes(r.category))) return false
     return MOVED.has(out.category) || MOVED.has(into.category) || (TRANSFER_WORDS.test(out.t.name) && TRANSFER_WORDS.test(into.t.name))
   }
@@ -116,7 +121,12 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
     let moved = t.amount
     let question: Question | null = null
 
-    if (!own && place === 'loan') {
+    if (!own && place === 'bucket') {
+      category = 'ignore'
+      moved = 0
+    } else if (pair?.place === 'bucket' && !t.ownCategory) {
+      category = 'bucket'
+    } else if (!own && place === 'loan') {
       // The payment counts where it left from. What the lender shows is the same money again.
       category = 'ignore'
       moved = 0
@@ -158,6 +168,8 @@ export interface Month {
   month: string
   spent: number
   income: number
+  /** What you kept: money in, less money out and what went into goal buckets. */
+  kept: number
   /** What each line, income row and moved row adds up to, without anything it can't count until you answer. */
   totals: Record<string, number>
   days: Record<string, { spent: number; income: number }>
@@ -166,7 +178,7 @@ export interface Month {
 }
 
 export function monthOf(sorted: Sorted[], month: string): Month {
-  const m: Month = { month, spent: 0, income: 0, totals: {}, days: {}, questions: [], list: sorted.filter((t) => t.date.startsWith(month)) }
+  const m: Month = { month, spent: 0, income: 0, kept: 0, totals: {}, days: {}, questions: [], list: sorted.filter((t) => t.date.startsWith(month)) }
   for (const t of m.list) {
     if (t.question) m.questions.push(t)
     if (t.question && t.question !== 'unsure') continue
@@ -182,6 +194,7 @@ export function monthOf(sorted: Sorted[], month: string): Month {
       d.income += value
     }
   }
+  m.kept = m.income - m.spent - (m.totals.bucket ?? 0)
   return m
 }
 

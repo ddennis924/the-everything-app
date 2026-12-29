@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { canRepeat, connectedTwice, monthOf, nameKey, sortOut, tidy } from '../core/sort'
 import type { Account, Transaction } from '../core/types'
 
@@ -94,4 +94,29 @@ it('adds up each day', () => {
 it('asks about spending nobody could name, and counts it as money out meanwhile', () => {
   expect(sum([t('card', 64, 'other', 'SQ *BLUE DOOR')])).toEqual({ spent: 64, income: 0, totals: { other: 64 }, asks: ['unsure'] })
   expect(sum([t('card', 64, 'other', 'SQ *BLUE DOOR', '2026-11-10', { ownCategory: 'fun' })]).asks).toEqual([])
+})
+
+describe('the account of a goal bucket', () => {
+  const sums = (list: Transaction[], rules = {}) => {
+    const { spent, income, kept, totals, questions } = monthOf(sortOut(list, accounts, rules, '2026-12-28', new Set(['savings'])), '2026-11')
+    return { spent, income, kept, bucket: totals.bucket ?? 0, asks: questions.length }
+  }
+  const into = () => [t('checking', 300, 'saving', 'TRANSFER TO SAV'), t('savings', -300, 'transfer', 'TRANSFER FROM CHK', '2026-11-11')]
+  const out = () => [t('savings', 900, 'transfer', 'TRANSFER TO CHK'), t('checking', -900, 'transfer', 'TRANSFER FROM SAV', '2026-11-12')]
+  it('is neither spending nor income, but changes what you kept', () => {
+    expect(sums(into())).toEqual({ spent: 0, income: 0, kept: -300, bucket: 300, asks: 0 })
+    expect(sums(out())).toEqual({ spent: 0, income: 0, kept: 900, bucket: -900, asks: 0 })
+    // Also when a rule said this was saving, from before the goal had the account.
+    expect(sums(into(), { [nameKey('TRANSFER TO SAV')]: 'saving' })).toMatchObject({ bucket: 300 })
+    // Your answer about one payment always wins.
+    expect(sums([{ ...into()[0], ownCategory: 'saving' }, into()[1]])).toMatchObject({ bucket: 0, kept: 0 })
+  })
+  it('makes a vacation paid with that money come out even', () => {
+    expect(sums([...out(), t('card', 900, 'travel', 'HOTEL')])).toMatchObject({ spent: 900, kept: 0 })
+    // Paying the card straight from it is the same thing.
+    expect(sums([t('savings', 900, 'card', 'CARD PAYMENT'), t('card', -900, 'card', 'Payment Thank You'), t('card', 900, 'travel', 'HOTEL')])).toMatchObject({ spent: 900, kept: 0, asks: 0 })
+  })
+  it('ignores everything else inside it, and never asks', () => {
+    expect(sums([t('savings', 40, 'dining', 'CAFE'), t('savings', -2, 'interest', 'Interest paid'), t('savings', 60, 'transfer', 'ZELLE PAYMENT TO SAM'), t('checking', -40, 'income', 'REFUND')])).toMatchObject({ spent: 0, income: 40, kept: 40, asks: 0 })
+  })
 })

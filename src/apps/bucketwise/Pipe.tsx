@@ -265,5 +265,5 @@ const styles = StyleSheet.create({
   savedValue: { fontFamily: SERIF, fontSize: 48, lineHeight: 55, letterSpacing: -1 },
   net: { alignItems: 'flex-end', paddingBottom: 6 },
   netValue: { fontFamily: SERIF, fontSize: 24, lineHeight: 29, letterSpacing: -0.3 },
-  when: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
+  when: { fontSize: 14, lineHeight: 18, fontWeight: '500', textAlign: 'right' },
 })

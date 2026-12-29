@@ -23,12 +23,12 @@ const groceries = (list: ReturnType<typeof t>[], months: number, today: string) 
 it('averages full months only, with refunds taken off', () => {
   const list = [t('2026-09-01', 300), t('2026-10-05', 330), t('2026-11-30', 300), t('2026-11-30', -30), t('2026-12-02', 999), t('2026-08-31', 999)]
   const s = groceries(list, 3, '2026-12-28')
-  expect(s).toMatchObject({ months: 3, from: '2026-09-01', to: '2026-11-30' })
+  expect(s).toMatchObject({ months: 3 })
   expect(s.value).toBe(300)
 })
 it('uses only the months the history covers', () => {
   const s = groceries([t('2026-10-20', 500), t('2026-11-10', 200)], 3, '2026-12-28')
-  expect(s).toMatchObject({ months: 1, from: '2026-11-01' })
+  expect(s).toMatchObject({ months: 1 })
   expect(s.value).toBe(200)
 })
 it('scales up a short history, and copes with none', () => {
@@ -36,5 +36,13 @@ it('scales up a short history, and copes with none', () => {
   expect(groceries([], 3, '2026-12-28')).toMatchObject({ months: 0, value: 0 })
 })
 it('works in January', () => {
-  expect(groceries([t('2026-10-01', 90)], 3, '2027-01-05')).toMatchObject({ from: '2026-10-01', to: '2026-12-31', months: 3, value: 30 })
+  expect(groceries([t('2026-10-01', 90)], 3, '2027-01-05')).toMatchObject({ months: 3, value: 30 })
+})
+it('passes over unusual months, unless there are no others', () => {
+  const list = [t('2026-08-01', 300), t('2026-09-05', 300), t('2026-10-05', 300), t('2026-11-10', 4800)]
+  const usual = (skip: string[], from = list) => summarize(from, {}, 3, '2026-12-28', undefined, skip)
+  const value = (x: ReturnType<typeof usual>) => x.categories.find((c) => c.id === 'groceries')!.average
+  expect(value(usual([]))).toBe(1800)
+  expect([usual(['2026-11', '2026-12']).months, value(usual(['2026-11', '2026-12']))]).toEqual([3, 300])
+  expect(value(usual(['2026-11'], [t('2026-11-01', 4800)]))).toBe(4800)
 })

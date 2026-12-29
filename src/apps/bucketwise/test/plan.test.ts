@@ -78,3 +78,11 @@ describe('buildPlan', () => {
     expect(overclaimed(shared.slice(1), [account])).toEqual([])
   })
 })
+
+it('stops asking for a bucket once its month has come, even after you spent it', () => {
+  const accounts = [{ id: 'a', balance: 100 } as Account], trip = goal({ accountId: 'a', wholeAccount: true, targetDate: '2026-12' })
+  expect(plan([trip], { accounts })).toMatchObject({ required: 0, goals: [{ status: 'done', saved: 100 }] })
+  expect(plan([{ ...trip, targetDate: '2027-12' }], { accounts }).required).toBeCloseTo(1100 / 12, 5)
+  // Money you keep still has to be saved, late or not.
+  expect(plan([{ ...trip, kind: 'long' }], { accounts }).required).toBe(1100)
+})

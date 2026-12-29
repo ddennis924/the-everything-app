@@ -64,6 +64,9 @@ export function Sorter({ list, earlier, onEarlier }: { list: Sorted[]; earlier: 
 
   const name = tidy(t.name)
   const also = ALSO[t.question!][t.amount > 0 ? 0 : 1]
+  const mine = t.question === 'in' ? [] : groups
+  // Four in a row where three would leave one on its own.
+  const four = (mine.length + also.length) % 3 === 1
   const choose = (category: string) => {
     setAnswer({ id: t.id, name, label: label(category), category, before: store.get(), always: canRepeat(t.name) ? false : null })
     store.set(setCategory(t.id, category))
@@ -84,8 +87,8 @@ export function Sorter({ list, earlier, onEarlier }: { list: Sorted[]; earlier: 
       </Animated.View>
       <View style={s.choices}>
         {/* The same characters in the same order as at the pipe. */}
-        {t.question !== 'in' && groups.map((g) => <Choice key={g.id} look={g.look} label={g.name} onPress={() => choose(g.id)} />)}
-        {also.map((id) => <Choice key={id} look={id} label={label(id)} onPress={() => choose(id)} />)}
+        {mine.map((g) => <Choice key={g.id} four={four} look={g.look} label={g.name} onPress={() => choose(g.id)} />)}
+        {also.map((id) => <Choice key={id} four={four} look={id} label={label(id)} onPress={() => choose(id)} />)}
       </View>
       <View style={s.skip}>
         <TextButton label="Something else" onPress={() => open(t.id)} />
@@ -96,8 +99,8 @@ export function Sorter({ list, earlier, onEarlier }: { list: Sorted[]; earlier: 
   )
 }
 
-const Choice = ({ look, label, onPress }: { look: string; label: string; onPress: () => void }) => (
-  <GlassTile label={label} onPress={onPress} style={s.choice}>
+const Choice = ({ four, look, label, onPress }: { four: boolean; look: string; label: string; onPress: () => void }) => (
+  <GlassTile label={label} onPress={onPress} style={four ? s.quarter : s.choice}>
     <View style={s.face}>
       <Face id={look} height={66} />
     </View>
@@ -114,6 +117,7 @@ const s = StyleSheet.create({
   ask: { paddingTop: 8 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   choice: { flexBasis: '30%', flexGrow: 1, maxWidth: '32%' },
+  quarter: { flexBasis: '21%', flexGrow: 1, maxWidth: '23.2%' },
   face: { height: 66, justifyContent: 'center' },
   skip: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
   answer: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 16, paddingVertical: 13 },

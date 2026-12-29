@@ -35,6 +35,7 @@ export const NOT_COUNTED: Record<string, string> = {
   card: 'Card payments',
   transfer: 'Between your accounts',
   taxes: 'Taxes and refunds',
+  bucket: 'Goal buckets',
   ignore: 'Left out',
 }
 
@@ -89,11 +90,10 @@ export function categorize(primary: string | null | undefined, detailed: string 
 }
 
 export const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000
-const isoDay = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10)
 
 /**
- * Averages spending over the last `months` full calendar months that the data covers. With less than
- * one full month of history, the days available are scaled up to a month.
+ * Averages spending over the last `months` full calendar months that the data covers, passing over the
+ * ones in `skip` while there are others. With less than one full month of history, the days available are scaled up to a month.
  */
 export function summarize(
   transactions: Pick<Transaction, 'date' | 'amount' | 'category'>[],
@@ -101,36 +101,27 @@ export function summarize(
   months: number,
   today: string,
   labels: Record<string, string> = CATEGORIES,
+  skip: string[] = [],
 ): SpendingSummary {
   const first = transactions.reduce<string | null>((min, t) => (!min || t.date < min ? t.date : min), null)
-  let from: string | null = null
-  let to: string | null = null
-  let length = 0
-  if (first) {
-    const [year, month] = today.split('-').map(Number)
-    to = isoDay(day(`${today.slice(0, 7)}-01`) - 1)
-    for (let back = 1; back <= months; back++) {
-      const start = new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 10)
-      // A month counts as covered when history begins within its first few days.
-      if (day(first) > day(start) + 4) break
-      from = start
-      length = back
-    }
-    if (!from) {
-      from = first
-      to = today
-      length = Math.max(1, day(today) - day(first) + 1) / 30.4
-    }
+  const covered: string[] = []
+  const [year, month] = today.split('-').map(Number)
+  for (let back = 1; first && back <= 12; back++) {
+    const start = new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 10)
+    // A month counts as covered when history begins within its first few days.
+    if (day(first) > day(start) + 4) break
+    covered.push(start.slice(0, 7))
   }
+  const usual = covered.filter((m) => !skip.includes(m))
+  const used = (usual.length ? usual : covered).slice(0, months)
+  const length = used.length || (first ? Math.max(1, day(today) - day(first) + 1) / 30.4 : 0)
   const totals: Record<string, number> = {}
   for (const t of transactions) {
-    if (from && to && t.date >= from && t.date <= to) totals[t.category] = (totals[t.category] ?? 0) + t.amount
+    if (used.length ? used.includes(t.date.slice(0, 7)) : t.date <= today) totals[t.category] = (totals[t.category] ?? 0) + t.amount
   }
   const average = (id: string) => (length ? (totals[id] ?? 0) / length : 0)
   return {
     months: length,
-    from,
-    to,
     categories: Object.entries(labels).map(([id, label]) => ({
       id, label, average: Math.max(0, average(id)), planned: planned[id] ?? null,
     })),
