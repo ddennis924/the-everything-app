@@ -114,7 +114,7 @@ export default function MonthScreen() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      <Screen color={water.hillMid} onRefresh={keys && !example ? refresh : undefined}>
+      <Screen color={water.pool} onRefresh={keys && !example ? refresh : undefined}>
         <Deep />
         <Pipe list={drinkers(m.totals, groups, summary.categories)} income={m.income} kept={m.kept} saved={accounts.length ? netSavings(accounts, bucketAccounts(goals)) : null} month={month} when={`${now ? 'so far ' : ''}in ${name}${put > 0.5 ? `,\nafter ${dollars(put)} for buckets` : put < -0.5 ? `,\nwith ${dollars(-put)} from buckets` : ''}`} />
         <Sorter key={`sort-${month}`} list={m.questions} earlier={earlier} onEarlier={go} />

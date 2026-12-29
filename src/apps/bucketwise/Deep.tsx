@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native'
-import Animated from 'react-native-reanimated'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
+import { loop, sway, type Moves } from '../../kit/moves'
+import { Moving } from '../../kit/Moving'
 import { useDark, type Colors } from '../../kit/theme'
-import { loop, sway, useMoving } from './motion'
+import { useMoving } from './motion'
 import { AT, paint } from './pipeArt'
 import { useScale } from './useScale'
 import { FISH, fish, FLOOR, floor, WEED, weed } from './seaArt'
@@ -31,17 +32,17 @@ export function Deep() {
       setTall(e.nativeEvent.layout.height)
     }}>
       {[{ x: 0.08, w: 46, r: 16 }, { x: 0.36, w: 78, r: 13 }, { x: 0.74, w: 54, r: 10 }].map((q, i) => (
-        <Animated.View key={i} style={[styles.ray, { left: width * q.x, width: q.w, backgroundImage: `linear-gradient(to bottom, ${p.shine}00 8%, ${p.shine}40 34%, ${p.shine}00)`, transform: [{ rotate: `${q.r}deg` }] }, moving && sway([{ rotate: `${q.r}deg` }], [{ rotate: `${q.r + 4}deg` }], 7000 + i * 1500)]} />
+        <Moving key={i} style={[styles.ray, { left: width * q.x, width: q.w, backgroundImage: `linear-gradient(to bottom, ${p.shine}00 8%, ${p.shine}40 34%, ${p.shine}00)`, transform: [{ rotate: `${q.r}deg` }] }]} loop={moving && sway([{ rotate: `${q.r}deg` }], [{ rotate: `${q.r + 4}deg` }], 7000 + i * 1500)} />
       ))}
       {BUBBLES.map(({ every, ms, sizes }, n) => (
-        <Animated.View key={n} style={[styles.bubbles, { height: tall + every }, moving && loop({ '0%': { transform: [{ translateY: 0 }] }, '100%': { transform: [{ translateY: -every }] } }, ms)]}>
+        <Moving key={n} style={[styles.bubbles, { height: tall + every }]} loop={moving && loop({ '0%': { transform: [{ translateY: 0 }] }, '100%': { transform: [{ translateY: -every }] } }, ms)}>
           {Array.from({ length: Math.min(9, Math.ceil(tall / every) + 1) * sizes.length }, (_, i) => {
             const size = sizes[i % sizes.length], turn = (i % sizes.length) + n, gap = 1 + ((turn * 7) % 4)
             // Along the edges, beside the cards. A bubble must never pass over a number.
             const left = turn % 2 ? gap : width - size - gap
             return <View key={i} style={[styles.bubble, { left, top: 60 + (i * every) / sizes.length + ((turn * 37) % 60), width: size, height: size, borderRadius: size }]} />
           })}
-        </Animated.View>
+        </Moving>
       ))}
     </View>
   )
@@ -56,14 +57,14 @@ export function Swim() {
   return (
     <View pointerEvents="none" accessibilityElementsHidden onLayout={onLayout} style={styles.swim}>
       {[{ xml: one, s: 1, y: 8, rest: 0.6 }, { xml: two, s: 0.62, y: 0, rest: 0.42 }].map((f, i) => {
-        const at = (x: number) => ({ transform: [{ translateX: x }] as NonNullable<ViewStyle['transform']> })
+        const at = (x: number) => ({ transform: [{ translateX: x }] as Moves })
         const from = -FISH.w - 10, to = width + 10
         return (
-          <Animated.View key={i} style={[{ position: 'absolute', left: 0, top: f.y, width: FISH.w * f.s, height: FISH.h * f.s }, moving ? loop({ '0%': at(from), '100%': at(to) }, 15000, 'linear', -15000 * f.rest) : at(width * f.rest)]}>
-            <Animated.View style={[styles.fill, moving && sway([{ translateY: 0 }, { rotate: '-4deg' }], [{ translateY: 5 }, { rotate: '4deg' }], 1500 + i * 300)]}>
+          <Moving key={i} style={[{ position: 'absolute', left: 0, top: f.y, width: FISH.w * f.s, height: FISH.h * f.s }, at(width * f.rest)]} loop={moving && loop({ '0%': at(from), '100%': at(to) }, 15000, 'linear', -15000 * f.rest)}>
+            <Moving style={styles.fill} loop={moving && sway([{ translateY: 0 }, { rotate: '-4deg' }], [{ translateY: 5 }, { rotate: '4deg' }], 1500 + i * 300)}>
               <SvgXml xml={f.xml} width="100%" height="100%" />
-            </Animated.View>
-          </Animated.View>
+            </Moving>
+          </Moving>
         )
       })}
     </View>
@@ -79,10 +80,12 @@ export function Floor() {
   return (
     <View pointerEvents="none" accessibilityElementsHidden onLayout={onLayout} style={styles.floor}>
       {[{ x: 14, s: 1, b: 58 }, { x: 52, s: 0.7, b: 62 }, { x: width * 0.56, s: 0.85, b: 62 }].map((q, i) => (
-        <Animated.View key={i} style={[{ position: 'absolute', left: q.x, bottom: q.b, width: WEED.w * q.s, height: WEED.h * q.s, transformOrigin: 'bottom' }, moving && sway([{ skewX: '-5deg' }], [{ skewX: '6deg' }], 3200 + i * 500, -i * 900)]}>
+        <Moving key={i} style={{ position: 'absolute', left: q.x, bottom: q.b, width: WEED.w * q.s, height: WEED.h * q.s, transformOrigin: 'bottom' }} loop={moving && sway([{ skewX: '-5deg' }], [{ skewX: '6deg' }], 3200 + i * 500, -i * 900)}>
           <SvgXml xml={plant} width="100%" height="100%" />
-        </Animated.View>
+        </Moving>
       ))}
+      {/* More sand, for when you pull the page up past its end. */}
+      <View style={[styles.under, { backgroundColor: p.hillMid }]} />
       <View style={styles.sand}>
         <SvgXml xml={ground} width="100%" height="100%" />
       </View>
@@ -99,5 +102,6 @@ const styles = StyleSheet.create({
   swim: { height: 48, marginHorizontal: -16, marginVertical: -10, overflow: 'hidden' },
   // Cancels the page's margins, so the sand runs edge to edge and on behind the glass tabs.
   floor: { height: FLOOR + 24, marginHorizontal: -16, marginBottom: -48 },
+  under: { position: 'absolute', left: 0, right: 0, top: FLOOR + 22, height: 700 },
   sand: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FLOOR },
 })

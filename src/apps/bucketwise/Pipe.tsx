@@ -1,13 +1,14 @@
 import { router } from 'expo-router'
 import { memo, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
-import Animated from 'react-native-reanimated'
 import { SvgXml } from 'react-native-svg'
+import { loop, sway, type Moves } from '../../kit/moves'
+import { Moving } from '../../kit/Moving'
 import { dollars } from '../../kit/text'
 import { SERIF, useDark } from '../../kit/theme'
 import type { Drinker } from './core/groups'
 import { INCOME } from './core/spending'
-import { loop, sway, useMoving, type Moves } from './motion'
+import { useMoving } from './motion'
 import { AT, BASE, cloud, CLOUD, drinker, glassPipe, paint, park, pipeWater, shape, swimmer, SWIMMER, WAVE, waves, type Mood, type Paint } from './pipeArt'
 import { useScale } from './useScale'
 
@@ -38,13 +39,13 @@ function Dashes({ box, k, p, across = false, moving }: { box: ReturnType<Fit>; k
   const to = (n: number) => ({ transform: [across ? { translateX: n } : { translateY: n }] as Moves })
   return (
     <View pointerEvents="none" style={[box, styles.clip]}>
-      <Animated.View style={[StyleSheet.absoluteFill, moving && loop({ '0%': to(0), '100%': to(LOOP * k) }, across ? 1400 : 560)]}>
+      <Moving style={StyleSheet.absoluteFill} loop={moving && loop({ '0%': to(0), '100%': to(LOOP * k) }, across ? 1400 : 560)}>
         {Array.from({ length: lanes * (Math.ceil(long / LOOP) + 1) }, (_, i) => {
           const lane = i % lanes, along = (Math.floor(i / lanes) - 1) * LOOP + lane * 29, side = (wide * (lane + 0.5)) / lanes - 1.2
           const [left, top, width, height] = across ? [along, side, 20, 2.4] : [side, along, 2.4, 20 - lane * 4]
           return <View key={i} style={[styles.dash, { left: left * k, top: top * k, width: width * k, height: height * k, backgroundColor: p.shine }]} />
         })}
-      </Animated.View>
+      </Moving>
     </View>
   )
 }
@@ -55,17 +56,16 @@ function Drip({ fit, k, p, x, fall, size, count, moving }: { fit: Fit; k: number
   return Array.from({ length: count }, (_, i) => {
     const at = (y: number, scale: number) => [{ translateY: y * k }, { scale }, { rotate: '45deg' }] as Moves
     return (
-      <Animated.View
+      <Moving
         key={i}
         pointerEvents="none"
         style={[
           fit(x - size / 2, BASE + 5, size, size),
           styles.drop,
           { borderRadius: size * k, borderTopLeftRadius: 1, backgroundColor: p.water },
-          moving
-            ? loop({ '0%': { opacity: 1, transform: at(0, 0.1) }, '35%': { opacity: 1, transform: at(3, 1) }, '96%': { opacity: 1, transform: at(fall, 1) }, '100%': { opacity: 0, transform: at(fall, 0.4) } }, ms, 'ease-in', (-i * ms) / count)
-            : { transform: at((fall * (i + 0.4)) / count, 1) },
+          { transform: at((fall * (i + 0.4)) / count, 1) },
         ]}
+        loop={moving && loop({ '0%': { opacity: 1, transform: at(0, 0.1) }, '35%': { opacity: 1, transform: at(3, 1) }, '96%': { opacity: 1, transform: at(fall, 1) }, '100%': { opacity: 0, transform: at(fall, 0.4) } }, ms, 'ease-in', (-i * ms) / count)}
       />
     )
   })
@@ -77,16 +77,15 @@ function Splash({ fit, p, x, y, moving }: { fit: Fit; p: Paint; x: number; y: nu
     const size = 5 + (i % 3) * 1.5, out = side * (14 + i * 5)
     const at = (dx: number, dy: number) => [{ translateX: dx }, { translateY: dy }] as Moves
     return (
-      <Animated.View
+      <Moving
         key={i}
         pointerEvents="none"
         style={[
           fit(x + side * 14 - size / 2, y - 4, size, size),
           { borderRadius: size, backgroundColor: p.water },
-          moving
-            ? loop({ '0%': { opacity: 1, transform: at(0, 0) }, '35%': { opacity: 1, transform: at(out * 0.5, -16) }, '100%': { opacity: 0, transform: at(out, 58) } }, 950, 'linear', -i * 160)
-            : { transform: at(out * 0.5, -12 + i * 4) },
+          { transform: at(out * 0.5, -12 + i * 4) },
         ]}
+        loop={moving && loop({ '0%': { opacity: 1, transform: at(0, 0) }, '35%': { opacity: 1, transform: at(out * 0.5, -16) }, '100%': { opacity: 0, transform: at(out, 58) } }, 950, 'linear', -i * 160)}
       />
     )
   })
@@ -146,9 +145,9 @@ export function Pipe({ list, income, kept, saved, month, when }: {
     const s = shape(d.size), mouth = d.y + s.mouthY, gush = d.leak >= 5
     return (
       <View key={d.id} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        <Animated.View pointerEvents="none" style={[fit(d.x + s.box.x, d.y + s.box.y, s.box.w, s.box.h), { transformOrigin: 'bottom' }, moving && sway([{ scaleX: 1 }, { scaleY: 1 }], [{ scaleX: 1.04 }, { scaleY: 0.965 }], 760, -d.x * 7)]}>
+        <Moving pointerEvents="none" style={[fit(d.x + s.box.x, d.y + s.box.y, s.box.w, s.box.h), { transformOrigin: 'bottom' }]} loop={moving && sway([{ scaleX: 1 }, { scaleY: 1 }], [{ scaleX: 1.04 }, { scaleY: 0.965 }], 760, -d.x * 7)}>
           <Drinking p={p} id={d.id} look={d.look} size={d.size} mood={d.mood} used={d.used} />
-        </Animated.View>
+        </Moving>
         {gush && (
           <>
             <View pointerEvents="none" style={[fit(d.x - d.leak / 2, BASE + 4, d.leak, mouth + 3 - BASE), styles.stream, { backgroundColor: p.water, borderColor: p.line }]} />
@@ -186,9 +185,9 @@ export function Pipe({ list, income, kept, saved, month, when }: {
       <View style={[styles.sky, { backgroundColor: p.sky }]} />
       <View style={[StyleSheet.absoluteFill, { bottom: (AT.end - AT.far) * k, backgroundImage: `linear-gradient(to bottom, ${p.sky}, ${p.skyLow})` }]} />
       {[{ x: 296, y: 10, s: 0.8 }, { x: 44, y: 150, s: 1 }, { x: 262, y: 168, s: 0.8 }].map((q, i) => (
-        <Animated.View key={i} pointerEvents="none" style={[fit(q.x, q.y, CLOUD.w * q.s, CLOUD.h * q.s), moving && sway([{ translateX: -10 }], [{ translateX: 14 }], 13000 + i * 4000, -i * 5000)]}>
+        <Moving key={i} pointerEvents="none" style={fit(q.x, q.y, CLOUD.w * q.s, CLOUD.h * q.s)} loop={moving && sway([{ translateX: -10 }], [{ translateX: 14 }], 13000 + i * 4000, -i * 5000)}>
           <SvgXml xml={puff} width="100%" height="100%" />
-        </Animated.View>
+        </Moving>
       ))}
       <Art xml={scene} style={whole} />
       <Pressable accessibilityRole="button" accessibilityLabel={`Money in, ${dollars(income)}`} onPress={() => open(Object.keys(INCOME), 'Money in')} style={({ pressed }) => [fit(left + 20 / k, 0, 190, 62), styles.in, pressed && { opacity: 0.6 }]}>
@@ -201,19 +200,19 @@ export function Pipe({ list, income, kept, saved, month, when }: {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {!dry && (
           <View style={[fit(left, AT.surface - 7, width, AT.end - AT.surface + 8), styles.clip]}>
-            <Animated.View style={[{ width: Math.ceil(width / WAVE + 1) * WAVE * k, height: '100%' }, moving && loop({ '0%': { transform: [{ translateX: -WAVE * k }] }, '100%': { transform: [{ translateX: 0 }] } }, 3400)]}>
+            <Moving style={{ width: Math.ceil(width / WAVE + 1) * WAVE * k, height: '100%' }} loop={moving && loop({ '0%': { transform: [{ translateX: -WAVE * k }] }, '100%': { transform: [{ translateX: 0 }] } }, 3400)}>
               <SvgXml xml={sea} width="100%" height="100%" />
-            </Animated.View>
+            </Moving>
           </View>
         )}
-        <Animated.View style={[fit((SWIM[list.length] ?? SWIM.at(-1)!) - SWIMMER.w / 2, AT.surface + (dry ? 26 : 9) - SWIMMER.line, SWIMMER.w, SWIMMER.h), moving && !dry && sway([{ translateY: 0 }, { rotate: '-2deg' }], [{ translateY: 4 }, { rotate: '3deg' }], 2800)]}>
+        <Moving style={fit((SWIM[list.length] ?? SWIM.at(-1)!) - SWIMMER.w / 2, AT.surface + (dry ? 26 : 9) - SWIMMER.line, SWIMMER.w, SWIMMER.h)} loop={moving && !dry && sway([{ translateY: 0 }, { rotate: '-2deg' }], [{ translateY: 4 }, { rotate: '3deg' }], 2800)}>
           <SvgXml xml={swimmer(p, dry ? 'dry' : kept < -0.5 ? 'worried' : 'good')} width="100%" height="100%" />
-        </Animated.View>
+        </Moving>
         {drain > 0 && (
           <>
             <View style={[fit(AT.drain - drain / 2, BASE - 6, drain, AT.surface - BASE + 8), styles.stream, { backgroundColor: p.water, borderColor: p.line }]} />
             <Dashes box={fit(AT.drain - drain / 2, BASE + 6, drain, AT.surface - BASE - 6)} k={k} p={p} moving={moving} />
-            <Animated.View style={[fit(AT.drain - drain / 2 - 9, AT.surface - 2, drain + 18, 8), styles.round, { backgroundColor: p.shine }, moving && sway([{ scaleX: 1 }], [{ scaleX: 1.18 }], 620)]} />
+            <Moving style={[fit(AT.drain - drain / 2 - 9, AT.surface - 2, drain + 18, 8), styles.round, { backgroundColor: p.shine }]} loop={moving && sway([{ scaleX: 1 }], [{ scaleX: 1.18 }], 620)} />
           </>
         )}
         <Art xml={pipeWater(p, at, start, after)} style={fit(left, 0, width, AT.pool)} />

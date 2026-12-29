@@ -44,12 +44,16 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/04-group-typed
 - tapOn: Cancel
 - tapOn: Close
+# The Month tab's picture is called Calendar too, so this looks for the switch by its other half.
 - scrollUntilVisible:
-    element: Calendar
+    element: Budget
     timeout: 180000
     direction: UP
     centerElement: true
-- tapOn: Calendar
+- tapOn:
+    text: Calendar
+    rightOf: Budget
+- assertVisible: The stronger the color.*
 - takeScreenshot: pictures/05-calendar
 - tapOn: Earlier month
 - scrollUntilVisible:
