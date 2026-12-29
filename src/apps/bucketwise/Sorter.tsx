@@ -19,7 +19,7 @@ interface Answer { id: string; name: string; label: string; category: string; be
 
 /** Answers that aren't one of your groups, where they are likely. */
 const ALSO: Record<Question, [out: string[], into: string[]]> = {
-  person: [[], ['moneyin']], out: [['saving', 'invest', 'transfer'], []], in: [[], ['income', 'moneyin', 'transfer']], card: [['card'], []], unsure: [[], []],
+  person: [[], []], out: [['saving', 'invest', 'transfer'], []], in: [[], ['income', 'moneyin', 'transfer']], card: [['card'], []], unsure: [[], []],
 }
 
 const open = (id: string) => router.push({ pathname: '/bucketwise/transaction', params: { id } })
