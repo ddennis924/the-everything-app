@@ -1,45 +1,32 @@
-Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
- > Flow tour
-Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-Assert that "Bucketwise" is visible... COMPLETED
-Take screenshot pictures/01-home... COMPLETED
-Tap on "Bucketwise"... COMPLETED
-Tap on "See an example first"... COMPLETED
-Assert that ".*came in and.*" is visible... COMPLETED
-Take screenshot pictures/02-month... COMPLETED
-Scrolling DOWN until "Groceries.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
-Take screenshot pictures/03-month-budget... COMPLETED
-Tap on "Groceries.*"... COMPLETED
-Assert that "Planned each month" is visible... COMPLETED
-Take screenshot pictures/04-line... COMPLETED
-Tap on "Close"... COMPLETED
-Scrolling UP until "Calendar" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
-Tap on "Calendar"... COMPLETED
-Take screenshot pictures/05-calendar... COMPLETED
-Tap on "Earlier month"... COMPLETED
-Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
-Take screenshot pictures/06-earlier-month... COMPLETED
-Tap on "Later month"... COMPLETED
-Scrolling UP until "Zelle Payment to Sam.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
-Tap on "Zelle Payment to Sam.*"... COMPLETED
-Assert that "What was this.*" is visible... COMPLETED
-Take screenshot pictures/07-question... COMPLETED
-Tap on "Close"... COMPLETED
-Tap on "Plan"... COMPLETED
-Assert that ".*short of your goals.*" is visible... COMPLETED
-Take screenshot pictures/08-plan... COMPLETED
-Tap on "More for Emergency fund"... COMPLETED
-Assert that "Move down" is visible... COMPLETED
-Take screenshot pictures/09-goal-menu... COMPLETED
-Tap on "Edit"... COMPLETED
-Assert that "Edit goal" is visible... COMPLETED
-Take screenshot pictures/10-goal... COMPLETED
-Tap on "Cancel"... COMPLETED
-Tap on "Income"... COMPLETED
-Assert that "Take-home pay each month" is visible... COMPLETED
-Take screenshot pictures/11-income... COMPLETED
-Tap on "Accounts"... COMPLETED
-Assert that "Sample Bank" is visible... COMPLETED
-Take screenshot pictures/12-accounts... COMPLETED
-Tap on "All apps"... COMPLETED
-Assert that "Everything" is visible... COMPLETED
+
+iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
+
+The stack trace was:
+xcuitest.installer.LocalXCTestInstaller$IOSDriverTimeoutException: iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
+	at xcuitest.installer.LocalXCTestInstaller.start$lambda$3(LocalXCTestInstaller.kt:134)
+	at maestro.utils.Metrics.measured(Metrics.kt:48)
+	at xcuitest.installer.LocalXCTestInstaller.start(LocalXCTestInstaller.kt:104)
+	at xcuitest.XCTestDriverClient.restartXCTestRunner(XCTestDriverClient.kt:60)
+	at ios.xctest.XCTestIOSDevice.open(XCTestIOSDevice.kt:25)
+	at ios.LocalIOSDevice.open(LocalIOSDevice.kt:27)
+	at maestro.drivers.IOSDriver.open$lambda$3(IOSDriver.kt:96)
+	at maestro.utils.Metrics.measured(Metrics.kt:48)
+	at maestro.utils.Metrics.measured$default(Metrics.kt:42)
+	at maestro.drivers.IOSDriver.open(IOSDriver.kt:95)
+	at maestro.Maestro$Companion.ios(Maestro.kt:806)
+	at maestro.cli.session.MaestroSessionManager.createIOS(MaestroSessionManager.kt:444)
+	at maestro.cli.session.MaestroSessionManager.createMaestro(MaestroSessionManager.kt:216)
+	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:105)
+	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
+	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
+	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
