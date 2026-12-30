@@ -93,7 +93,7 @@ npm run typecheck
 npm test
 ```
 
-The **simulator** option of the iPhone workflow builds the app, taps through it on a simulated iPhone, keeps pictures in light and dark mode, and measures how hard the app works while nobody touches it. It needs no Apple account.
+The **simulator** option of the iPhone workflow builds the app, taps through it on a simulated iPhone, keeps pictures in light and dark mode, and measures how hard the app works while nobody touches it. It needs no Apple account. It builds the native part only when that changed, and skips what already passed today on the same app.
 
 `tools/iphone.sh` starts a build, waits for it and collects the pictures. `tools/try-changes.sh` tries changes on a copy of an app's data. `CLAUDE.md` has the rest of what an agent needs to work here.
 

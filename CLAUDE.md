@@ -60,8 +60,17 @@ tools/iphone.sh simulator            # taps through the app, in light and dark
 tools/iphone.sh testflight           # sends it to the owner's phone
 ```
 
+A simulator run does only what is left to do, and works that out by itself:
+
+- The native part is built again only when packages, `app.json`, `assets/`, `modules/` or `.github/native/` changed. Everything else in the app takes a minute.
+- Light and dark run at the same time, on a Mac each.
+- A part of the tour that passed today on the same app, with the same steps, isn't run again. So after fixing a step in one part, start a new run: it runs that part alone. After a change to the app, every part runs.
+- A run passes only when every part has passed on that exact app, in light and dark. That is the run TestFlight needs.
+- If one part needs what another did, its file says so: `# Needs: 2-sort`.
+- A new simulator run stops an older one on the same branch and kind of Mac.
+
 - Add `macos-latest` when no Mac with Xcode 27 is free. Apple requires Xcode 27 from April 2027.
-- Look for a run in progress first, and run the script in the background: a build and its tour take about an hour.
+- Look for a run in progress first, and run the script in the background: it can take most of an hour, and longer when no Mac is free.
 - Look at the pictures yourself. A passing tour can still show an ugly page.
 - **Never send a version to TestFlight before its simulator tour passes.** One sent early had fields you couldn't type amounts in.
 - A step that fails in the tour is often about timing. Look at its picture before you change the app.
