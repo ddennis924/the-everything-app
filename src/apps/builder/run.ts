@@ -17,6 +17,8 @@ function protect(v: unknown, deep = 4) {
   for (const k of Object.getOwnPropertyNames(v)) {
     const d = Object.getOwnPropertyDescriptor(v, k)
     if (d && 'value' in d) protect(d.value, deep - 1)
+    // Some tools are only made when something asks for them.
+    else if (d?.get && typeof v === 'object') try { protect((v as Record<string, unknown>)[k], deep - 1) } catch { /* Not on this phone. */ }
   }
 }
 const mayWrite = <T>(o: T): T => {
@@ -54,7 +56,19 @@ const objects = {
     return Object.defineProperty(mayWrite(to), key, { value: d.value })
   },
   defineProperties: undefined,
+  freeze: (o: unknown) => Object.freeze(mayWrite(o)),
+  seal: (o: unknown) => Object.seal(mayWrite(o)),
+  preventExtensions: (o: unknown) => Object.preventExtensions(mayWrite(o)),
 }
+
+/** With a function to change what it reads, `JSON.parse` would also change what that function puts in. */
+const json = Object.freeze({
+  ...view(JSON),
+  parse: (text: string, change?: unknown) => {
+    if (change !== undefined) throw new Error('An app may not change what JSON.parse reads while it reads.')
+    return JSON.parse(text) as unknown
+  },
+})
 
 /** Reads from the internet, and only that. No sign-ins go along. */
 const get = async (address: unknown, how: { method?: string; headers?: Record<string, string>; signal?: AbortSignal } = {}) => {
@@ -68,7 +82,7 @@ function names(): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const n of NAMES) out[n] = typeof real[n] === 'function' ? (/^[A-Z]/.test(n) ? sealed(real[n]) : real[n]) : real[n]
   const ObjectCopy = function (v: unknown) { return Object(v) }
-  return { ...out, Object: Object.freeze(Object.assign(ObjectCopy, objects)), JSON: view(JSON), Math: view(Math), console: view({ log() {}, warn() {}, error() {}, info() {} }), fetch: get, Intl: real.Intl && view(real.Intl) }
+  return { ...out, Object: Object.freeze(Object.assign(ObjectCopy, objects)), JSON: json, Math: view(Math), console: view({ log() {}, warn() {}, error() {}, info() {} }), fetch: get, Intl: real.Intl && view(real.Intl) }
 }
 
 const helpers: Record<string, unknown> = {

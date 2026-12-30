@@ -12,19 +12,31 @@ import { placeFor } from './store'
 // `src/kit/toolbox.ts` has the names. A test checks that this list and that one are the same.
 
 type Any = Record<string, any>
+const COPIED = [Symbol.for('react.memo'), Symbol.for('react.forward_ref')]
+/** A component as an object of its own. If a draft finds a way to change it after all, the other apps still have the real one. */
+const copy = (v: any): any => (typeof v === 'object' && v !== null && COPIED.includes(v.$$typeof) ? { ...v, ...(v.type && { type: copy(v.type) }) } : v)
+const plain = (v: unknown): v is Any => typeof v === 'object' && v !== null && Object.getPrototypeOf(v) === Object.prototype && !('$$typeof' in v)
+/** The same for a group of components, such as `Animated`. */
+export const group = (v: any): any => (plain(v) ? Object.fromEntries(Object.keys(v).map((k) => [k, copy(v[k])])) : copy(v))
+/** Lists and settings of the kit, such as the names of the months, can't be changed by anyone. */
+function still(v: unknown): unknown {
+  if (Array.isArray(v) || (plain(v) && !Object.values(v).some((x) => typeof x === 'function'))) for (const x of Object.values(Object.freeze(v) as object)) still(x)
+  return v
+}
+
 /** A copy of a module, without some of it. Names that start with an underscore never get past the check anyway. */
 function part(from: object, hide: readonly string[] = [], instead: Any = {}): Any {
   const m = from as Any, out: Any = {}
-  for (const k of Object.keys(m)) if (!hide.includes(k) && k !== 'default' && !k.startsWith('_')) out[k] = m[k]
+  for (const k of Object.keys(m)) if (!hide.includes(k) && k !== 'default' && !k.startsWith('_')) out[k] = copy(m[k])
   Object.assign(out, instead)
-  out.default = m.__esModule && m.default && !hide.includes('default') ? m.default : { ...out }
+  out.default = m.__esModule && m.default && !hide.includes('default') ? group(m.default) : { ...out }
   Object.defineProperty(out, '__esModule', { value: true })
   return out
 }
 const only = (from: object, names: readonly string[], instead: Any = {}) => part(Object.fromEntries(names.map((n) => [n, (from as Any)[n]])), [], instead)
 
 const NATIVE = [
-  'AccessibilityInfo', 'ActivityIndicator', 'Alert', 'Animated', 'AppState', 'Dimensions', 'DynamicColorIOS', 'Easing', 'FlatList', 'Image', 'ImageBackground', 'InteractionManager', 'Keyboard', 'KeyboardAvoidingView', 'LayoutAnimation',
+  'AccessibilityInfo', 'ActivityIndicator', 'Alert', 'Animated', 'AppState', 'DynamicColorIOS', 'Easing', 'FlatList', 'Image', 'ImageBackground', 'InteractionManager', 'Keyboard', 'KeyboardAvoidingView', 'LayoutAnimation',
   'PanResponder', 'PixelRatio', 'Platform', 'PlatformColor', 'Pressable', 'RefreshControl', 'ScrollView', 'SectionList', 'Share', 'Switch', 'Text', 'TextInput', 'TouchableHighlight', 'TouchableOpacity', 'TouchableWithoutFeedback',
   'Vibration', 'View', 'VirtualizedList', 'useAnimatedValue', 'useColorScheme', 'useWindowDimensions',
 ] as const
@@ -34,6 +46,8 @@ const link = (url: unknown) => {
   return to
 }
 const native = () => only(RN, NATIVE, {
+  Animated: group(RN.Animated),
+  Dimensions: { get: (of: 'window' | 'screen') => RN.Dimensions.get(of), addEventListener: (what: 'change', f: any) => RN.Dimensions.addEventListener(what, f) },
   Linking: { openURL: async (url: unknown) => RN.Linking.openURL(link(url)), canOpenURL: async (url: unknown) => RN.Linking.canOpenURL(link(url)) },
   Appearance: { getColorScheme: () => RN.Appearance.getColorScheme(), addChangeListener: (f: any) => RN.Appearance.addChangeListener(f) },
   StyleSheet: { create: RN.StyleSheet.create, flatten: RN.StyleSheet.flatten, compose: RN.StyleSheet.compose, absoluteFill: RN.StyleSheet.absoluteFill, hairlineWidth: RN.StyleSheet.hairlineWidth },
@@ -115,7 +129,11 @@ export function toolsFor(folder: string): Tools {
   if (had) return had
   const made = new Map<string, unknown>()
   const tools = Object.fromEntries(Object.entries(list(folder)).map(([name, load]) => [name, () => {
-    if (!made.has(name)) made.set(name, load())
+    if (!made.has(name)) {
+      const tool = load() as Any
+      if (name.startsWith('kit/')) for (const k of Object.keys(tool)) if (k !== 'default') still(tool[k])
+      made.set(name, tool)
+    }
     return made.get(name)
   }]))
   kept.set(folder, tools)
