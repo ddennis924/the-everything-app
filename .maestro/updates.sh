@@ -9,7 +9,8 @@ home=$(xcrun simctl get_app_container "$PHONE" $app app)
 db() { sqlite3 "$(xcrun simctl get_app_container "$PHONE" $app data)/Library/Application Support/.expo-internal/expo-v11.db" "$1" 2>/dev/null; }
 show() { db "select substr(lower(hex(id)),1,8), 'status '||status, 'started '||successful_launch_count, 'failed '||failed_launch_count from updates order by commit_time"; }
 open_app() { xcrun simctl terminate "$PHONE" $app 2>/dev/null; xcrun simctl launch "$PHONE" $app >/dev/null; sleep "$1"; xcrun simctl io "$PHONE" screenshot "$out/$2.png" >/dev/null 2>&1; }
-runs() { xcrun simctl spawn "$PHONE" launchctl list | grep -q "$app"; }
+# Without -q, which stops reading early and makes the list itself fail.
+runs() { xcrun simctl spawn "$PHONE" launchctl list | grep "$app" >/dev/null; }
 newest() { db "select $1 from updates order by commit_time desc limit 1"; }
 # What the phone itself says about updates, for when something goes wrong.
 says() {
