@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { accept, asking, show, takeBack } from '../ask/ask'
 import { askable } from '../ask/apps'
 import { own } from '../ask/own'
+import { NOT_FOR_APPS, TOOLBOX } from '../kit/toolbox'
 import { apps } from './index'
 import { rules } from './rules'
 
@@ -22,6 +23,18 @@ it('keeps every app able to stand alone', () => {
     for (const from of mine.slice(0, 2)) expect(outside(from, mine)).toEqual([])
   }
   expect(outside('src/kit', ['src/kit'])).toEqual([])
+})
+it('keeps an app made the way of APPS.md to its own folder, the kit and the toolbox', () => {
+  for (const { folder } of apps.filter((a) => existsSync(`src/apps/${a.folder}/Page.tsx`))) {
+    expect(folder).toMatch(/^[a-z]+$/)
+    for (const f of readdirSync(`src/apps/${folder}`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))) {
+      const code = readFileSync(`src/apps/${folder}/${f}`, 'utf8').replace(/import type [^\n]+/g, '')
+      const uses = [...code.matchAll(/(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
+      expect(uses.filter((u) => !u.startsWith('.') && !(TOOLBOX as readonly string[]).includes(u)), f).toEqual([])
+      expect(uses.filter((u) => NOT_FOR_APPS.some((n) => u.endsWith(`kit/${n}`))), f).toEqual([])
+      expect(code, f).not.toMatch(/\b(globalThis|NativeModules|TurboModuleRegistry|requireNativeModule|eval|WebView)\b|\bFunction\s*\(/)
+    }
+  }
 })
 it('keeps the wrapper from knowing any one app', () => {
   const names = apps.map((a) => a.folder), inside = (path: string) => names.some((n) => path.startsWith(`src/apps/${n}`) || path.startsWith(`src/app/${n}`))
