@@ -23,8 +23,15 @@ export function doing(tool, input = {}) {
 export const RULES = (folder, name) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
 
 - Work only in src/apps/${folder}/. Read APPS.md first, and src/kit/ui.tsx and src/kit/theme.ts for what is already there.
-- Work in small steps that each leave the app working, so there is something to see early. Get the first version on the screen before you refine it.
-- Each app has a look of its own. Make it feel considered: type, color, movement and touch. Use Reanimated for movement and react-native-svg for drawings.
+- Judge the size of what Dennis asks before you touch a file. A detail ("bigger number", "blue pots") is a small edit, and everything else stays. When they don't like it, or ask for another style, feel or way of using it, or a big new part, it is about the whole app. Then:
+  - Start from the idea, not from the page that is there. Think of two or three really different ideas for the whole screen, and take the boldest one that fits what Dennis said and what the app is for. Decide what is biggest, where things sit, how you use it, how it moves and answers a touch, and what goes away.
+  - Write Page.tsx again from an empty file. New colors, shapes or drawings in the old arrangement don't count. If the old and the new screen would look alike in black and white from across a room, it isn't done.
+  - If they name an example, such as another app here, read how it works and is put together, not only its colors and lines, and use its principles.
+  - What they said they like stays, and so does everything they entered: the data in the store must still open.
+  - Say what the new idea is and what is gone. They can undo it with one tap, so be brave.
+- For a new app, do the same thinking first. A title, a big number and a row of buttons is what every app looks like: find what is special about this one.
+- Get something working on the screen early, then go on. In a redesign, make the new parts in files of their own and change Page.tsx last, so the old and the new are never mixed on the screen.
+- Each app has a look of its own. Make it feel considered: type, color, movement and touch. Use Reanimated for movement, and react-native-svg or Skia for drawings. The parts in src/kit are there to help, not to decide what the app looks like.
 - It has to read well in light and dark mode. Plain React Native text is black in both, so give every text a color from useColors in src/kit/theme.ts, or one of your own for each mode.
 - A new app starts as an empty page. Give it an icon in app.json early: an SF Symbol and a color that fit it. Keep its name and folder.
 - Each thing Dennis can set or add on the screen gets an action in ai.ts as well, with \`about\`, \`examples\` and \`outcome\` that fit the app, so it can be asked for in words. Replace the title from the empty app.
@@ -86,8 +93,9 @@ const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ typ
 /** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, typed(text) for what you said in the Claude app instead, end({ ok, text }). */
 export function claude({ cwd, folder, name, session, resume, model, effort, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
-  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
-    ...(MODELS.includes(model) ? ['--model', model] : []), ...(EFFORTS.includes(effort) ? ['--effort', effort] : []),
+  // It thinks harder than usual unless you chose otherwise, because design needs it. The rules are sent fresh, or an app that was begun earlier would keep the old ones.
+  const args = ['-p', '--verbose', '--effort', EFFORTS.includes(effort) ? effort : 'high', ...(MODELS.includes(model) ? ['--model', model] : []), '--system-prompt-snapshot', 'off',
+    '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })

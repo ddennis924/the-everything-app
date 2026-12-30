@@ -18315,7 +18315,7 @@ const rules = {
 						"Medium",
 						"High"
 					],
-					about: "High thinks longer and uses more of the plan. Automatic is the usual choice."
+					about: "Low answers sooner and uses less of the plan. Automatic is the usual choice, and thinks as long as High."
 				}
 			}, (d, { model, effort }) => ({
 				...d,

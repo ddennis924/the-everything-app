@@ -16,7 +16,7 @@ export const rules: AppRules<Data> = {
     show_unfinished: action('Shows or hides unfinished apps on the home screen.', { show: { kind: 'yes', about: 'True shows them.', needed: true } }, (d: Data, { show }) => ({ ...d, home: show })),
     choose_model: action('Chooses which Claude builds the apps, and how long it thinks. It starts with the next thing the person says in the Builder.', {
       model: { kind: 'text', options: MODELS, about: 'Opus is the most capable, Sonnet is quicker, Haiku is the quickest. Automatic is the usual choice.' },
-      effort: { kind: 'text', options: EFFORTS, about: 'High thinks longer and uses more of the plan. Automatic is the usual choice.' },
+      effort: { kind: 'text', options: EFFORTS, about: 'Low answers sooner and uses less of the plan. Automatic is the usual choice, and thinks as long as High.' },
     }, (d: Data, { model, effort }) => ({ ...d, model: (model as Data['model'] | undefined) ?? d.model, effort: (effort as Data['effort'] | undefined) ?? d.effort })),
   },
   // The server doesn't have the drafts: they stay on the phone. Then it says nothing about them.
