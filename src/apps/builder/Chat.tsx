@@ -36,7 +36,7 @@ export function Chat({ app, problem, onSend, onStop }: { app: Open | null; probl
     <View style={[s.panel, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={tall ? 'Make the chat smaller' : 'Show the whole chat'} onPress={() => setTall(!tall)} style={s.top}>
         <View style={[s.grab, { backgroundColor: c.faint }]} />
-        {!tall && (problem ? <Body small soft>{problem}</Body> : app?.busy ? <Busy says={app.busy} /> : <Body small soft={!last} style={s.last}>{last?.text ?? (app ? 'Say what this app should be.' : 'Connecting')}</Body>)}
+        {!tall && (problem ? <Body small soft>{problem}</Body> : app?.busy ? <Busy says={app.busy} /> : <Body small soft={!last} style={s.last}>{last?.text ?? (app ? 'Say what to change, and it changes above.' : 'Connecting')}</Body>)}
       </Pressable>
       {tall && (
         <FlatList

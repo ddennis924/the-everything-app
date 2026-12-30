@@ -32,7 +32,7 @@ const signedIn = () => {
 
 /** A short name for an app, from what you want it to do. */
 export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => {
-  const run = execFile(command, ['-p', '--model', 'haiku', '--tools', '', `Give this iPhone app a name of one short, plain word, or two if it must be. Answer with the name alone.\n\n${wish}`], { env: signedIn(), timeout: 20_000 }, (e, out) => {
+  const run = execFile(command, ['-p', `Give this iPhone app a name of one short, plain word, or two if it must be. Answer with the name alone.\n\n${wish}`, '--model', 'haiku', '--tools', ''], { env: signedIn(), timeout: 20_000 }, (e, out) => {
     const name = String(out).trim().replace(/[^\p{L} ]/gu, '').split(/\s+/).slice(0, 2).join(' ')
     if (e || name.length < 2 || name.length > 24) bad(e ?? new Error('No name'))
     else good(name)

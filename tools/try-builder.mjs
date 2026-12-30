@@ -2,7 +2,7 @@
 //   node tools/try-builder.mjs           checks it, in about a minute
 //   node tools/try-builder.mjs --stay    keeps it running, and prints the code to paste into the app
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -15,7 +15,8 @@ const here = resolve(import.meta.dirname, '..'), stay = process.argv.includes('-
 const git = (...a) => execFileSync('git', ['-c', 'user.name=Try', '-c', 'user.email=try@localhost', ...a], { cwd: repo, encoding: 'utf8' }).trim()
 execFileSync('git', ['clone', '-q', '--depth', '1', `file://${here}`, repo])
 for (const f of execFileSync('git', ['ls-files', '-mo', '--exclude-standard'], { cwd: here, encoding: 'utf8' }).split('\n').filter(Boolean)) existsSync(join(here, f)) ? cpSync(join(here, f), join(repo, f)) : rmSync(join(repo, f))
-execFileSync('cp', ['-al', join(here, 'node_modules'), join(repo, 'node_modules')])
+symlinkSync(realpathSync(join(here, 'node_modules')), join(repo, 'node_modules'))
+appendFileSync(join(repo, '.git/info/exclude'), 'node_modules\n')
 git('add', '-A')
 git('commit', '-q', '--allow-empty', '-m', 'What is here now')
 const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: standin, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
