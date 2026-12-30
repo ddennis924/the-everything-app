@@ -1,0 +1,45 @@
+# How an app plugs in
+
+One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only, such as `bingo`. Built this way, an app works in Everything, works alone, can be changed by asking, and can be opened in the builder and changed while you use it.
+
+| File | What it is |
+|---|---|
+| `app.json` | Name, folder, SF Symbol, color, first screen (`/<name>`) and bundle ID (`app.<name>.q7m4x2`) |
+| `core.ts` (or `core/`) | The app's data and its rules. No screens and nothing from the phone, so tests and the server can run it |
+| `ai.ts` | `export const rules: AppRules<Data>`: what an AI sees, and every change it may make. See `src/kit/actions.ts` |
+| `store.ts` | `export const store = saved<Data>('<name>', empty)` |
+| `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example } satisfies App<Data>` |
+| `Page.tsx` | The app's screen, as the default export. It takes no props |
+| `<name>.test.ts` | Tests of the rules |
+
+Two small files make it a screen, the same for every app:
+
+```tsx
+// src/app/<name>/index.tsx
+export { default } from '../../apps/<name>/Page'
+```
+```tsx
+// src/app/<name>/_layout.tsx
+import { Stack } from 'expo-router'
+import { TabBar } from '../../kit/nav'
+export { Trouble as ErrorBoundary } from '../../kit/Trouble'
+export default () => <Stack screenOptions={{ headerTransparent: true, title: '' }}><Stack.Screen name="index" /></Stack>
+```
+
+Put `<TabBar />` in the page's route or layout when it needs the "All apps" button in the bar. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
+
+## Rules
+
+- **Imports.** Its own folder, `src/kit/` (not `secrets`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **`Page.tsx` is all the builder shows.** Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
+- **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
+- **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.
+- **No knobs only a hand can turn.** Every setting has an action in `ai.ts`.
+- **The repository is public.** The code is generic. What Dennis writes in it, such as the squares of a bingo board or the sources of a feed, is data on the phone and never in the code, tests or examples.
+- **Storage keys** start with the app's folder name.
+- **Movement** stops off screen, in Low Power Mode and with Reduce Motion. Use `src/kit/Moving.tsx` for what repeats.
+- **Anything from the internet** can be wrong, slow or missing. Show what you had, and say so.
+
+## When something fails
+
+A failing screen shows `Trouble` in its own place, and the home screen and other apps go on. Loading is shared, so an app must not throw while its files load: read saved data with `saved`, and do nothing else outside a function. The tests load every app before it is sent.
