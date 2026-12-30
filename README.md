@@ -124,7 +124,7 @@ Builder is an app in Everything that makes the others. You say what you want, it
 
 What the check can't stop: an unfinished app that sends out what you type into that same app, one that asks for a password it shouldn't, one that is slow, and a mistake in the check itself. So don't type anything secret into an unfinished app.
 
-To set up the server, run this on it and paste the code it ends with into the Builder:
+To set up the server, run this on it. It ends with how to show the code for the Builder. If someone saw that code, `builder/renew.sh` replaces the key and the pass in it:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/ddennis924/the-everything-app/main/builder/setup.sh -o b.sh && bash b.sh
