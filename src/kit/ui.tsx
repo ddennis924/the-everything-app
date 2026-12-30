@@ -395,11 +395,11 @@ export function Notice({ children, warning, action, onPress }: { children: React
   )
 }
 
-export function TextButton({ label, onPress, bold }: { label: string; onPress: () => void; bold?: boolean }) {
+export function TextButton({ label, onPress, bold, color }: { label: string; onPress: () => void; bold?: boolean; color?: ColorValue }) {
   const c = useColors()
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={12} style={({ pressed }) => [s.textButton, pressed && { opacity: 0.5 }]}>
-      <Text style={[s.body, { color: c.tint }, bold && s.bold]}>{label}</Text>
+      <Text style={[s.body, { color: color ?? c.tint }, bold && s.bold]}>{label}</Text>
     </Pressable>
   )
 }

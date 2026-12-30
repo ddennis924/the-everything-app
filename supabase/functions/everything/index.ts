@@ -17508,7 +17508,7 @@ const holdersOrNone = (d) => [...holders(d), {
 }];
 const groups = (d) => d.groups, goals = (d) => d.goals, jobsOf = (d) => d.profile.jobs;
 const paid = (d, id) => sure(d.transactions.find((t) => t.id === id), `There is no payment with the id "${id}".`);
-const actions = {
+const actions$1 = {
 	set_group_amount: action("Sets how much a spending group may cost each month. Use it to raise, lower or clear a budget.", {
 		group: {
 			kind: "text",
@@ -17947,10 +17947,10 @@ const where = (d, category) => d.groups.find((g) => g.id === category)?.name ?? 
 }[category ?? ""] ?? "Not sorted";
 /** Whole dollars when it is, and cents when it isn't, so no difference is hidden by rounding. */
 const money = (n) => Number.isInteger(n) ? dollars(n) : cents(n).replace("+", "");
-const yes = (v) => v ? "Yes" : "No", percent = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${money(n)} a month`;
+const yes$1 = (v) => v ? "Yes" : "No", percent = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${money(n)} a month`;
 const kinds = (holds) => holds.map((k) => CATEGORIES[k] ?? k).join(", ") || "only what you put in it";
 /** Everything that differs, worked out from the two versions themselves. */
-function lines(a, b) {
+function lines$1(a, b) {
 	const out = [];
 	const put = (what, was, now) => void (was !== now && out.push({
 		what,
@@ -17997,8 +17997,8 @@ function lines(a, b) {
 			put(`${name}: type`, was.kind === "bucket" ? "Bucket" : "Long-term", now.kind === "bucket" ? "Bucket" : "Long-term");
 			put(`${name}: money so far`, kept(was, a), kept(now, b));
 			put(`${name}: yearly return`, percent(was.returnPct), percent(now.returnPct));
-			put(`${name}: grows with inflation`, yes(was.inflate), yes(now.inflate));
-			put(`${name}: counts workplace retirement`, yes(was.payroll), yes(now.payroll));
+			put(`${name}: grows with inflation`, yes$1(was.inflate), yes$1(now.inflate));
+			put(`${name}: counts workplace retirement`, yes$1(was.payroll), yes$1(now.payroll));
 		}
 	}
 	const both = (x, y) => x.filter((g) => y.some((h) => h.id === g.id)).map((g) => g.id);
@@ -18022,13 +18022,13 @@ function lines(a, b) {
 			now: `New job, ${job(now)}`
 		});
 		else put(name, job(was), job(now));
-		put(`${name}: self-employed`, yes(from.kind === "self"), yes(now.kind === "self"));
+		put(`${name}: self-employed`, yes$1(from.kind === "self"), yes$1(now.kind === "self"));
 		put(`${name}: whose`, from.who === "you" ? "Yours" : "Your spouse's", now.who === "you" ? "Yours" : "Your spouse's");
 		if (now.unit === "hour") put(`${name}: hours a week`, String(from.hoursPerWeek), String(now.hoursPerWeek));
 		put(`${name}: bonus`, money(from.bonus), money(now.bonus));
 		if (now.bonus) put(`${name}: bonus month`, MONTHS[from.bonusMonth - 1], MONTHS[now.bonusMonth - 1]);
 		put(`${name}: into retirement`, percent(from.retirementPct), percent(now.retirementPct));
-		put(`${name}: Roth`, yes(from.retirementRoth), yes(now.retirementRoth));
+		put(`${name}: Roth`, yes$1(from.retirementRoth), yes$1(now.retirementRoth));
 		put(`${name}: employer match`, percent(from.matchPct), percent(now.matchPct));
 		put(`${name}: health premiums`, monthly(from.healthMonthly), monthly(now.healthMonthly));
 		put(`${name}: HSA`, monthly(from.hsaMonthly), monthly(now.hsaMonthly));
@@ -18037,17 +18037,17 @@ function lines(a, b) {
 	const p = a.profile, q = b.profile, filing = (x) => STATUSES.find(([k]) => k === x.status)[1];
 	put("Tax year", String(p.taxYear), String(q.taxYear));
 	put("State", STATES[p.state], STATES[q.state]);
-	put("New York City", yes(p.nyc), yes(q.nyc));
+	put("New York City", yes$1(p.nyc), yes$1(q.nyc));
 	put("Filing", filing(p), filing(q));
 	put("Children under 17", String(p.kids), String(q.kids));
 	put("City or county income tax", percent(p.localPct), percent(q.localPct));
-	put("50 or older", yes(p.over50You), yes(q.over50You));
-	put("Spouse 50 or older", yes(p.over50Spouse), yes(q.over50Spouse));
+	put("50 or older", yes$1(p.over50You), yes$1(q.over50You));
+	put("Spouse 50 or older", yes$1(p.over50Spouse), yes$1(q.over50Spouse));
 	put("Other income a year", money(p.otherIncome), money(q.otherIncome));
 	put("Property tax a year", money(p.propertyTax), money(q.propertyTax));
 	put("Other deductions a year", money(p.itemized), money(q.itemized));
 	put("Inflation a year", percent(a.settings.inflationPct), percent(b.settings.inflationPct));
-	put("Bonuses go to goals", yes(a.settings.bonusToGoals), yes(b.settings.bonusToGoals));
+	put("Bonuses go to goals", yes$1(a.settings.bonusToGoals), yes$1(b.settings.bonusToGoals));
 	put("Usual spending is averaged over", plural(a.settings.spendingMonths, "month"), plural(b.settings.spendingMonths, "month"));
 	const gone = new Set(a.groups.filter((g) => !b.groups.some((h) => h.id === g.id)).map((g) => g.id));
 	for (const key of /* @__PURE__ */ new Set([...Object.keys(a.rules), ...Object.keys(b.rules)])) {
@@ -18073,15 +18073,13 @@ function outcome(d) {
 	const late = plan.goals.filter((g) => g.goal.mode === "target" && (g.status === "late" || g.status === "short")).map((g) => g.goal.name);
 	return `Take-home pay is ${dollars(income.month.net)} a month and spending ${dollars(spend)}. ${before} ${dollars(amount)} ${after}.${late.length ? ` Behind: ${late.join(", ")}.` : ""}`;
 }
-// src/apps/rules.ts
-/** What an AI can see and change in every app. It has nothing from the phone in it, so the server and the tools can use it. */
-const rules = { Bucketwise: {
+const rules$2 = {
 	about: "Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings. Plaid keys, connecting or disconnecting a bank, and erasing everything are done by hand, under Accounts.",
 	shares: "groups, goals, income, account balances and monthly totals",
 	examples: ["Can I afford $300 a month for a car?", "Lower Food to $500 a month"],
-	actions,
+	actions: actions$1,
 	outcome,
-	lines,
+	lines: lines$1,
 	restore: (before) => (d) => ({
 		...restoreChoices(before)(d),
 		profile: before.profile,
@@ -18250,7 +18248,274 @@ const rules = { Bucketwise: {
 			};
 		}
 	}
-} };
+};
+// src/apps/replies/core.ts
+/** The messaging apps it knows: what iOS calls each one, and the link that opens it. */
+const APPS = [
+	{
+		name: "Messages",
+		id: "com.apple.MobileSMS",
+		link: "sms:"
+	},
+	{
+		name: "WhatsApp",
+		id: "net.whatsapp.WhatsApp",
+		link: "whatsapp://"
+	},
+	{
+		name: "Instagram",
+		id: "com.burbn.instagram",
+		link: "instagram://"
+	},
+	{
+		name: "Messenger",
+		id: "com.facebook.Messenger",
+		link: "fb-messenger://"
+	},
+	{
+		name: "Telegram",
+		id: "ph.telegra.Telegraph",
+		link: "tg://"
+	},
+	{
+		name: "Signal",
+		id: "org.whispersystems.signal",
+		link: "sgnl://"
+	},
+	{
+		name: "Discord",
+		id: "com.hammerandchisel.discord",
+		link: "discord://"
+	},
+	{
+		name: "Slack",
+		id: "com.tinyspeck.chatlyio",
+		link: "slack://"
+	},
+	{
+		name: "WeChat",
+		id: "com.tencent.xin",
+		link: "weixin://"
+	},
+	{
+		name: "LINE",
+		id: "jp.naver.line",
+		link: "line://"
+	},
+	{
+		name: "Mail",
+		id: "com.apple.mobilemail",
+		link: "message://"
+	},
+	{
+		name: "Gmail",
+		id: "com.google.Gmail",
+		link: "googlegmail://"
+	}
+];
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const DAY = 864e5;
+/** Days on the calendar, so last night counts as one. */
+const daysWaiting = (p, now = Date.now()) => Math.max(0, Math.round((Date.parse(today(new Date(now))) - Date.parse(today(new Date(p.since)))) / DAY));
+const daysAgo = (days, now = Date.now()) => now - days * DAY;
+/** Longest wait first. */
+const inOrder = (people) => [...people].sort((a, b) => a.since - b.since);
+const waited = (days) => days ? plural(days, "day") : "today";
+const newPerson = () => ({
+	id: newId(),
+	name: "",
+	since: Date.now()
+});
+const savePerson = (p) => (d) => ({
+	...d,
+	people: d.people.some((x) => x.id === p.id) ? d.people.map((x) => x.id === p.id ? p : x) : [...d.people, p]
+});
+const replied = (id) => (d) => ({
+	...d,
+	people: d.people.filter((p) => p.id !== id)
+});
+/** Leaves this name out from now on, or lets it in again. */
+const setNever = (name, never) => (d) => {
+	const rest = d.never.filter((n) => !same(n, name));
+	return never ? {
+		...d,
+		never: [...rest, name.trim()],
+		people: d.people.filter((p) => !same(p.name, name))
+	} : {
+		...d,
+		never: rest
+	};
+};
+const clock = (hour) => `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+// src/apps/replies/ai.ts
+/** A server's copy comes without the people, so there they are missing. */
+const peopleOf = (d) => d.people;
+/** Finds someone without ever naming the others, because the answer goes to the AI. */
+function person(d, name) {
+	const people = peopleOf(d);
+	if (!people) throw new Unclear("The people in Replies are only on the phone. This has to be asked in the app itself.");
+	const wanted = name.trim().toLowerCase(), exact = people.filter((p) => p.name.toLowerCase() === wanted);
+	const close = exact.length ? exact : people.filter((p) => ` ${p.name.toLowerCase()}`.includes(` ${wanted}`));
+	if (close.length === 1) return close[0];
+	throw new Unclear(close.length ? `More than one person fits "${name}". Ask for the full name.` : `Nobody called "${name}" is waiting.`);
+}
+const actions = {
+	save_person: action("Adds someone who is waiting for a reply from the person, or changes one. Use it for \"remind me to answer Sam\".", {
+		person: {
+			kind: "text",
+			about: "Who to change. Leave it out to add someone."
+		},
+		name: {
+			kind: "text",
+			about: "The name. Needed for someone new."
+		},
+		app: {
+			kind: "text",
+			options: APPS.map((a) => a.name),
+			about: "Where they wrote."
+		},
+		about: {
+			kind: "text",
+			about: "What the reply is about, in a few words. Only if the person said so."
+		},
+		waiting_days: {
+			kind: "number",
+			whole: true,
+			max: 365,
+			about: "How many days they have waited already. 0 is today."
+		}
+	}, (d, v) => {
+		const old = v.person === void 0 ? void 0 : person(d, v.person), name = v.name ?? old?.name;
+		if (!name) throw new Unclear("Say who is waiting.");
+		if (!old && peopleOf(d)?.some((p) => p.name.toLowerCase() === name.toLowerCase())) throw new Unclear(`"${name}" is already waiting.`);
+		return savePerson({
+			...old ?? newPerson(),
+			name,
+			...v.app !== void 0 && { app: v.app },
+			...v.about !== void 0 && { about: v.about },
+			...v.waiting_days !== void 0 && { since: daysAgo(v.waiting_days) }
+		})({
+			...d,
+			people: d.people ?? []
+		});
+	}),
+	replied: action("Takes someone off the list, because they got their reply or need none.", { person: {
+		kind: "text",
+		about: "Who it is.",
+		needed: true
+	} }, (d, v) => replied(person(d, v.person).id)(d)),
+	set_never: action("Never adds messages from this name by itself, for shops, banks and codes. Or lets the name in again.", {
+		name: {
+			kind: "text",
+			about: "The full name, as the notification shows it.",
+			needed: true
+		},
+		never: {
+			kind: "yes",
+			about: "True leaves it out from now on.",
+			needed: true
+		}
+	}, (d, v) => {
+		if (!peopleOf(d)) throw new Unclear("The names in Replies are only on the phone. This has to be asked in the app itself.");
+		return setNever(v.name, v.never)(d);
+	}),
+	set_reminder: action("Changes when the daily reminder comes, or turns it off. It only comes when someone is waiting.", { hour: {
+		kind: "number",
+		whole: true,
+		max: 23,
+		orNone: true,
+		about: "The hour, 0 to 23. Null turns it off.",
+		needed: true
+	} }, (d, v) => ({
+		...d,
+		hour: v.hour
+	})),
+	set_group_chats: action("Changes whether messages in group chats are added too.", { allowed: {
+		kind: "yes",
+		about: "True adds them.",
+		needed: true
+	} }, (d, v) => ({
+		...d,
+		groups: v.allowed
+	})),
+	set_names_for_claude: action("Changes whether Claude sees who is waiting, or only how many. Suggest it only when the person asks for it.", { allowed: {
+		kind: "yes",
+		about: "Claude sees the names.",
+		needed: true
+	} }, (d, v) => ({
+		...d,
+		claude: v.allowed
+	}))
+};
+const wait = (p) => [
+	`Waiting ${daysWaiting(p) ? `for ${waited(daysWaiting(p))}` : "since today"}`,
+	p.app,
+	p.about
+].filter(Boolean).join(", ");
+const time = (hour) => hour === null ? "Off" : `Every day at ${clock(hour)}`, yes = (v) => v ? "Yes" : "No";
+function lines(a, b) {
+	const out = [], before = peopleOf(a) ?? [], after = peopleOf(b) ?? [];
+	const put = (what, was, now) => void (was !== now && out.push({
+		what,
+		was,
+		now
+	}));
+	for (const p of before) {
+		const now = after.find((x) => x.id === p.id);
+		if (now) put(`${p.name}: name`, p.name, now.name);
+		put(now?.name ?? p.name, wait(p), now ? wait(now) : "Off the list");
+	}
+	for (const p of after) if (!before.some((x) => x.id === p.id)) out.push({
+		what: p.name,
+		was: "",
+		now: wait(p)
+	});
+	put("Never added", a.never?.join(", ") || "Nobody", b.never?.join(", ") || "Nobody");
+	put("Reminder", time(a.hour), time(b.hour));
+	put("Add messages in group chats", yes(a.groups), yes(b.groups));
+	put("Let Claude see who is waiting", yes(a.claude), yes(b.claude));
+	return out;
+}
+// src/apps/rules.ts
+/** What an AI can see and change in every app. It has nothing from the phone in it, so the server and the tools can use it. */
+const rules = {
+	Bucketwise: rules$2,
+	Replies: {
+		about: "Replies keeps track of people the person still has to write back to, and how long they have waited. It never has what anyone wrote, and it cannot send a message.",
+		shares: "how many people wait for your reply and your reminder",
+		examples: ["Remind me to write back to Sam", "Move my reply reminder to 8 in the evening"],
+		actions,
+		setup: (d) => {
+			const people = peopleOf(d);
+			return {
+				waiting: !people ? "known only on the phone" : d.claude ? inOrder(people).map((p) => ({
+					name: p.name,
+					app: p.app,
+					about: p.about,
+					days: daysWaiting(p)
+				})) : `${plural(people.length, "name")}, which the person keeps from you. They can say a name themselves, or allow it with set_names_for_claude.`,
+				...people && d.claude && { never_added: d.never },
+				reminder_hour: d.hour,
+				adds_group_chats: d.groups,
+				claude_sees_names: d.claude
+			};
+		},
+		outcome: (d) => {
+			const people = peopleOf(d);
+			if (!people) return "The phone keeps the list.";
+			return people.length ? `${people.length === 1 ? "1 person is" : `${people.length} people are`} waiting for a reply. The longest wait: ${waited(daysWaiting(inOrder(people)[0]))}.` : "Nobody is waiting for a reply.";
+		},
+		lines,
+		restore: (before) => (d) => {
+			const newer = d.people.filter((p) => p.arrived && p.since > (before.heard ?? 0) && !before.people.some((x) => x.id === p.id));
+			return {
+				...before,
+				people: [...before.people, ...newer],
+				heard: d.heard
+			};
+		}
+	}
+};
 // src/server/server.ts
 const hash = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 /** Claude's own key, worked out from the phone's. It opens the tools and nothing else, and doesn't give the phone's key away. */
