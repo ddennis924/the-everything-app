@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Popup } from '../../kit/Sheet'
 import { createStore } from '../../kit/store'
-import { Body, TextButton } from '../../kit/ui'
+import { Body, Held, TextButton } from '../../kit/ui'
 import type { Draft } from './core'
 import { send } from './link'
 import { LayerContext, Overlay, Overlays, type Layer } from './Overlay'
@@ -101,10 +101,12 @@ export function Stage({ folder, draft }: { folder: string; draft: Draft | null }
         <HeaderHeightContext.Provider value={0}>
           <LayerContext.Provider value={layer}>
             <Popup.Provider value={Overlay}>
+              <Held.Provider value>
               <Net key={id} onFail={(e) => fail(id, e)}>
                 <Page />
                 <Overlays of={layer} />
               </Net>
+              </Held.Provider>
             </Popup.Provider>
           </LayerContext.Provider>
         </HeaderHeightContext.Provider>

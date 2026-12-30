@@ -6,7 +6,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HeaderHeightContext, useIsFocused } from 'expo-router/react-navigation'
-import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
@@ -36,6 +36,9 @@ function useKeyboardRoom() {
   return on
 }
 
+/** Whether what is around a page already makes room for the keyboard, as the builder does around an unfinished app. */
+export const Held = createContext(false)
+
 export function Screen({
   children,
   onGlass,
@@ -59,7 +62,7 @@ export function Screen({
   const { height } = useWindowDimensions(), { bottom } = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
   const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
-  const room = useKeyboardRoom()
+  const room = useKeyboardRoom(), held = useContext(Held)
   const page = useRef<ScrollViewInstance>(null), size = useRef({ page: 0, window: 0 })
   const top = -(useContext(HeaderHeightContext) ?? 0)
   // `scrollToOverflowEnabled` stops the keyboard from pushing the top of a page under its title bar: React Native forgets
@@ -97,7 +100,7 @@ export function Screen({
       style={glow ? { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') } : { backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
       contentContainerStyle={[s.screen, footSize > 0 && { paddingBottom: footSize + 24 }]}
       contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets={room}
+      automaticallyAdjustKeyboardInsets={room && !held}
       scrollToOverflowEnabled
       maintainVisibleContentPosition={holdFrom === undefined ? undefined : { minIndexForVisible: holdFrom }}
       keyboardDismissMode="interactive"
@@ -113,7 +116,7 @@ export function Screen({
   const all = (
     <>
       {body}
-      {foot && <KeyboardStickyView offset={{ opened: bottom }} pointerEvents="box-none" style={[s.foot, { paddingBottom: bottom + 8 }]} onLayout={(e) => setFootSize(e.nativeEvent.layout.height - bottom)}>
+      {foot && <KeyboardStickyView enabled={!held} offset={{ opened: bottom }} pointerEvents="box-none" style={[s.foot, { paddingBottom: bottom + 8 }]} onLayout={(e) => setFootSize(e.nativeEvent.layout.height - bottom)}>
         {foot}
       </KeyboardStickyView>}
     </>
