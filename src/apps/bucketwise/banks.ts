@@ -7,6 +7,8 @@ import type { Item } from './core/types'
 import { plaid, PlaidError, type Keys } from './plaid'
 import { addItems, applySync, removeItem, setItemError, setPending, store } from './store'
 
+/** Said when a Canadian bank can't be found, instead of leaving you to wonder. */
+export const NO_CANADA = 'Your Plaid account lists only American banks. To add a Canadian one, ask Plaid to turn on Canada.'
 const STALE = 6 * 60 * 60 * 1000
 const KEYS = 'bucketwise.plaid'
 const tokenKey = (id: string) => `bucketwise.token.${id}`
@@ -112,7 +114,7 @@ async function collect() {
       store.set(setPending(null))
       await quietClose()
       if (!exited && pending.itemId) await syncItems([pending.itemId])
-      else banks.set((b) => ({ ...b, message: 'Nothing was connected. You can try again any time.' }))
+      else banks.set((b) => ({ ...b, message: `Nothing was connected. ${pending.noCanada ? NO_CANADA : 'You can try again any time.'}` }))
     }
   } catch (e) {
     if (e instanceof PlaidError && ['INVALID_LINK_TOKEN', 'INVALID_PUBLIC_TOKEN'].includes(e.code)) {

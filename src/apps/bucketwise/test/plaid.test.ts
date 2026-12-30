@@ -86,8 +86,10 @@ it('offers Canadian banks, and only American ones when Plaid has Canada turned o
   await p.startLink('bank')
   expect(seen.at(-1)!.body.country_codes).toEqual(['US', 'CA'])
   onlyUS = true
-  expect((await p.startLink('bank')).linkToken).toBe('link-1')
+  expect(await p.startLink('bank')).toMatchObject({ linkToken: 'link-1', noCanada: true })
   expect(seen.at(-1)!.body.country_codes).toEqual(['US'])
+  // Signing in to an American bank again has nothing to do with Canada.
+  expect(await p.startLink('bank', 'access-old')).not.toHaveProperty('noCanada')
   onlyUS = false
 })
 it('counts Canadian dollars at the rate of the day, or the last one before a weekend', async () => {
