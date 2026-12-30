@@ -30,13 +30,14 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 
 ## Rules
 
-- **Imports.** Its own folder, `src/kit/` (not `secrets`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **Imports.** Its own folder, `src/kit/` (not `secrets` or `storage`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
 - **`Page.tsx` is all the builder shows.** Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
 - **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.
 - **No knobs only a hand can turn.** Every setting has an action in `ai.ts`.
 - **The repository is public.** The code is generic. What Dennis writes in it, such as the squares of a bingo board or the sources of a feed, is data on the phone and never in the code, tests or examples.
-- **Storage keys** start with the app's folder name.
+- **Storage** only through `saved`, with a key that is the app's folder name, or starts with it and a dot, such as `saved('feed.cache', …)`. That is how an app stays out of the others' data. A test checks it.
+- **No back doors.** No `globalThis`, `eval`, `Function(`, `.constructor`, native modules, or names that start with an underscore. A draft with one is refused on the phone.
 - **Movement** stops off screen, in Low Power Mode and with Reduce Motion. Use `src/kit/Moving.tsx` for what repeats.
 - **Anything from the internet** can be wrong, slow or missing. Show what you had, and say so.
 
