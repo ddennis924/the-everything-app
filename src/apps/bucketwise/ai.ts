@@ -9,7 +9,7 @@ import { canRepeat, isSavings, monthOf, nameKey, tidy } from './core/sort'
 import { CATEGORIES, INCOME, NOT_COUNTED } from './core/spending'
 import { STATES, TAX_YEARS } from './core/tax'
 import type { Data, Goal, Group, Job, Profile } from './core/types'
-import { LOOKS } from './pipeArt'
+import { freeLook, HOLDING } from './pipeArt'
 import { deleteGoal, deleteGroup, restoreChoices, saveGoal, saveGroup, setBudget, setCategory, setProfile, setRule, setSettings } from './core/changes'
 import { headline, planOf, spendingOf } from './core/work'
 
@@ -38,6 +38,11 @@ const places = (d: Data) => {
   return [...d.groups, ...also.map(([id, label]) => ({ id, name: label }))]
 }
 const placeFor = (d: Data, name: string) => find<{ id: string; name: string }>(places(d), name, 'group').id
+/** The same, or back to where the app would put it by itself. */
+const AUTOMATIC = 'Automatic', NONE = 'None'
+const choices = (d: Data) => [...places(d), ...(d.groups.some((g) => g.name.toLowerCase() === 'automatic') ? [] : [{ id: '', name: AUTOMATIC }])]
+const choiceFor = (d: Data, name: string) => find<{ id: string; name: string }>(choices(d), name, 'group').id || null
+const holdersOrNone = (d: Data) => [...holders(d), { id: '', name: NONE }]
 const groups = (d: Data) => d.groups, goals = (d: Data) => d.goals, jobsOf = (d: Data) => d.profile.jobs
 const paid = (d: Data, id: string) => sure(d.transactions.find((t) => t.id === id), `There is no payment with the id "${id}".`)
 
@@ -52,12 +57,14 @@ const actions: AppRules<Data>['actions'] = {
     name: { kind: 'text', about: 'Its new name. Needed for a new group.' },
     kinds: { kind: 'list', options: Object.values(KINDS), about: 'All kinds of spending that belong in it. A kind leaves the group it was in. Replaces the current list.' },
     amount: { kind: 'number', about: 'Dollars a month.' },
+    character: { kind: 'text', options: Object.values(HOLDING), about: 'Its character in the drawing, by what it holds. A new group gets a fitting one by itself.' },
   }, (d: Data, v) => {
     const old = v.group === undefined ? null : find(d.groups, v.group, 'group')
     if (!old && d.groups.length >= MOST_GROUPS) throw new Unclear(`There is room for ${MOST_GROUPS} groups. Change or delete one first.`)
     const name = sure(v.name ?? old?.name, 'A new group needs a name.')
-    const look = old?.look ?? Object.keys(LOOKS).find((l) => !d.groups.some((g) => g.look === l)) ?? 'housing'
-    const group: Group = { id: old?.id ?? `g-${newId()}`, look, name, holds: v.kinds ? v.kinds.map((label) => byLabel(KINDS, label)!) : (old?.holds ?? []) }
+    const holds = v.kinds ? v.kinds.map((label) => byLabel(KINDS, label)!) : (old?.holds ?? [])
+    const look = (v.character && byLabel(HOLDING, v.character)) ?? old?.look ?? freeLook(holds, d.groups)
+    const group: Group = { id: old?.id ?? `g-${newId()}`, look, name, holds }
     free(d.groups, name, group.id)
     return saveGroup(group, v.amount ?? d.budgets[group.id] ?? null)(d)
   }),
@@ -74,7 +81,7 @@ const actions: AppRules<Data>['actions'] = {
     amount: { kind: 'number', about: 'Dollars needed in all, for a goal with a date.' },
     by: { kind: 'month', about: 'When it should be ready.' },
     monthly: { kind: 'number', about: 'A fixed number of dollars every month, in place of an amount and a date.' },
-    account: { kind: 'text', of: holders, about: 'The account the money is in.' },
+    account: { kind: 'text', of: holdersOrNone, about: 'The account the money is in. None takes it off its account.' },
     whole_account: { kind: 'yes', about: 'The whole balance of that account belongs to this goal.' },
     saved: { kind: 'number', about: 'Dollars saved so far, when it does not follow a whole account.' },
     yearly_return: { kind: 'number', max: 20, about: 'Expected return in percent a year. Long-term only.' },
@@ -87,8 +94,9 @@ const actions: AppRules<Data>['actions'] = {
     if (g.kind === 'bucket' && (v.yearly_return || v.in_todays_money || v.workplace_retirement)) throw new Unclear('Returns, inflation and workplace retirement are only for long-term goals.')
     if (v.monthly !== undefined && (v.amount !== undefined || v.by !== undefined)) throw new Unclear('A goal has either an amount and a month, or a monthly amount.')
     if (v.account !== undefined) {
-      const account = find(holders(d), v.account, 'account')
-      g = { ...g, accountId: account.id, wholeAccount: v.whole_account ?? (isSavings(account) && !d.goals.some((x) => x.id !== g.id && x.accountId === account.id)) }
+      const account = find(holdersOrNone(d), v.account, 'account')
+      if (!account.id && v.whole_account) throw new Unclear('Say which account it is.')
+      g = !('type' in account) ? { ...g, accountId: null, wholeAccount: false } : { ...g, accountId: account.id, wholeAccount: v.whole_account ?? (isSavings(account) && !d.goals.some((x) => x.id !== g.id && x.accountId === account.id)) }
     } else if (v.whole_account && !g.accountId) throw new Unclear('Say which account it is.')
     g = {
       ...g,
@@ -112,20 +120,21 @@ const actions: AppRules<Data>['actions'] = {
     return { ...d, goals }
   }),
 
-  sort_name: action('Puts every payment with the same name in one group, now and later. Use it for "always put this shop in that group".', {
+  sort_name: action('Puts every payment with the same name in one group, now and later. Use it for "always put this shop in that group". Automatic forgets that rule.', {
     name: { kind: 'text', about: 'The payment name, as it is shown.', needed: true },
-    group: { kind: 'text', of: places, about: 'A group, or a kind of money that is not spending.', needed: true },
+    group: { kind: 'text', of: choices, about: 'A group, a kind of money that is not spending, or Automatic.', needed: true },
   }, (d: Data, v) => {
     const key = nameKey(v.name), like = d.transactions.find((t) => nameKey(t.name) === key || tidy(t.name).toLowerCase() === v.name.toLowerCase())
     if (!like) throw new Unclear(`No payment is called "${v.name}".`)
     if (!canRepeat(like.name)) throw new Unclear(`"${v.name}" could be anyone, so those payments have to be sorted one by one.`)
-    return setRule(like.name, placeFor(d, v.group))(d)
+    const place = choiceFor(d, v.group)
+    return place ? setRule(like.name, place)(d) : setCategory(like.id, null, true)(d)
   }),
 
-  sort_payment: action('Puts one payment in a group. Use it for a one-off.', {
+  sort_payment: action('Puts one payment in a group. Use it for a one-off. Automatic takes back what was chosen for it, and any rule for its name.', {
     payment: { kind: 'text', about: 'The id of the payment, from find_payments.', needed: true },
-    group: { kind: 'text', of: places, about: 'A group, or a kind of money that is not spending.', needed: true },
-  }, (d: Data, v) => setCategory(paid(d, v.payment).id, placeFor(d, v.group))(d)),
+    group: { kind: 'text', of: choices, about: 'A group, a kind of money that is not spending, or Automatic.', needed: true },
+  }, (d: Data, v) => setCategory(paid(d, v.payment).id, choiceFor(d, v.group))(d)),
 
   save_job: action('Adds a job or changes one: pay, bonus, and what is taken out of the paycheck.', {
     job: { kind: 'text', of: jobsOf, about: 'The job to change. Leave it out to add a new one.' },
@@ -194,7 +203,8 @@ const actions: AppRules<Data>['actions'] = {
   set_plan: action('Changes what the plan assumes.', {
     inflation_percent: { kind: 'number', max: 20, about: 'Inflation a year in percent.' },
     bonuses_to_goals: { kind: 'yes', about: 'Bonus money goes to unfinished goals.' },
-  }, (d: Data, v) => setSettings(given({ inflationPct: v.inflation_percent, bonusToGoals: v.bonuses_to_goals }))(d)),
+    usual_months: { kind: 'number', whole: true, min: 1, max: 12, about: 'How many past full months count toward what is usually spent.' },
+  }, (d: Data, v) => setSettings(given({ inflationPct: v.inflation_percent, bonusToGoals: v.bonuses_to_goals, spendingMonths: v.usual_months }))(d)),
 }
 
 const where = (d: Data, category: string | undefined) => d.groups.find((g) => g.id === category)?.name ?? { ...CATEGORIES, ...INCOME, ...NOT_COUNTED }[category ?? ''] ?? 'Not sorted'
@@ -217,6 +227,7 @@ function lines(a: Data, b: Data): Line[] {
       put(`${name}: name`, was.name, now.name)
       put(name, monthly(a.budgets[id]), monthly(b.budgets[id]))
       put(`${name}: what goes in`, kinds(was.holds), kinds(now.holds))
+      put(`${name}: character`, HOLDING[was.look] ?? was.look, HOLDING[now.look] ?? now.look)
     }
   }
   const goal = (g: Goal) => (g.mode === 'monthly' ? monthly(g.monthlyAmount) : `${money(g.target)} by ${monthName(g.targetDate)}`)
@@ -276,6 +287,7 @@ function lines(a: Data, b: Data): Line[] {
   put('Other deductions a year', money(p.itemized), money(q.itemized))
   put('Inflation a year', percent(a.settings.inflationPct), percent(b.settings.inflationPct))
   put('Bonuses go to goals', yes(a.settings.bonusToGoals), yes(b.settings.bonusToGoals))
+  put('Usual spending is averaged over', plural(a.settings.spendingMonths, 'month'), plural(b.settings.spendingMonths, 'month'))
 
   const gone = new Set(a.groups.filter((g) => !b.groups.some((h) => h.id === g.id)).map((g) => g.id)) // Already said above.
   for (const key of new Set([...Object.keys(a.rules), ...Object.keys(b.rules)])) {
@@ -305,7 +317,8 @@ function outcome(d: Data): string {
 }
 
 export const rules: AppRules<Data> = {
-  about: 'Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings.',
+  about: 'Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings. Plaid keys, connecting or disconnecting a bank, and erasing everything are done by hand, under Accounts.',
+  shares: 'groups, goals, income, account balances and monthly totals',
   examples: ['Can I afford $300 a month for a car?', 'Lower Food to $500 a month'],
   actions,
   outcome,
@@ -317,7 +330,7 @@ export const rules: AppRules<Data> = {
     const first = sorted.at(-1)?.date.slice(0, 7) ?? now
     return {
       today: day,
-      groups: d.groups.map((g) => ({ name: g.name, monthly_amount: d.budgets[g.id] ?? null, usually: Math.round(summary.categories.find((c) => c.id === g.id)?.average ?? 0), kinds: g.holds.map((k) => CATEGORIES[k]) })),
+      groups: d.groups.map((g) => ({ name: g.name, monthly_amount: d.budgets[g.id] ?? null, usually: Math.round(summary.categories.find((c) => c.id === g.id)?.average ?? 0), kinds: g.holds.map((k) => CATEGORIES[k]), character: HOLDING[g.look] })),
       goals_most_important_first: plan.goals.map(({ goal: g, saved, required, funded, status: state, finish }) => ({
         name: g.name, type: g.kind === 'bucket' ? 'bucket' : 'long-term', ...(g.mode === 'monthly' ? { monthly: g.monthlyAmount } : { amount: g.target, by: g.targetDate }), saved: Math.round(saved),
         account: holders(d).find((a) => a.id === g.accountId)?.name ?? null, whole_account: g.wholeAccount, needs_monthly: Math.round(required), gets_monthly: Math.round(funded), state, ready_in: finish,
@@ -327,7 +340,7 @@ export const rules: AppRules<Data> = {
       jobs: jobs.map((j) => ({ name: j.name, whose: j.who, self_employed: j.kind === 'self', pay: j.amount, per: j.unit, bonus: j.bonus, retirement_percent: j.retirementPct, match_percent: j.matchPct, health_monthly: j.healthMonthly, hsa_monthly: j.hsaMonthly, after_tax_monthly: j.afterTaxMonthly })),
       taxes: { tax_year: taxYear, filing: STATUSES.find(([k]) => k === status)![1], children: kids, state: STATES[state], new_york_city: nyc, city_or_county_percent: localPct, over_50: over50You, spouse_over_50: over50Spouse, other_income: otherIncome, property_tax: propertyTax, other_deductions: itemized },
       take_home_monthly: Math.round(income.month.net),
-      plan: { inflation_percent: d.settings.inflationPct, bonuses_to_goals: d.settings.bonusToGoals },
+      plan: { inflation_percent: d.settings.inflationPct, bonuses_to_goals: d.settings.bonusToGoals, usual_months: d.settings.spendingMonths },
       recent_months: [0, 1, 2, 3].map((back) => addMonths(now, -back)).filter((m) => m >= first).map((m) => {
         const { spent, income: came, totals } = monthOf(sorted, m)
         return { month: m, so_far: m === now || undefined, money_in: Math.round(came), money_out: Math.round(spent), ...Object.fromEntries(d.groups.map((g) => [g.name, Math.round(totals[g.id] ?? 0)])) }
@@ -337,6 +350,9 @@ export const rules: AppRules<Data> = {
     }
   },
   find: {
+    name: 'find_payments',
+    what: 'payments',
+    detail: 'name, date, amount and account',
     about: 'Looks up payments and adds them up, over everything the app has. Use it when the setup does not have the answer, such as for one shop or a longer time, or to sort payments that wait.',
     takes: {
       text: { kind: 'text', about: 'Part of the payment name.' },

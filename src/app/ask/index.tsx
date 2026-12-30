@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
-import { askable } from '../../apps/ask'
-import { store as bucketwise } from '../../apps/bucketwise/store'
-import { accept, again, asking, canUndo, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
+import { askable } from '../../ask/apps'
+import { accept, again, asking, canUndo, changes, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
 import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
 import { closeSheet } from '../../kit/nav'
@@ -60,7 +59,7 @@ export default function AskScreen() {
         {problem !== '' && <Notice warning>{problem}</Notice>}
         {empty && (
           <View style={s.intro}>
-            <Opening>Ask about your money, or say what to change.</Opening>
+            <Opening>Ask anything, or say what to change.</Opening>
             <Body soft>{hasKey ? "You see each change before it's made." : 'Connect Claude once with an API key, then ask right here.'}</Body>
           </View>
         )}
@@ -143,7 +142,7 @@ function Answer({ turn, busy }: { turn: Turn; busy: boolean }) {
   'use no memo' // It depends on the data as well as the turn, which the compiler can't see.
   const c = useColors()
   // Worked out again whenever the data changes, so what you accept is what you see.
-  useSyncExternalStore(bucketwise.subscribe, bucketwise.get, bucketwise.get)
+  useStore(changes)
   const { lines, problem } = turn.made ? { lines: turn.made.lines, problem: '' } : preview(turn.steps)
   return (
     <View style={s.turn}>

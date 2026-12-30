@@ -43,7 +43,7 @@ export default function ServerScreen() {
         {shown !== '' && <Notice warning>{shown}</Notice>}
         {url ? (
           <>
-            <Section footer="Claude can see everything in your apps, including single payments, and change what Ask can change. Each change shows up in Ask with an Undo.">
+            <Section footer="Claude can see everything in your apps, down to single entries, and change what Ask can change. Each change shows up in Ask with an Undo.">
               <Row label="Connected" hint={last ? `Last copied at ${last.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : undefined} />
             </Section>
             <Section title="Add it to Claude" footer="In Claude's settings, open Connectors and add a custom connector. Paste the address, then add a request header named x-api-key and paste Claude's key.">
@@ -65,7 +65,7 @@ export default function ServerScreen() {
             <Section title="1. Give your server a key" footer="In Supabase, open Edge Functions, then Secrets. Save this key there with the name EVERYTHING_KEY.">
               {copyRow('Copy key', serverKey)}
             </Section>
-            <Section title="2. Enter its address" footer="Your setup, balances and payments are copied to your own server. Your bank and Claude keys stay on this iPhone.">
+            <Section title="2. Enter its address" footer="Everything in your apps is copied to your own server. Your keys and sign-ins stay on this iPhone.">
               <TextRow label="Address" value={address} onChangeText={setAddress} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="Your Supabase project URL" />
             </Section>
           </>

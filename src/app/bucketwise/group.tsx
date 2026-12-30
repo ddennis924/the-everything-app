@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { CATEGORIES } from '../../apps/bucketwise/core/spending'
 import type { Group } from '../../apps/bucketwise/core/types'
 import { Face } from '../../apps/bucketwise/Face'
-import { LOOKS } from '../../apps/bucketwise/pipeArt'
+import { freeLook, HOLDING, LOOKS } from '../../apps/bucketwise/pipeArt'
 import { useSpending } from '../../apps/bucketwise/spending'
 import { deleteGroup, saveGroup, store } from '../../apps/bucketwise/store'
 import { confirm } from '../../kit/confirm'
@@ -21,7 +21,7 @@ export default function GroupScreen() {
   const { summary } = useSpending()
   const c = useColors()
   const old = groups.find((g) => g.id === id)
-  const [group, setGroup] = useState<Group>(() => old ?? { id: `g-${newId()}`, name: '', look: Object.keys(LOOKS).find((look) => !groups.some((g) => g.look === look)) ?? 'housing', holds: [] })
+  const [group, setGroup] = useState<Group>(() => old ?? { id: `g-${newId()}`, name: '', look: freeLook([], groups), holds: [] })
   const [amount, setAmount] = useState<number | null>(old ? (budgets[old.id] ?? null) : null)
   const [problem, setProblem] = useState('')
   const usual = summary.months > 0 && old ? (summary.categories.find((c) => c.id === old.id)?.average ?? 0) : null
@@ -58,11 +58,11 @@ export default function GroupScreen() {
         <View style={s.block}>
           <Heading>Character</Heading>
           <View style={s.looks}>
-            {Object.keys(LOOKS).map((look, i) => (
+            {Object.keys(LOOKS).map((look) => (
               <Pressable
                 key={look}
                 accessibilityRole="button"
-                accessibilityLabel={`Character ${i + 1}`}
+                accessibilityLabel={`Character with ${HOLDING[look].toLowerCase()}`}
                 accessibilityState={{ selected: look === group.look }}
                 onPress={() => change({ look })}
                 style={[s.look, { backgroundColor: c.card, borderColor: look === group.look ? c.tint : 'transparent' }]}

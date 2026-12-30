@@ -3,9 +3,11 @@ import { ask, ClaudeError } from '../../../ask/claude'
 import { check, forClaude, linesOf, make, readSteps, tryOut, Unclear, undo, type Apps, type Step } from '../../../kit/actions'
 import { createStore } from '../../../kit/store'
 import { rules } from '../ai'
+import { accountName } from '../core/accounts'
 import { emptyData } from '../core/changes'
-import type { Data } from '../core/types'
+import type { Data, Goal, Group, Job, Profile, Settings } from '../core/types'
 import { exampleData } from '../example'
+import { HOLDING, LOOKS } from '../pipeArt'
 
 const setup = (d: Data = exampleData()) => {
   const store = createStore(d), apps: Apps = { Bucketwise: { ...rules, store } }
@@ -68,6 +70,55 @@ it('says every difference each kind of change makes', () => {
   expect(new Set(all.map((s) => s.do)).size + 3).toBe(Object.keys(rules.actions).length) // The other three are tested above.
   expect(lines(step('set_taxes', { state: 'Texas' }))).toHaveLength(1)
 })
+// A list for every kind of setting. TypeScript fails here when one is added and nobody says how to ask for it.
+it('lets you ask for every setting there is', () => {
+  const d: Data = { ...exampleData(), profile: { ...exampleData().profile, state: 'NY', status: 'joint' } }
+  const goal = d.goals.find((g) => g.kind === 'long')!.name, job = d.profile.jobs[0].name, group = d.groups[0].name
+  const after = (s: Step) => tryOut(setup(d).apps, [s]).get('Bucketwise') as Data
+  const taxes = (details: Record<string, unknown>) => step('set_taxes', details), g = (details: Record<string, unknown>) => step('save_goal', { goal, ...details }), j = (details: Record<string, unknown>) => step('save_job', { job, ...details })
+  const settings: Record<keyof Settings, Step> = { inflationPct: step('set_plan', { inflation_percent: 7 }), bonusToGoals: step('set_plan', { bonuses_to_goals: !d.settings.bonusToGoals }), spendingMonths: step('set_plan', { usual_months: 9 }) }
+  const profile: Record<Exclude<keyof Profile, 'jobs'>, Step> = {
+    taxYear: taxes({ tax_year: d.profile.taxYear === 2026 ? 2027 : 2026 }), status: taxes({ filing: 'Single' }), kids: taxes({ children: 5 }), state: taxes({ state: 'Texas' }), nyc: taxes({ new_york_city: !d.profile.nyc }), localPct: taxes({ city_or_county_percent: 3.3 }),
+    over50You: taxes({ over_50: !d.profile.over50You }), over50Spouse: taxes({ spouse_over_50: !d.profile.over50Spouse }), otherIncome: taxes({ other_income: 1234 }), propertyTax: taxes({ property_tax: 1234 }), itemized: taxes({ other_deductions: 1234 }),
+  }
+  const was = d.goals.find((x) => x.name === goal)!, own = d.profile.jobs[0], other = d.accounts.find((a) => a.type !== 'credit' && a.type !== 'loan' && a.id !== was.accountId)!
+  const goals: Record<Exclude<keyof Goal, 'id'>, Step> = {
+    name: g({ name: 'New name' }), kind: g({ type: 'bucket' }), mode: g(was.mode === 'target' ? { monthly: 50 } : { amount: 5000, by: '2098-01' }), target: g({ amount: 12345 }), targetDate: g({ by: '2098-02' }), monthlyAmount: g({ monthly: 77 }),
+    saved: g({ saved: 321, whole_account: false }), accountId: g({ account: accountName(other) }), wholeAccount: g({ account: accountName(other), whole_account: !was.wholeAccount }), returnPct: g({ yearly_return: 9.5 }), inflate: g({ in_todays_money: !was.inflate }), payroll: g({ workplace_retirement: !was.payroll }),
+  }
+  const jobs: Record<Exclude<keyof Job, 'id'>, Step> = {
+    name: j({ name: 'New name' }), who: j({ spouse: own.who === 'you' }), kind: j({ self_employed: own.kind !== 'self' }), amount: j({ pay: 77777 }), unit: j({ per: own.unit === 'year' ? 'hour' : 'year', pay: 50, hours_a_week: 40 }), hoursPerWeek: j({ per: 'hour', pay: 50, hours_a_week: 31 }), bonus: j({ bonus: 4321 }),
+    bonusMonth: j({ bonus: 10, bonus_month: own.bonusMonth === 5 ? 'June' : 'May' }), retirementPct: j({ retirement_percent: 13 }), retirementRoth: j({ roth: !own.retirementRoth }), matchPct: j({ match_percent: 11 }), healthMonthly: j({ health_monthly: 99 }), hsaMonthly: j({ hsa_monthly: 98 }), afterTaxMonthly: j({ after_tax_monthly: 97 }),
+  }
+  const groups: Record<Exclude<keyof Group, 'id'>, Step> = { name: step('save_group', { group, name: 'New name' }), look: step('save_group', { group, character: 'Plane' }), holds: step('save_group', { group, kinds: [] }) }
+  const same = <T extends { id: string }>(list: T[], id: string) => list.find((x) => x.id === id)
+  const parts: [object, Record<string, Step>, (d: Data) => object | undefined][] = [
+    [d.settings, settings, (x) => x.settings], [d.profile, profile, (x) => x.profile], [was, goals, (x) => same(x.goals, was.id)], [own, jobs, (x) => same(x.profile.jobs, own.id)], [d.groups[0], groups, (x) => same(x.groups, d.groups[0].id)],
+  ]
+  for (const [before, all, find] of parts) {
+    for (const [key, s] of Object.entries(all)) {
+      const now = after(s)
+      expect((find(now) as Record<string, unknown>)[key], key).not.toEqual((before as Record<string, unknown>)[key])
+      expect(rules.lines(d, now).length, `${key} is shown`).toBeGreaterThan(0)
+    }
+  }
+})
+it('takes choices back, as the screens can', () => {
+  const { store, apps } = setup(), d = store.get(), shop = d.transactions.find((t) => t.name.length > 4 && /^[A-Za-z' ]+$/.test(t.name) && !/zelle|venmo|check|payment/i.test(t.name))!
+  make(apps, [step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Left out' })])
+  make(apps, [step('sort_name', { name: shop.name, group: 'automatic' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Automatic' })])
+  expect(rules.lines(d, store.get())).toEqual([])
+  const goal = d.goals.find((g) => g.accountId)!
+  expect((tryOut(apps, [step('save_goal', { goal: goal.name, account: 'None', saved: 10 })]).get('Bucketwise') as Data).goals.find((g) => g.id === goal.id)).toMatchObject({ accountId: null, wholeAccount: false, saved: 10 })
+  expect(() => lines(step('save_goal', { goal: goal.name, account: 'None', whole_account: true }))).toThrow(/which account/)
+})
+it('gives a new group a character that suits it', () => {
+  const d = { ...exampleData(), groups: exampleData().groups.slice(0, 3) }
+  const added = (details: Record<string, unknown>) => (tryOut(setup(d).apps, [step('save_group', { name: 'New', ...details })]).get('Bucketwise') as Data).groups.at(-1)!.look
+  expect(added({ kinds: ['Travel'] })).toBe('travel')
+  expect(added({ kinds: ['Travel'], character: 'Balloon' })).toBe('balloon')
+  expect(Object.keys(HOLDING)).toEqual(Object.keys(LOOKS))
+})
 it('shows changes smaller than a dollar', () => {
   const job = exampleData().profile.jobs[0].name
   expect(lines(step('save_job', { job, health_monthly: 165.4 }))).toEqual([{ what: `${job}: health premiums`, was: '$165 a month', now: '$165.40 a month' }])
@@ -100,7 +151,7 @@ const talk = (...replies: object[]) => {
   })
   return sent
 }
-const base = (apps: Apps) => ({ key: 'k', apps, history: [], text: 'Lower food', payments: false, signal: new AbortController().signal })
+const base = (apps: Apps) => ({ key: 'k', apps, history: [], text: 'Lower food', details: false, signal: new AbortController().signal })
 
 it('collects suggestions from Claude without making them, and lets it fix a mistake', async () => {
   const { store, apps } = setup(), before = store.get()
@@ -124,7 +175,7 @@ it('looks at payments only when allowed', async () => {
   expect(sent[0].tools.some((t: any) => t.name.endsWith('find_payments'))).toBe(false)
   expect(sent[1].messages.at(-1).content[0]).toMatchObject({ is_error: true })
   sent = talk(reply('tool_use', [use('find_payments', { group: 'Food' })]), reply('end_turn', []))
-  await ask({ ...base(apps), payments: true })
+  await ask({ ...base(apps), details: true })
   const found = JSON.parse(sent[1].messages.at(-1).content[0].content)
   expect(found.payments.length).toBeGreaterThan(0)
   expect(found.payments.every((p: any) => p.group === 'Food')).toBe(true)

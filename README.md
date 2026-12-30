@@ -39,10 +39,10 @@ Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid'
 Every setting is data, so an AI can change it. Say what you want in **Ask**: the bar on the home screen, or the round button beside an app's tabs. You see what would be different, and nothing happens until you accept. Undo puts it back.
 
 - **With the Claude app:** "Copy for Claude" copies your question, your setup and the changes the app understands. Copy Claude's answer and paste it back.
-- **Inside the app:** add your own Claude API key in Ask settings. It stays in the Keychain. Claude works on the data on the phone, which is also what the server has a copy of. It can look up and add up single payments, unless you turn that off, and search the web for facts from outside the app. If Claude's safety checks decline a question, Anthropic may answer it with another of its models.
+- **Inside the app:** add your own Claude API key in Ask settings. It stays in the Keychain. Claude works on the data on the phone, which is also what the server has a copy of. It can look up and add up single payments, unless you turn that off, in Ask settings or by asking, and search the web for facts from outside the app. If Claude's safety checks decline a question, Anthropic may answer it with another of its models.
 - **With a link:** `everything://ask?q=...` fills in a question. `everything://ask?do={"changes":[...]}` shows changes, and can't make them by itself.
 
-Each app says what it is and which changes it allows (`src/apps/bucketwise/ai.ts`, listed in `src/apps/ask.ts`). `src/kit/actions.ts` checks every request, tries it on a copy and works out the differences from the data itself, so what you see never depends on what the AI says it did. None of that needs a phone, so a server can use the same rules.
+Each app says what it is and which changes it allows (`src/apps/bucketwise/ai.ts`, listed in `src/apps/rules.ts`). Everything you can set on a screen can be asked for, and a test holds the two together. Keys, bank sign-ins, disconnecting and erasing stay by hand. `src/kit/actions.ts` checks every request, tries it on a copy and works out the differences from the data itself, so what you see never depends on what the AI says it did. None of that needs a phone, so a server can use the same rules.
 
 ## Your own server
 
@@ -67,10 +67,23 @@ Optional. The app works without one. With it, the Claude app can see and change 
 
 ## Add an app
 
-1. Add a line to `src/apps/index.ts`: its name, an SF Symbol, a color, and the screen it opens on.
-2. Put its screens in `src/app/<name>/`, and a `<Stack.Screen>` line in `src/app/_layout.tsx`.
-3. Put anything that is not a screen in `src/apps/<name>/`.
-4. To let Ask change it, describe it in an `ai.ts` and add a line to `src/apps/ask.ts`.
+Everything is a wrapper. Each app in it is whole by itself, and only the lists in `src/apps/` say which ones are there.
+
+1. Make `src/apps/<name>/` with an `app.json` (name, SF Symbol, color, first screen, bundle ID), an `ai.ts` (what an AI can see and change) and an `app.ts` that joins them with its saved data. Bucketwise shows how.
+2. Put its screens in `src/app/<name>/`.
+3. Add a line to `src/apps/index.ts` and one to `src/apps/rules.ts`. The home screen, Ask and the server take it from there.
+
+An app imports only its own folders and `src/kit/`. The tests fail when it reaches further.
+
+## One app on its own
+
+Set `EXPO_PUBLIC_ONLY` to the app's folder and the same code builds that app alone, with its own name, bundle ID and links. It opens straight away, without the home screen, and keeps Ask and its own server page:
+
+```
+EXPO_PUBLIC_ONLY=bucketwise npx expo prebuild --platform ios
+```
+
+It keeps its own data, apart from Everything's. The iPhone workflow builds Everything. To send an app to TestFlight on its own, register its bundle ID, make it in App Store Connect, and give the workflow this setting and the app's name.
 
 `src/kit/` has what every app shares: the big number, rows, forms and buttons (`ui.tsx`), colors (`theme.ts`), headers and sheets (`nav.tsx`), saved data (`store.ts`, `storage.ts`) and the Keychain (`secrets.ts`).
 

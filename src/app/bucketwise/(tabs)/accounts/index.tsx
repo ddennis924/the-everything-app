@@ -1,11 +1,11 @@
 import { router } from 'expo-router'
-import { server } from '../../../../ask/server'
 import { banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
 import { accountName } from '../../../../apps/bucketwise/core/accounts'
 import { connectedTwice } from '../../../../apps/bucketwise/core/sort'
 import { isBucket, savedFor } from '../../../../apps/bucketwise/core/plan'
 import type { Account } from '../../../../apps/bucketwise/core/types'
 import { emptyData, setPending, store } from '../../../../apps/bucketwise/store'
+import { copied } from '../../../../kit/app'
 import { confirm } from '../../../../kit/confirm'
 import { shortDay, today } from '../../../../kit/date'
 import { TabBar } from '../../../../kit/nav'
@@ -15,7 +15,7 @@ import { useStore } from '../../../../kit/store'
 
 export default function AccountsScreen() {
   const { items, accounts, goals, pending, example } = useStore(store)
-  const { url } = useStore(server)
+  const hasCopy = useStore(copied)
   const { keys, busy, message } = useStore(banks)
   const describe = (a: Account) => {
     if (a.type === 'credit' || a.type === 'loan') return 'Owed'
@@ -82,7 +82,7 @@ export default function AccountsScreen() {
         {canConnect && updated && <Body small soft style={{ paddingHorizontal: 4 }}>{`Updated ${shortDay(today(new Date(updated)))}. Pull down to check for new transactions.`}</Body>}
 
         {!example && (
-          <Section footer={items.length > 0 ? 'To erase everything, disconnect your banks first.' : `Everything is stored on this iPhone${url ? ', with a copy on your own server' : ''}. Your Plaid keys and bank connections are in its Keychain.`}>
+          <Section footer={items.length > 0 ? 'To erase everything, disconnect your banks first.' : `Everything is stored on this iPhone${hasCopy ? ', with a copy on your own server' : ''}. Your Plaid keys and bank connections are in its Keychain.`}>
             {keys && <Row label="Plaid keys" value={keys.env === 'sandbox' ? 'Test' : 'Real accounts'} onPress={() => router.push('/bucketwise/keys')} />}
             <ActionRow
               danger

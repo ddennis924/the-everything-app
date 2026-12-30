@@ -15,6 +15,13 @@ The owner also has a private handoff page with the live setup, project addresses
 - Keep copies of live data outside this folder.
 - Never ask for a secret in chat. Plaid and Claude keys are typed into the app, Apple's keys go in GitHub secrets, and the server's key goes in Supabase secrets.
 
+## The two core rules
+
+1. **Every app can stand alone.** Everything is only a wrapper: the home screen, Ask and the server. An app imports its own folders and `src/kit/`, never the wrapper or another app, and the wrapper never names one app outside `src/apps/index.ts` and `src/apps/rules.ts`. `src/apps/apps.test.ts` checks this.
+2. **The owner never has to turn a knob.** Everything a screen can set, an AI can set too, by the same rules, and the owner sees it before or after with an Undo. A new setting isn't finished until Ask can change it: the test "lets you ask for every setting there is" doesn't compile until it is listed. Building the app through AI as well is where this is going.
+
+What stays by hand, on purpose: keys and passwords, bank sign-ins, disconnecting, and erasing. Whether Claude may look up single payments can be asked for in the app, but not through the server.
+
 ## What the app has to be
 
 - **Simple.** No setting without a real need, and nothing built for one narrow case. If a choice can be worked out, work it out.
@@ -22,7 +29,7 @@ The owner also has a private handoff page with the live setup, project addresses
 - **Native.** Real iOS controls and Apple's own Liquid Glass. No web views.
 - **Quiet on battery.** Nothing moves off screen, in Low Power Mode or with Reduce Motion on. Repeating movement goes through `modules/moving`, so iOS runs it and JavaScript sleeps.
 - **Plain words.** Short everyday sentences in the interface. No hype, no jargon, no em dashes.
-- **Data first.** Every setting is plain data, and every change is a named action in an app's `ai.ts`. A new setting isn't finished until Ask can change it.
+- **Data first.** Every setting is plain data, and every change is a named action in an app's `ai.ts`.
 
 The hand-drawn ink style belongs only in the drawing at the top of a month. Everything you read or tap is clean and native. Drawings are original: no copied characters and no likeness of a real person.
 
@@ -38,10 +45,12 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 ## Where things go
 
 - `src/app/`: screens only. `src/apps/<name>/`: everything else about one app. `src/kit/`: what apps share.
+- `src/apps/index.ts`: the apps in this build. `src/apps/rules.ts`: the same list for the server and the tools, with nothing from the phone in it.
+- `src/apps/<name>/app.ts`: all the wrapper knows about an app. `app.json` beside it has its name, icon, color and bundle ID.
 - `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
-- `src/ask/`: the chat, the Claude API calls and the phone's side of the server. `src/server/`: the server.
+- `src/ask/`: the chat, the Claude API calls, the wrapper's own settings (`own.ts`) and the phone's side of the server. `src/server/`: the server.
 - `supabase/functions/everything/index.ts` is made by `npm run server`. Never edit it by hand.
 - `ios/` is made for each build. Change `app.json` or a module instead.
 

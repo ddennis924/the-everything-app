@@ -1,0 +1,56 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, normalize } from 'node:path'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { accept, asking, show, takeBack } from '../ask/ask'
+import { askable } from '../ask/apps'
+import { own } from '../ask/own'
+import { apps } from './index'
+import { rules } from './rules'
+
+/** Every file under a folder with the files of ours that it imports. Tests may reach further. */
+const imports = (folder: string): [file: string, uses: string][] =>
+  readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.')).flatMap((f) => {
+    const file = join(folder, f)
+    return [...readFileSync(file, 'utf8').matchAll(/(?:from|import|require)\s*\(?\s*'(\.[^']+)'/g)].map((m): [string, string] => [file, normalize(join(dirname(file), m[1]))])
+  })
+const outside = (from: string, allowed: string[]) => imports(from).filter(([, uses]) => !allowed.some((a) => uses === a || uses.startsWith(`${a}/`)))
+
+it('keeps every app able to stand alone', () => {
+  expect(imports('src/apps/bucketwise').length).toBeGreaterThan(20)
+  for (const { folder } of apps) {
+    const mine = [`src/apps/${folder}`, `src/app/${folder}`, 'src/kit']
+    for (const from of mine.slice(0, 2)) expect(outside(from, mine)).toEqual([])
+  }
+  expect(outside('src/kit', ['src/kit'])).toEqual([])
+})
+it('keeps the wrapper from knowing any one app', () => {
+  const names = apps.map((a) => a.folder), inside = (path: string) => names.some((n) => path.startsWith(`src/apps/${n}`) || path.startsWith(`src/app/${n}`))
+  for (const from of ['src/ask', 'src/server', 'src/app']) expect(imports(from).filter(([file, uses]) => !inside(file) && inside(uses))).toEqual([])
+})
+it('gives an AI every app, on the phone and on the server', () => {
+  expect(Object.keys(rules)).toEqual(apps.map((a) => a.name))
+  for (const a of apps) {
+    expect(askable[a.name].actions).toBe(rules[a.name].actions)
+    expect(JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8'))).toMatchObject({ name: a.name, folder: a.folder, bundleIdentifier: expect.stringMatching(/^[a-z0-9.]+$/) })
+  }
+})
+it('builds one app without the others', async () => {
+  vi.stubEnv('EXPO_PUBLIC_ONLY', 'bucketwise')
+  vi.resetModules()
+  expect((await import('./index')).apps.map((a) => a.name)).toEqual(['Bucketwise'])
+  const config = (await import('../../app.config')).default, { expo } = JSON.parse(readFileSync('app.json', 'utf8'))
+  expect(config({ config: expo } as never)).toMatchObject({ name: 'Bucketwise', scheme: 'bucketwise', ios: { bundleIdentifier: 'app.bucketwise.q7m4x2', supportsTablet: false } })
+  vi.unstubAllEnvs()
+  expect(config({ config: expo } as never)).toBe(expo)
+})
+
+beforeEach(() => own.set(() => ({ details: true })))
+it("changes the wrapper's own settings from Ask, only once you accept", () => {
+  show(JSON.stringify({ changes: [{ app: 'Everything', do: 'set_details', with: { allowed: false } }] }), 'From a link')
+  const [turn] = asking.get().turns
+  expect(own.get().details).toBe(true)
+  accept(turn)
+  expect(own.get().details).toBe(false)
+  takeBack(asking.get().turns[0])
+  expect(own.get().details).toBe(true)
+})
