@@ -71,7 +71,7 @@ tools/iphone.sh testflight           # sends it to the owner's phone
 
 A simulator run does only what is left to do, and works that out by itself:
 
-- The native part is built again only when packages, `app.json`, `assets/`, `modules/` or `.github/native/` changed. Everything else in the app takes a minute.
+- The native part is built again only when packages, `app.json`, `app.config.ts`, `assets/`, `modules/`, `.github/native/` or anything else in Expo's fingerprint changed. Everything else in the app takes a minute.
 - Light and dark run at the same time, on a Mac each.
 - A part of the tour that passed today on the same app, with the same steps, isn't run again. So after fixing a step in one part, start a new run: it runs that part alone. After a change to the app, every part runs.
 - A run passes only when every part has passed on that exact app, in light and dark. That is the run TestFlight needs.

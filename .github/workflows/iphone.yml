@@ -50,10 +50,14 @@ jobs:
       measured: ${{ steps.rest.outputs.cache-hit }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - id: keys
         run: |
-          # The native part changes with the packages, the settings, the pictures and our own modules, and with how it is built, in .github/native.
-          native=$(git ls-tree -r HEAD -- package-lock.json app.json assets modules .github/native | git hash-object --stdin)
+          # The native part changes with everything Expo makes it from, which Expo's own fingerprint works out, and with how it is built, in .github/native.
+          expo=$(npx fingerprint fingerprint:generate --platform ios | jq -er .hash)
+          native=$( (echo "$expo"; git ls-tree -r HEAD -- package-lock.json app.json app.config.ts assets modules .github/native) | git hash-object --stdin)
           # The app is everything except what only tests, describes or serves it.
           app=$( (echo "$native"; git ls-tree -r HEAD | grep -vE $'\t(\\.github/|\\.maestro/|tools/|supabase/|src/server/|vitest\\.config|[^/]*\\.md$)|\\.test\\.ts$') | git hash-object --stdin)
           echo "native=native-${{ inputs.mac }}-$native" >> "$GITHUB_OUTPUT"
@@ -65,9 +69,6 @@ jobs:
       - id: rest
         uses: actions/cache/restore@v6
         with: { path: tour/rest.txt, key: 'rest-${{ steps.keys.outputs.passed }}', lookup-only: true }
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
       # The same two steps Xcode takes for a release.
       - run: |
           npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file "$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute | tail -n 1)" \
