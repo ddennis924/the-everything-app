@@ -5,7 +5,7 @@ import { allowed, hear, listed, nothing, readCode, type Card, type Open } from '
 import { register } from '../../../builder/apps.mjs'
 
 vi.mock('./Overlay', () => ({ Overlay: () => null }))
-const { toolsFor } = await import('./tools')
+const { group, toolsFor } = await import('./tools')
 const { openable } = await import('../../kit/app')
 const { forgetDraft, handOver, placeFor } = await import('./store')
 const { storage } = await import('../../kit/storage')
@@ -13,6 +13,15 @@ const { storage } = await import('../../kit/storage')
 it('gives a draft exactly the toolbox and the kit', () => {
   const kit = readdirSync('src/kit').filter((f) => !/\.(test|web)\./.test(f) && !['testing.ts', 'toolbox.ts', 'AppLayout.tsx', 'Trouble.tsx'].includes(f)).map((f) => f.replace(/\.tsx?$/, '')).filter((f) => !NOT_FOR_APPS.includes(f))
   expect(Object.keys(toolsFor('demo')).sort()).toEqual([...TOOLBOX, ...kit.map((k) => `kit/${k}`)].sort())
+})
+it('gives a draft its own copy of shared parts, and lists it cannot change', async () => {
+  const memo = Symbol.for('react.memo'), draw = () => null, Button = { $$typeof: memo, type: { $$typeof: Symbol.for('react.forward_ref'), render: draw } }, look = { $$typeof: Symbol.for('react.context') }
+  const mine = group({ get Button() { return Button }, look, draw })
+  expect(mine).toEqual({ Button, look, draw })
+  expect([mine.Button === Button, mine.Button.type === Button.type, mine.look === look]).toEqual([false, false, true]) // A context only works as itself.
+  const { MONTHS } = await import('../../kit/date')
+  expect(() => (toolsFor('demo')['kit/date']() as { MONTHS: string[] }).MONTHS.reverse()).toThrow()
+  expect(MONTHS[0]).toBe('January')
 })
 it('keeps a draft to its own data, on a copy', () => {
   storage.set('money', 'secret')

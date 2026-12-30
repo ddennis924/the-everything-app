@@ -37,7 +37,7 @@ const mark = ({ types: t, parseSync, transformFromAstSync }) => {
     'ObjectProperty|ObjectMethod|ClassMethod|ClassProperty'(p) { if (p.node.computed && !plain(p.node.key)) p.node.key = by('_k', p.node.key) },
   }
   const write = (n) => {
-    if (t.isMemberExpression(n) && !t.isThisExpression(n.object) && !t.isSuper(n.object) && !(t.isIdentifier(n.object) && ['exports', 'module'].includes(n.object.name))) n.object = by('_w', n.object)
+    if ((t.isMemberExpression(n) || t.isOptionalMemberExpression(n)) && !t.isSuper(n.object) && !(t.isIdentifier(n.object) && ['exports', 'module'].includes(n.object.name))) n.object = by('_w', n.object)
     else if (t.isObjectPattern(n)) n.properties.forEach((p) => write(t.isRestElement(p) ? p.argument : p.value))
     else if (t.isArrayPattern(n)) n.elements.forEach((e) => e && write(e))
     else if (t.isAssignmentPattern(n)) write(n.left)
@@ -66,6 +66,18 @@ const mark = ({ types: t, parseSync, transformFromAstSync }) => {
         p.node.body.splice(last + 1, 0, ...along)
       },
       ...keys,
+      // A class that builds on another gets its fields right after `super()`, as ordinary changes to `this`.
+      Class(p) {
+        const own = p.get('body.body').filter((m) => p.node.superClass && m.isClassProperty() && !m.node.static)
+        if (!own.length) return
+        const name = p.scope.generateUid('fields').replace(/^_+/, ''), call = () => t.callExpression(t.memberExpression(t.thisExpression(), t.identifier(name)), [])
+        const lines = own.map((m) => t.expressionStatement(t.assignmentExpression('=', t.memberExpression(t.thisExpression(), m.node.key, m.node.computed || !t.isIdentifier(m.node.key)), m.node.value ?? t.identifier('undefined'))))
+        for (const m of own) m.remove()
+        const had = p.get('body.body').find((m) => m.isClassMethod({ kind: 'constructor' }))
+        if (!had) p.get('body').unshiftContainer('body', t.classMethod('constructor', t.identifier('constructor'), [t.restElement(t.identifier('all'))], t.blockStatement([t.expressionStatement(t.callExpression(t.super(), [t.spreadElement(t.identifier('all'))])), t.expressionStatement(call())])))
+        else had.traverse({ Class: (c) => c.skip(), CallExpression(c) { if (t.isSuper(c.node.callee)) { c.replaceWith(t.sequenceExpression([c.node, call(), t.thisExpression()])); c.skip() } } })
+        p.get('body').pushContainer('body', t.classMethod('method', t.identifier(name), [], t.blockStatement(lines)))
+      },
       AssignmentExpression(p) { write(p.node.left) },
       UpdateExpression(p) { write(p.node.argument) },
       UnaryExpression(p) { if (p.node.operator === 'delete') write(p.node.argument) },
