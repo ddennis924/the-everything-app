@@ -1,6 +1,6 @@
 # Everything
 
-One iPhone app that holds all your own apps. It is a native app built with React Native and Expo. The first app inside it is Bucketwise. It shows what each month cost, what you kept, and whether that is enough for your goals.
+One iPhone app that holds all your own apps. It is a native app built with React Native and Expo. The apps inside it are Bucketwise and Bingo. Bucketwise shows what each month cost, what you kept, and whether that is enough for your goals.
 
 ## Put it on your iPhone
 
@@ -45,6 +45,14 @@ Keeps track of people you still have to write back to, as letters that have been
 - **Left out by themselves:** group chats, short numbers that send codes, and names you never want.
 - **It can't see that you replied,** so you tick people off. After you open someone's messages from here, it asks.
 - **One reminder a day** at most, and only when someone is waiting.
+
+## Bingo
+
+Your goals for a year on one bingo card. Tap a square to ink it, hold it to change it. A goal is done once, or counts up to a number, and its blot of ink grows with it. A finished row, column or diagonal turns yellow, and each of the first five earns a letter of BINGO.
+
+- **The card:** 9, 16 or 25 squares, worked out from how many goals you write (`core/card.ts`). With 8 or 24 goals the middle one is free. A new card made from October on is for the year ahead.
+- **The look:** three inks and wood type (`look.ts`, `type.ts`). It moves only when you tap, and never with Reduce Motion on.
+- **Your goals** are data on the phone. The example card is made up.
 
 ## Ask
 

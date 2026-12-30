@@ -1,0 +1,8 @@
+{
+  "name": "Bingo",
+  "folder": "bingo",
+  "symbol": "square.grid.3x3.fill",
+  "color": "#f03e6e",
+  "open": "/bingo",
+  "bundleIdentifier": "app.bingo.q7m4x2"
+}

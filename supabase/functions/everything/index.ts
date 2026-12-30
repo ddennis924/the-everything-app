@@ -202,6 +202,413 @@ const cents = (n) => `${n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", 
 	minimumFractionDigits: 2,
 	maximumFractionDigits: 2
 })}`;
+// src/apps/bingo/core/card.ts
+const SIZES = [
+	3,
+	4,
+	5
+];
+/** How an empty spot and the free square are written in a list of goals. */
+const EMPTY = "(empty)", FREE = "(free)";
+const sizeOf = (c) => Math.sqrt(c.squares.length);
+const isDone = (s) => s.free || s.text !== "" && s.count >= s.target;
+const nameOf = (s) => s.text || (s.free ? "Free" : "");
+const steps = (n) => Array.from({ length: n }, (_, i) => i);
+/** Every line that could be finished, as places on the card: rows, columns and the two diagonals. */
+const linesFor = (size) => [
+	...steps(size).map((r) => steps(size).map((c) => r * size + c)),
+	...steps(size).map((c) => steps(size).map((r) => r * size + c)),
+	steps(size).map((i) => i * size + i),
+	steps(size).map((i) => i * size + size - 1 - i)
+];
+const finished = (c) => linesFor(sizeOf(c)).filter((line) => line.every((i) => isDone(c.squares[i])));
+/** Squares that would finish a line by themselves, the ones that finish most first. */
+function oneAway(c) {
+	const hits = /* @__PURE__ */ new Map();
+	for (const line of linesFor(sizeOf(c))) {
+		const open = line.filter((i) => !isDone(c.squares[i]));
+		if (open.length === 1 && c.squares[open[0]].text) hits.set(open[0], (hits.get(open[0]) ?? 0) + 1);
+	}
+	return [...hits].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([i]) => c.squares[i]);
+}
+const goals$1 = (c) => c.squares.filter((s) => s.text && !s.free);
+const blank = (id) => ({
+	id,
+	text: "",
+	target: 1,
+	count: 0,
+	on: null,
+	free: false
+});
+/** The card you mean when you don't say which: this year's, or else the first one still to come, or else the latest. */
+function current(d, day) {
+	const year = Number(day.slice(0, 4)), sorted = [...d.cards].sort((a, b) => a.year - b.year);
+	return sorted.find((c) => c.year >= year) ?? sorted.at(-1);
+}
+/** A card as a list of goals, one on each line. Open spots at the end go without saying. */
+const asList = (c) => c.squares.slice(0, c.squares.findLastIndex((s) => nameOf(s)) + 1).map((s) => s.free ? FREE : s.text || "(empty)");
+const tidy$1 = (text) => text.replace(/\s+/g, " ").trim();
+const same$1 = (a, b) => a.toLowerCase() === b.toLowerCase();
+const smallest = (goals) => SIZES.find((n) => goals <= n * n) ?? 5;
+/** What is wrong with a list of goals, or nothing. */
+function listProblem(list) {
+	const lines = list.map(tidy$1).filter(Boolean), names = lines.filter((l) => !same$1(l, "(empty)") && !same$1(l, "(free)"));
+	if (!names.length) return "Write at least one goal.";
+	if (lines.length > 25) return `A card has room for 25 squares, and this is ${lines.length}.`;
+	if (lines.filter((l) => same$1(l, "(free)")).length > 1) return "A card has one free square at most.";
+	const long = names.find((l) => l.length > 60);
+	if (long) return `“${long.slice(0, 30)}…” is too long for a square. Keep it under 60 letters.`;
+	const twice = names.find((l, i) => names.findIndex((m) => same$1(l, m)) !== i);
+	return twice ? `“${twice}” is there twice.` : "";
+}
+/** Makes a card from a list, or changes one. Goals that were on it keep their ink. */
+function fromList(year, list, old, wanted, newId) {
+	const lines = list.map(tidy$1).filter(Boolean), size = Math.max(smallest(lines.length), wanted ?? 0);
+	if (!old && size % 2 && lines.length === size * size - 1 && !lines.some((l) => same$1(l, "(free)"))) lines.splice((size * size - 1) / 2, 0, FREE);
+	return {
+		year,
+		squares: steps(size * size).map((i) => {
+			const text = lines[i] ?? "(empty)";
+			if (same$1(text, "(free)")) return old?.squares.find((s) => s.free) ?? {
+				...blank(newId()),
+				free: true
+			};
+			if (same$1(text, "(empty)")) return blank(newId());
+			const was = old?.squares.find((s) => !s.free && same$1(s.text, text));
+			return was ? {
+				...was,
+				text
+			} : {
+				...blank(newId()),
+				text
+			};
+		})
+	};
+}
+const putCard = (card) => (d) => ({
+	example: false,
+	cards: [...d.example ? [] : d.cards.filter((c) => c.year !== card.year), card].sort((a, b) => a.year - b.year)
+});
+const dropCard = (year) => (d) => ({
+	...d,
+	cards: d.cards.filter((c) => c.year !== year)
+});
+const change = (id, with_) => (d) => ({
+	...d,
+	cards: d.cards.map((c) => c.squares.some((s) => s.id === id) ? {
+		...c,
+		squares: c.squares.map((s) => s.id === id ? with_(s) : s)
+	} : c)
+});
+/** What is wrong with a square, or nothing. */
+function squareProblem(s, card) {
+	if (!s.text && !s.free) return "Write what the goal is.";
+	if (s.text.length > 60) return `Keep it under 60 letters, so it fits in the square.`;
+	if (s.text && card.squares.some((x) => x.id !== s.id && same$1(x.text, s.text))) return `“${s.text}” is already on this card.`;
+	if (s.free && card.squares.some((x) => x.id !== s.id && x.free)) return "This card already has a free square.";
+	if (!(s.target >= 1) || !Number.isInteger(s.target)) return "Count up to a whole number, 1 or more.";
+	return "";
+}
+/** Saves a square, and keeps the day it was finished in step with its count. */
+const saveSquare = (s, day) => change(s.id, () => {
+	const count = Math.max(0, s.count), full = !s.free && s.text !== "" && count >= s.target;
+	return {
+		...s,
+		count: s.free ? 0 : count,
+		target: s.free ? 1 : s.target,
+		on: full ? s.on ?? day : null
+	};
+});
+const clearSquare = (id) => change(id, () => blank(id));
+/** Puts two squares in each other's place. */
+const swap = (a, b) => (d) => ({
+	...d,
+	cards: d.cards.map((c) => {
+		const i = c.squares.findIndex((s) => s.id === a), j = c.squares.findIndex((s) => s.id === b);
+		if (i < 0 || j < 0) return c;
+		const squares = [...c.squares];
+		[squares[i], squares[j]] = [squares[j], squares[i]];
+		return {
+			...c,
+			squares
+		};
+	})
+});
+// src/apps/bingo/ai.ts
+const right$1 = (problem) => {
+	if (problem) throw new Unclear(problem);
+};
+/** Every square with words on it. Those of another year have the year in their name. */
+const spots = (d) => {
+	const now = current(d, today());
+	return d.cards.flatMap((card) => card.squares.filter((s) => nameOf(s)).map((square) => ({
+		id: square.id,
+		name: nameOf(square) + (card === now ? "" : ` (${card.year})`),
+		square,
+		card
+	})));
+};
+const cardOf = (d, year) => {
+	const card = year === void 0 ? current(d, today()) : d.cards.find((c) => c.year === year);
+	if (!card) throw new Unclear(year === void 0 ? "There is no card yet. Make one first." : `There is no card for ${year}.`);
+	return card;
+};
+const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+const YEAR = {
+	kind: "number",
+	whole: true,
+	min: 2e3,
+	max: 2100
+};
+const SQUARE = {
+	kind: "text",
+	of: spots,
+	about: "The square, by its words.",
+	needed: true
+};
+const actions$2 = {
+	save_card: action("Makes the card for a year from a list of goals, or replaces the list of one. Goals that stay on it, in the same words, keep their progress. Use save_square to change a single square.", {
+		year: {
+			...YEAR,
+			about: "Which year the card is for.",
+			needed: true
+		},
+		goals: {
+			kind: "list",
+			about: `The goals in order, row by row, at most 25 of up to 60 letters. "${EMPTY}" leaves a spot open and "${FREE}" makes the free square. A new card with 8 or 24 goals gets a free middle by itself.`,
+			needed: true
+		},
+		size: {
+			kind: "number",
+			whole: true,
+			min: 3,
+			max: 5,
+			about: "Squares in a row: 3, 4 or 5. Leave it out for the smallest that fits."
+		}
+	}, (d, v) => {
+		right$1(listProblem(v.goals));
+		const card = fromList(v.year, v.goals, d.example ? void 0 : d.cards.find((c) => c.year === v.year), v.size, newId);
+		if (v.size && sizeOf(card) !== v.size) throw new Unclear(`${plural(v.goals.length, "square")} won't fit on a card of ${v.size} by ${v.size}.`);
+		return putCard(card)(d);
+	}),
+	delete_card: action("Deletes the whole card of a year, with its progress.", { year: {
+		...YEAR,
+		about: "Which year.",
+		needed: true
+	} }, (d, v) => dropCard(cardOf(d, v.year).year)(d)),
+	save_square: action("Changes one square: its words, how high it counts, or whether it is the free one. Or puts a new goal in an open spot.", {
+		square: {
+			...SQUARE,
+			needed: false,
+			about: "The square to change, by its words. Leave it out to fill an open spot."
+		},
+		year: {
+			...YEAR,
+			about: "For a new goal: which card it goes on. Leave it out for the one in use."
+		},
+		place: {
+			kind: "number",
+			whole: true,
+			min: 1,
+			max: 25,
+			about: "For a new goal: which open spot, counted row by row from 1. Leave it out for the first one."
+		},
+		text: {
+			kind: "text",
+			about: "What it says, short enough for a small square. Needed for a new goal."
+		},
+		count_to: {
+			kind: "number",
+			whole: true,
+			min: 1,
+			max: 1e6,
+			about: "How many times it takes, such as 12 for \"Read 12 books\". 1 is done or not."
+		},
+		free: {
+			kind: "yes",
+			about: "It counts from the start, as the middle of a real card."
+		}
+	}, (d, v) => {
+		let card, s;
+		if (v.square !== void 0) {
+			if (v.year !== void 0 || v.place !== void 0) throw new Unclear("The year and the place are only for a new goal. Use swap_squares to move one.");
+			({card, square: s} = find(spots(d), v.square, "square"));
+		} else {
+			card = cardOf(d, v.year);
+			s = v.place === void 0 ? card.squares.find((x) => !nameOf(x)) : card.squares[v.place - 1];
+			if (!s) throw new Unclear(v.place === void 0 ? "Every spot on this card is taken. Say which square to change." : `This card has ${card.squares.length} spots.`);
+			if (nameOf(s)) throw new Unclear(`“${nameOf(s)}” is in that spot. Say which square to change.`);
+		}
+		const next = {
+			...s,
+			text: v.text === void 0 ? s.text : tidy$1(v.text),
+			target: v.count_to ?? s.target,
+			free: v.free ?? s.free
+		};
+		if (next.free && v.count_to !== void 0 && v.count_to > 1) throw new Unclear("The free square doesn't count up.");
+		right$1(squareProblem(next, card));
+		return saveSquare(next, today())(d);
+	}),
+	clear_square: action("Takes a goal off the card and leaves its spot open.", { square: SQUARE }, (d, v) => clearSquare(find(spots(d), v.square, "square").id)(d)),
+	swap_squares: action("Puts two squares in each other's place on the card.", {
+		square: SQUARE,
+		with: {
+			...SQUARE,
+			about: "The square to trade places with."
+		}
+	}, (d, v) => {
+		const a = find(spots(d), v.square, "square"), b = find(spots(d), v.with, "square");
+		if (a.card !== b.card) throw new Unclear("Those are on different cards.");
+		if (a.id === b.id) throw new Unclear("Those are the same square.");
+		return swap(a.id, b.id)(d);
+	}),
+	mark_square: action("Records progress on a goal: done, not done, or how far along it is. Give one of done, count or add.", {
+		square: SQUARE,
+		done: {
+			kind: "yes",
+			about: "True finishes it. False takes all its progress off."
+		},
+		count: {
+			kind: "number",
+			max: 1e6,
+			about: "How far along it is in all."
+		},
+		add: {
+			kind: "number",
+			min: -1e6,
+			max: 1e6,
+			about: "How much to add to what is there."
+		},
+		on: {
+			kind: "text",
+			about: "The day it was finished, as YYYY-MM-DD. Leave it out for today. It can also correct the day of a finished one."
+		}
+	}, (d, v) => {
+		const { square: s } = find(spots(d), v.square, "square"), given = [
+			v.done,
+			v.count,
+			v.add
+		].filter((x) => x !== void 0).length;
+		if (s.free) throw new Unclear("The free square always counts.");
+		if (given > 1 || !given && v.on === void 0) throw new Unclear("Give one of done, count or add.");
+		if (v.on !== void 0 && (!isDay(v.on) || v.on > today())) throw new Unclear("\"on\" has to be a day that has been, like 2027-03-14.");
+		const count = v.done === void 0 ? v.count ?? s.count + (v.add ?? 0) : v.done ? Math.max(s.count, s.target) : 0;
+		if (v.on !== void 0 && count < s.target) throw new Unclear("It isn't finished yet, so it has no day.");
+		return saveSquare({
+			...s,
+			count,
+			on: v.on ?? s.on
+		}, today())(d);
+	})
+};
+const far = (s) => s.free ? "Free square" : s.target === 1 ? isDone(s) ? "Done" : "Not done" : `${s.count.toLocaleString("en-US")} of ${s.target.toLocaleString("en-US")}`;
+/** Everything that differs, worked out from the two versions themselves. */
+function lines$2(a, b) {
+	const out = [], put = (what, was, now) => void (was !== now && out.push({
+		what,
+		was,
+		now
+	}));
+	const old = a.example === b.example ? a.cards : [];
+	if (a.example && !b.example) out.push({
+		what: "The example card",
+		was: "Shown",
+		now: "Gone"
+	});
+	for (const year of [...new Set([...old, ...b.cards].map((c) => c.year))].sort()) {
+		const was = old.find((c) => c.year === year), now = b.cards.find((c) => c.year === year), kind = (c) => `${sizeOf(c)} by ${sizeOf(c)}, ${plural(goals$1(c).length, "goal")}`;
+		if (!now) out.push({
+			what: `Card for ${year}`,
+			was: kind(was),
+			now: "Deleted"
+		});
+		else if (!was) out.push({
+			what: `Card for ${year}`,
+			was: "",
+			now: `New, ${kind(now)}: ${goals$1(now).map((s) => s.text).join(", ")}`
+		});
+		if (!was || !now) {
+			if (now) {
+				for (const s of now.squares) if (s.count || s.target > 1) out.push({
+					what: s.text,
+					was: "",
+					now: far(s)
+				});
+			}
+			continue;
+		}
+		put(`Card for ${year}`, `${sizeOf(was)} by ${sizeOf(was)}`, `${sizeOf(now)} by ${sizeOf(now)}`);
+		for (const s of was.squares) if (nameOf(s) && !now.squares.some((x) => x.id === s.id && nameOf(x))) out.push({
+			what: nameOf(s),
+			was: far(s),
+			now: "Off the card"
+		});
+		for (const s of now.squares) {
+			const from = was.squares.find((x) => x.id === s.id && nameOf(x));
+			if (!nameOf(s)) continue;
+			if (!from) {
+				out.push({
+					what: nameOf(s),
+					was: "",
+					now: s.free ? "New free square" : s.target > 1 ? `New, ${far(s)}` : `New${isDone(s) ? ", done" : ""}`
+				});
+				continue;
+			}
+			put(`${nameOf(from)}: words`, nameOf(from), nameOf(s));
+			put(nameOf(s), far(from), far(s));
+			if (from.on && s.on) put(`${nameOf(s)}: finished on`, from.on, s.on);
+		}
+		const both = (x, y) => x.squares.filter((s) => nameOf(s) && y.squares.some((t) => t.id === s.id && nameOf(t)));
+		const place = (c, s) => c.squares.findIndex((x) => x.id === s.id);
+		const row = (c, s) => `Row ${Math.floor(place(c, s) / sizeOf(c)) + 1}, square ${place(c, s) % sizeOf(c) + 1}`;
+		if (sizeOf(was) === sizeOf(now)) for (const s of both(now, was)) put(`${nameOf(s)}: place`, row(was, s), row(now, s));
+		else if (both(was, now).map((s) => s.id).join() !== both(now, was).map((s) => s.id).join()) put(`Card for ${year}: order`, asList(was).join(", "), asList(now).join(", "));
+	}
+	return out;
+}
+function outcome$1(d) {
+	const card = current(d, today());
+	if (!card) return "There is no card yet.";
+	const list = goals$1(card), near = oneAway(card).slice(0, 3).map((s) => s.text);
+	return `${card.year}: ${list.filter(isDone).length} of ${plural(list.length, "goal")} done, ${plural(finished(card).length, "line")}.${near.length ? ` One square from a line: ${near.join(", ")}.` : ""}`;
+}
+const rules$3 = {
+	about: "Bingo is a yearly bingo card of the person's own goals, such as New Year's resolutions. A card has 3, 4 or 5 squares in a row. A square is done once, or counts up to a number. A full row, column or diagonal is a line, and each of the first five lines earns a letter of BINGO. Make only the changes the person asks for, and use their own words for goals.",
+	shares: "your bingo cards and how far along each goal is",
+	examples: ["Which goals would finish a line?", "Make goals with a number in them count up"],
+	actions: actions$2,
+	outcome: outcome$1,
+	lines: lines$2,
+	restore: (before) => () => before,
+	setup(d) {
+		const day = today(), now = current(d, day);
+		return {
+			today: day,
+			...d.example && { note: "This is a made-up example. A new card takes its place." },
+			cards: d.cards.map((c) => ({
+				year: c.year,
+				in_use: c === now,
+				size: sizeOf(c),
+				lines_finished: finished(c).length,
+				squares_row_by_row: c.squares.map((s, i) => ({
+					place: i + 1,
+					...nameOf(s) ? {
+						text: nameOf(s),
+						...s.free ? { free: true } : {
+							done: isDone(s),
+							...s.target > 1 && {
+								count: s.count,
+								count_to: s.target
+							},
+							...s.on && { finished_on: s.on }
+						}
+					} : { open: true }
+				}))
+			})),
+			outcome: outcome$1(d)
+		};
+	}
+};
 // src/apps/bucketwise/core/accounts.ts
 /** An account the way your bank shows it: its name and last four digits. */
 const accountName = (a) => a ? `${a.name}${a.mask ? ` ••${a.mask}` : ""}` : "";
@@ -18480,6 +18887,7 @@ function lines(a, b) {
 /** What an AI can see and change in every app. It has nothing from the phone in it, so the server and the tools can use it. */
 const rules = {
 	Bucketwise: rules$2,
+	Bingo: rules$3,
 	Replies: {
 		about: "Replies keeps track of people the person still has to write back to, and how long they have waited. It never has what anyone wrote, and it cannot send a message.",
 		shares: "how many people wait for your reply and your reminder",

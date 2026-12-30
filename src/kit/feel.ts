@@ -6,3 +6,5 @@ const phone = Platform.OS === 'ios'
 export const tick = () => { if (phone) void Haptics.selectionAsync() }
 /** The double tap you feel when something is finished. */
 export const done = () => { if (phone) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) }
+/** One firm knock, for something that lands. */
+export const thump = () => { if (phone) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy) }
