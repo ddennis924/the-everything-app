@@ -7,6 +7,7 @@ import { store as bucketwise } from '../../apps/bucketwise/store'
 import { accept, again, asking, canUndo, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
 import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
+import { note } from '../../note'
 import { closeSheet } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
@@ -26,6 +27,7 @@ export default function AskScreen() {
     if (!e.data?.closing && !asking.get().turns.length && !link.do) box.current?.focus()
   }), [sheet, link.do])
 
+  useEffect(() => { note(`ask shown do=${(link.do ?? '').length}`); return () => note('ask gone') }, [link.do])
   // A link can bring changes, but it can only show them.
   useEffect(() => {
     if (link.do && !show(link.do, 'From a link')) setProblem('That link has no changes in it.')

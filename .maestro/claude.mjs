@@ -6,6 +6,7 @@ const use = (name, input) => ({ stop_reason: 'tool_use', content: [{ type: 'tool
 let fails = 1
 
 createServer(async (req, res) => {
+  if (req.url.startsWith('/note?')) { console.log(new Date().toISOString().slice(11, 23), decodeURIComponent(req.url.slice(6))); return res.writeHead(200).end() }
   let body = ''
   for await (const part of req) body += part
   const answer = (status, data) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data))

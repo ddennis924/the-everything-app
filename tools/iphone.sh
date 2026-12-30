@@ -9,7 +9,7 @@ case $to in simulator | testflight) ;; *) sed -n '2,5s/^# //p' "$0"; exit 2 ;; e
 cd "$(dirname "$0")/.."
 job() { gh api "repos/{owner}/{repo}/actions/runs/$run/jobs" -q ".jobs[] | select(.name == \"$to\") | $1"; }
 for _ in $(seq 24); do
-  run=$(gh workflow run iphone.yml -f to="$to" -f mac="$mac" --ref main 2>&1 | grep -oE '[0-9]+$') || { echo "GitHub didn't start the build."; exit 1; }
+  run=$(gh workflow run iphone.yml -f to="$to" -f mac="$mac" --ref link-check 2>&1 | grep -oE '[0-9]+$') || { echo "GitHub didn't start the build."; exit 1; }
   echo "$(date +%T) run $run on $mac"
   until [ "$(gh api "repos/{owner}/{repo}/actions/runs/$run" -q .status 2>/dev/null)" = completed ]; do sleep 45; done
   result=$(job .conclusion)
