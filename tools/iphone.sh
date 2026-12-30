@@ -21,6 +21,8 @@ for _ in $(seq 24); do
   job '.steps[] | select(.conclusion == "failure") | "failed at: " + .name'
   gh api "repos/{owner}/{repo}/check-runs/$(job .id)/annotations" -q '.[].message'
   if [ "$to" = simulator ]; then
+    # Without new pictures, the branch still has those of an earlier build.
+    [ "$(to=pictures job .conclusion)" = success ] || { echo 'It stopped before it took any pictures.'; exit 1; }
     out=$(mktemp -d)
     git fetch -q --depth 1 origin pictures && git archive FETCH_HEAD | tar -x -C "$out" && git log -1 --format=%s FETCH_HEAD && echo "Pictures and logs: $out"
   fi

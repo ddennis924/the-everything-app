@@ -58,9 +58,11 @@ jobs:
       - name: Start a simulated iPhone
         run: |
           phone=$(xcrun simctl list devices available -j | jq -r '
-            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))]
-            | sort_by(.key | capture("iOS-(?<v>[0-9-]+)").v | split("-") | map(tonumber)) | last
-            | [.value[] | select(.name | startswith("iPhone") and (contains("Duo") | not))] | first | .udid')
+            # The newest iOS that has an ordinary iPhone. The folding one comes with an iOS of its own.
+            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))
+              | (.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)").v | split("-") | map(tonumber)) as $ios
+              | .value[] | select(.name | startswith("iPhone") and (contains("Duo") | not)) | { $ios, udid }]
+            | (map(.ios) | max) as $newest | map(select(.ios == $newest)) | first.udid // error("There is no simulated iPhone here.")')
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/Everything.app
