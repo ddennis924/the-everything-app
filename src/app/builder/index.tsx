@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { Composer } from '../../apps/builder/Chat'
 import type { Card } from '../../apps/builder/core'
@@ -39,7 +39,8 @@ export default function Builder() {
     store.set((d) => ({ ...d, wishes: d.wishes.filter((w) => w !== first) }))
     void make(first.name, first.wish)
   }, [state, wishes])
-  useEffect(() => { if (!making) follow(null) }, [making])
+  // Only when you come back here: this page stays behind the app you open.
+  useFocusEffect(useCallback(() => follow(null), []))
 
   const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? []
   return (

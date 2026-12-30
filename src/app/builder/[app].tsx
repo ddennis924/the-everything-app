@@ -1,6 +1,6 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { Chat } from '../../apps/builder/Chat'
@@ -18,7 +18,7 @@ export default function Build() {
   const { app: folder } = useLocalSearchParams<{ app: string }>(), c = useColors(), top = useHeaderHeight()
   const l = useStore(live), state = useStore(line), app = l.app?.folder === folder ? l.app : null
   const [whole, setWhole] = useState(false), [round, setRound] = useState(0)
-  useEffect(() => { follow(folder) }, [folder])
+  useFocusEffect(useCallback(() => follow(folder), [folder]))
   const name = app?.name ?? l.apps?.find((a) => a.folder === folder)?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
   const mine = l.apps?.find((a) => a.folder === folder)?.draft
   const problem = l.sorry || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')

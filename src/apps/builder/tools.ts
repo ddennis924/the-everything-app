@@ -3,6 +3,7 @@ import * as jsx from 'react/jsx-runtime'
 import * as RN from 'react-native'
 import { createStore } from '../../kit/store'
 import { savedIn } from '../../kit/saved'
+import { lottie } from './lottie'
 import { Overlay } from './Overlay'
 import type { Tools } from './run'
 import { placeFor } from './store'
@@ -70,7 +71,7 @@ const list = (folder: string): Tools => ({
   'react-native-safe-area-context': () => part(require('react-native-safe-area-context')),
   'react-native-svg': () => part(require('react-native-svg'), ['fetchText', 'SvgUri', 'SvgCssUri', 'SvgFromUri', 'LocalSvg', 'WithLocalSvg', 'loadLocalRawResource', 'getRawResource']),
   '@shopify/react-native-skia': skia,
-  'lottie-react-native': () => part(require('lottie-react-native')),
+  'lottie-react-native': () => part(lottie()),
   'expo-audio': () => part(require('expo-audio')),
   'expo-camera': () => part(require('expo-camera')),
   'expo-clipboard': () => part(require('expo-clipboard')),
