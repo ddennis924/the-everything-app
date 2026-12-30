@@ -14,13 +14,16 @@ on:
         type: choice
         options: [xcode-27, macos-latest]
         default: xcode-27
+      only:
+        description: Try only these parts of the tour, in light, such as 90-builder. Quick, but not the whole test
+        default: ''
 
 permissions:
   contents: read
 
 # A newer simulator run of the same branch on the same kind of Mac takes the place of an older one. Pushes and TestFlight are never stopped.
 concurrency:
-  group: ${{ inputs.to == 'simulator' && format('simulator-{0}-{1}', github.ref, inputs.mac) || github.run_id }}
+  group: ${{ inputs.to == 'simulator' && format('simulator-{0}-{1}-{2}', github.ref, inputs.mac, inputs.only) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -48,6 +51,7 @@ jobs:
       passed: ${{ steps.keys.outputs.passed }}
       built: ${{ steps.native.outputs.cache-hit }}
       measured: ${{ steps.rest.outputs.cache-hit }}
+      looks: ${{ steps.left.outputs.looks }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -69,6 +73,20 @@ jobs:
       - id: rest
         uses: actions/cache/restore@v6
         with: { path: tour/rest.txt, key: 'rest-${{ steps.keys.outputs.passed }}', lookup-only: true }
+      # A look that has nothing left to do needs no Mac.
+      - uses: ./.github/passed
+        with: { app: '${{ steps.keys.outputs.passed }}' }
+      - id: left
+        env: { ONLY: '${{ inputs.only }}' }
+        run: |
+          looks=()
+          for look in light ${ONLY:+--} dark; do
+            [ "$look" != -- ] || break
+            left=$(bash .maestro/tour.sh "$look" left)
+            echo "$look: ${left:-nothing} left"
+            [ -z "$left" ] || looks+=("$look")
+          done
+          echo "looks=$(jq -nc '$ARGS.positional' --args "${looks[@]}")" >> "$GITHUB_OUTPUT"
       # The same two steps Xcode takes for a release.
       - run: |
           npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file "$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute | tail -n 1)" \
@@ -106,38 +124,82 @@ jobs:
         with: { path: Everything.app, key: '${{ needs.javascript.outputs.native }}' }
 
   # Taps through the app on a simulated iPhone and takes pictures of it, in light and dark at the same time.
+  # Macs can be scarce. If only one look got one, that Mac does the other look too once its own has passed.
   tour:
     name: ${{ matrix.look }}
-    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.javascript.outputs.looks != '[]' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
     needs: [check, javascript, native]
     strategy:
       fail-fast: false
-      matrix: { look: [light, dark] }
+      matrix: { look: '${{ fromJSON(needs.javascript.outputs.looks) }}' }
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 75
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    env: { OTHER: "${{ matrix.look == 'light' && 'dark' || 'light' }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/phone
         with: { native: '${{ needs.javascript.outputs.native }}' }
-      - uses: actions/cache/restore@v6
-        with:
-          path: passed
-          key: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-
+      - uses: ./.github/passed
+        with: { app: '${{ needs.javascript.outputs.passed }}' }
       - name: Take pictures
         env:
+          LOOK: ${{ matrix.look }}
+          ONLY: ${{ inputs.only }}
+          GH_TOKEN: ${{ github.token }}
           MAESTRO_CLI_NO_ANALYTICS: 1
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
         run: |
+          node .maestro/claude.mjs & claude=$!
+          bash .maestro/tour.sh "$LOOK"
+          [ -z "$ONLY" ] || exit 0
+          # Which Mac the other look has. When GitHub doesn't say, it is left alone.
+          has=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" -q ".jobs[] | select(.name == \"$OTHER\") | .runner_name // \"\"") || exit 0
+          [ -z "$has" ] && [ -n "$(bash .maestro/tour.sh "$OTHER" left)" ] || exit 0
+          echo "::notice::$OTHER has no Mac, so this one does it too"
+          echo "BOTH=yes" >> "$GITHUB_ENV"
+          # It gets a new phone, and a stand-in for Claude that remembers nothing.
+          kill $claude; wait $claude || true
           node .maestro/claude.mjs &
-          bash .maestro/tour.sh "${{ matrix.look }}"
+          xcrun simctl shutdown "$PHONE"; xcrun simctl erase "$PHONE"; xcrun simctl boot "$PHONE"
+          bash .github/phone/install.sh
+          bash .maestro/tour.sh "$OTHER"
       # Kept even when a part failed, so the next run only does what is left.
       - uses: actions/cache/save@v6
         if: always()
         with: { path: passed, key: 'passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}' }
+      - uses: actions/cache/save@v6
+        if: always() && env.BOTH == 'yes'
+        with: { path: passed, key: 'passed-${{ env.OTHER }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}' }
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'pictures-${{ matrix.look }}', path: tour, overwrite: true }
+
+  # The answer: every part has passed on this exact app, in light and dark. A look without a Mac shows as cancelled, but it counts if the other Mac did it.
+  passed:
+    if: ${{ !cancelled() && inputs.to == 'simulator' && inputs.only == '' && needs.check.result == 'success' && needs.javascript.result == 'success' }}
+    needs: [check, javascript, tour]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/passed
+        with: { app: '${{ needs.javascript.outputs.passed }}' }
+      - run: |
+          for look in light dark; do
+            left=$(bash .maestro/tour.sh "$look" left)
+            [ -z "$left" ] || { echo "::error::$look has not passed: $(echo $left)"; missing=1; }
+          done
+          [ -z "${missing:-}" ]
+      - name: Have it measured at rest, once for each version of the app
+        if: needs.javascript.outputs.measured != 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run iphone.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f to=rest -f mac="${{ inputs.mac }}"
 
   # Keeps the latest pictures on a branch of their own, so they can be seen without downloading a zip.
   pictures:
@@ -147,7 +209,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -156,10 +217,6 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/tour
       - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
-      - name: Have it measured at rest, once for each version of the app
-        if: needs.tour.result == 'success' && needs.javascript.outputs.measured != 'true'
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run iphone.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f to=rest -f mac="${{ inputs.mac }}"
 
   # Sends a real update to a simulated iPhone, and one that can't start. Only worth it when the part that takes updates changed.
   updates:
