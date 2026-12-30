@@ -171,9 +171,32 @@ jobs:
       - run: npm ci
       - env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
         run: bash .maestro/updates.sh
+      # Also looks whether the Shortcuts app knows the app's action. It can only do that on an app that has been opened.
+      - if: always()
+        continue-on-error: true
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
+        run: |
+          mkdir -p tour
+          "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test .maestro/shortcut.yaml 2>&1 | tee tour/shortcut.txt
+          find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \;
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: updates, path: tour }
+        with: { name: updates, path: tour, overwrite: true }
+
+  updates-pictures:
+    if: ${{ !cancelled() && inputs.to == 'updates' && needs.updates.result != 'skipped' }}
+    needs: updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: updates, path: '${{ runner.temp }}/updates' }
+      - run: bash .github/pictures.sh updates "$RUNNER_TEMP/updates"
 
   # How hard the app works while nobody touches it. Once for each version of the app, after its tour passed. Nothing waits for it, and it can't fail the run.
   rest:
