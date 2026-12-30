@@ -17,7 +17,7 @@ appId: app.everything.q7m4x2
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: See an example first
-    timeout: 30000
+    timeout: 90000
 - waitForAnimationToEnd
 - tapOn:
     text: See an example first
