@@ -45,6 +45,14 @@ for p in "${all[@]}"; do
 done
 
 xcrun simctl ui "$PHONE" appearance "$look"
+# A new iPhone keeps the Mac busy for its first minutes. Taps get lost then, and pages come late, so the tour waits until that is over, for six minutes at most.
+cores=$(sysctl -n hw.ncpu)
+for i in $(seq 0 36); do
+  load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+  [ $((i % 6)) != 0 ] || echo "$(date +%T) $look: the Mac has $load things to do at once, for $cores cores"
+  [ "$load" -ge $((cores * 2)) ] || break
+  [ "$i" = 36 ] || sleep 10
+done
 # The first part picks the example. Without it, something else has to.
 [ "${run[0]}" = "${all[0]}" ] || start="- runFlow: $PWD/.maestro/example.yaml"$'\n'
 while [ ${#run[@]} -gt 0 ]; do
