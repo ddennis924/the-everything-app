@@ -105,6 +105,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         say: (t) => { this.goesOn(); this.say('claude', t) },
         doing: (t) => { this.goesOn(); this.set(t) },
         heard: (t) => this.heard(t),
+        typed: (t) => { this.over = false; this.tries = 0; this.used = Date.now(); this.say('you', t); this.set('Thinking') },
         saved: () => this.soon(),
         end: ({ ok, text }) => void this.ended(ok, text).catch((e) => this.trouble(e)),
         gone: (why) => {
@@ -365,7 +366,11 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     })
   })
   // Claude is let go when nobody has asked anything for a while. The conversation picks up where it was.
-  const rest = setInterval(() => { for (const a of open.values()) void a.then((app) => { if (app.worker && !app.busy && Date.now() - app.used > idle) { app.worker.stop(); app.worker = null } }).catch(() => {}) }, 60_000)
+  // Claude rests when an app isn't used, except for the last one, so you can still reach it from the Claude app.
+  const rest = setInterval(async () => {
+    const awake = (await Promise.all([...open.values()].map((a) => a.catch(() => null)))).filter((a) => a?.worker).sort((a, b) => b.used - a.used)
+    for (const a of awake.slice(1)) if (!a.busy && Date.now() - a.used > idle) { a.worker.stop(); a.worker = null }
+  }, 60_000)
   rest.unref()
   return new Promise((done) => http.listen(port, host, () => done({ port: http.address().port, busy: () => people.size > 0 || working.size > 0, close: async () => { clearInterval(rest); for (const a of open.values()) (await a.catch(() => null))?.stop(); for (const c of sockets.clients) c.terminate(); await new Promise((r) => http.close(r)) } })))
 }
