@@ -79,7 +79,6 @@ const helpers: Record<string, unknown> = {
 /** Everything the page may import, by the name the server gives it. */
 export type Tools = Record<string, () => unknown>
 
-const ready = new Map<string, unknown>()
 /** Checks a draft and runs it. Returns its page, or throws with the reason in words. */
 export function run(packed: Packed, tools: Tools): () => unknown {
   const files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: check(f.code), uses: new Map(Object.entries(f.uses)) }]))
@@ -91,12 +90,10 @@ export function run(packed: Packed, tools: Tools): () => unknown {
   const load = (name: string): unknown => {
     const file = files.get(name)
     if (!file) {
-      if (ready.has(name) && !name.startsWith('kit/')) return ready.get(name)
       const help = /^@babel\/runtime\/helpers\/(\w+)$/.exec(name)?.[1]
       const tool = help && Object.hasOwn(helpers, help) ? { default: helpers[help], __esModule: true } : Object.hasOwn(tools, name) ? tools[name]() : undefined
       if (!tool) throw new Refused(`An app may not use ${name}`)
       protect(tool)
-      ready.set(name, tool)
       return tool
     }
     const before = made.get(name)

@@ -1,7 +1,8 @@
 import { Redirect, router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { apps } from '../apps'
-import { alone } from '../kit/app'
+import { alone, type App, type Tile } from '../kit/app'
+import { createStore, useStore } from '../kit/store'
 import { useColors } from '../kit/theme'
 import { Body, GlassTile, Glyph, Screen } from '../kit/ui'
 
@@ -25,20 +26,28 @@ function Apps() {
       }
     >
       <View style={s.grid}>
-        {apps.map((app) => (
-          <Pressable key={app.name} accessibilityRole="button" accessibilityLabel={app.name} onPress={() => router.push(app.open)} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>
-            <View style={[s.icon, { backgroundColor: app.color }]}>
-              <Glyph name={app.symbol} size={32} color="#ffffff" />
-            </View>
-            <Body small style={s.name}>
-              {app.name}
-            </Body>
-          </Pressable>
-        ))}
+        {apps.map((app) => <Icon key={app.name} of={app} />)}
+        {apps.map((app) => <More key={app.name} app={app} />)}
       </View>
     </Screen>
   )
 }
+
+function Icon({ of }: { of: Tile }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={of.note ? `${of.name}, ${of.note}` : of.name} onPress={() => router.push(of.open)} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>
+      <View style={[s.icon, { backgroundColor: of.color }]}>
+        <Glyph name={of.symbol} size={32} color="#ffffff" />
+      </View>
+      <Body small style={s.name}>{of.name}</Body>
+      {of.note && <Body small soft style={s.name}>{of.note}</Body>}
+    </Pressable>
+  )
+}
+
+const none = createStore<Tile[]>([])
+/** What an app adds to the home screen besides itself. */
+const More = ({ app }: { app: App }) => <>{useStore(app.tiles ?? none).map((t) => <Icon key={String(t.name)} of={t} />)}</>
 
 const s = StyleSheet.create({
   ask: { borderRadius: 26 },

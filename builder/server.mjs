@@ -8,8 +8,8 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { claude } from './agent.mjs'
-import { create, list, register } from './apps.mjs'
+import { claude, nameFor } from './agent.mjs'
+import { create, folderFor, list, register } from './apps.mjs'
 
 const require = createRequire(import.meta.url)
 const { WebSocketServer } = require('ws')
@@ -23,7 +23,7 @@ const TRIES = 3
  * `repo` is a checkout with its packages installed. `home` is where the unfinished apps go.
  * `agent` starts Claude, or a stand-in for tests.
  */
-export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent = claude, from = 'origin/main', fetchFirst = true, idle = 15 * 60_000 }) {
+export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent = claude, naming = nameFor, from = 'origin/main', fetchFirst = true, idle = 15 * 60_000 }) {
   mkdirSync(join(home, 'apps'), { recursive: true })
   const git = async (cwd, ...args) => (await run('git', ['-c', 'user.name=Everything builder', '-c', 'user.email=builder@localhost', ...args], { cwd, maxBuffer: 1 << 26 })).stdout.trim()
   const people = new Set(), open = new Map()
@@ -44,7 +44,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
 
   class App {
     constructor(folder, dir) {
-      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, count: 0, busy: '', worker: null, tries: 0, bad: null, waiting: null, used: Date.now() })
+      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now() })
       this.saved = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : { chat: [], versions: [], at: null, session: randomUUID(), started: false }
       this.name = JSON.parse(readFileSync(join(dir, 'src/apps', folder, 'app.json'), 'utf8')).name
     }
@@ -73,8 +73,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         const packed = pack(this.dir, this.folder), text = JSON.stringify(packed)
         this.bad = null
         if (text === this.last) return
+        this.failed = null
         this.last = text
-        this.draft = { id: ++this.count, ...packed }
+        this.draft = { id: createHash('sha256').update(text).digest('hex').slice(0, 16), ...packed }
         tell(this.folder, { type: 'draft', folder: this.folder, draft: this.draft })
       } catch (e) {
         if (!(e instanceof CantPack)) throw e
@@ -111,8 +112,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.show()
       // The phone gets a moment to say whether it works there.
       if (!this.bad) await new Promise((r) => setTimeout(r, people.size ? 1200 : 0))
-      if (this.bad) {
-        if (this.tries++ < TRIES) return this.work(`The app on the phone failed: ${this.bad}\nFix the cause. Dennis still sees the last version that worked.`)
+      const bad = this.bad ?? this.failed
+      if (bad) {
+        if (this.tries++ < TRIES) return this.work(`The app on the phone failed: ${bad}\nFix the cause. Dennis still sees the last version that worked.`)
         this.set('')
         this.tries = 0
         return this.say('note', "The newest version doesn't work yet, so you still see the last one that did. Tell Claude what to try, or go back.")
@@ -212,7 +214,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     },
     close(p) { p.folder = null },
     async new(p, { name, wish }) {
-      const text = String(name).trim().slice(0, 40), { folderFor } = await import('./apps.mjs'), folder = folderFor(text)
+      const text = String(name ?? '').trim().slice(0, 40) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
       if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
       if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
       const dir = await workplace(folder)
@@ -247,9 +249,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     async failed(_, { folder, id, message }) {
       const app = await get(folder)
       if (app.draft?.id !== id) return
-      app.bad = String(message).slice(0, 1500)
+      app.failed = String(message).slice(0, 1500)
       // A mistake that shows up later, when nobody is working on it.
-      if (!app.busy && app.tries++ < TRIES) app.work(`Dennis was using the app and it failed: ${app.bad}\nFix the cause.`)
+      if (!app.busy && app.tries++ < TRIES) app.work(`Dennis was using the app and it failed: ${app.failed}\nFix the cause.`)
     },
     async keep(p, { folder }) {
       const app = await get(folder)

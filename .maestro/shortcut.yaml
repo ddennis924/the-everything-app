@@ -1,0 +1,13 @@
+# Not part of the tour. Shows whether the Shortcuts app knows the action in app-intents/. Run it after the app has been opened once:
+#   maestro test .maestro/shortcut.yaml
+appId: com.apple.shortcuts
+---
+- launchApp
+- tapOn:
+    text: Continue
+    optional: true
+- openLink: shortcuts://create-shortcut
+- tapOn: Search Actions.*
+- inputText: "Send to an App"
+- takeScreenshot: pictures/shortcut-search
+- assertVisible: Send to an App.*

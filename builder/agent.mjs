@@ -1,5 +1,5 @@
 // Claude Code, kept open for one app while it is being built. It may read everything here and change only that app.
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
 /** In words for the person, what a tool is doing. */
@@ -23,16 +23,30 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.
 - Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists. If something needs a choice only Dennis can make, ask one short question.`
 
+const signedIn = () => {
+  const env = { ...process.env }
+  // The plan's own sign-in is used. A key or another company's gateway would take its place.
+  for (const k of Object.keys(env)) if (/^ANTHROPIC_|^BUILDER_/.test(k)) delete env[k]
+  return env
+}
+
+/** A short name for an app, from what you want it to do. */
+export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => {
+  const run = execFile(command, ['-p', '--model', 'haiku', '--tools', '', `Give this iPhone app a name of one short, plain word, or two if it must be. Answer with the name alone.\n\n${wish}`], { env: signedIn(), timeout: 20_000 }, (e, out) => {
+    const name = String(out).trim().replace(/[^\p{L} ]/gu, '').split(/\s+/).slice(0, 2).join(' ')
+    if (e || name.length < 2 || name.length > 24) bad(e ?? new Error('No name'))
+    else good(name)
+  })
+  run.stdin.end()
+})
+
 /** Starts Claude for one app. `on` hears: say(text), doing(text), saved(), end({ ok, text }). */
 export function claude({ cwd, folder, name, session, resume, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
   const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
-  const env = { ...process.env }
-  // The plan's own sign-in is used. A key or another company's gateway would take its place.
-  for (const k of Object.keys(env)) if (/^ANTHROPIC_|^BUILDER_/.test(k)) delete env[k]
-  const run = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] })
+  const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
   let last = '', trouble = '', over = false
   run.stdin.on('error', () => {})
   run.stderr.on('data', (d) => (trouble = (trouble + d).slice(-2000)))

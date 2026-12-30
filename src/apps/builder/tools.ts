@@ -1,0 +1,121 @@
+import * as React from 'react'
+import * as jsx from 'react/jsx-runtime'
+import * as RN from 'react-native'
+import { createStore } from '../../kit/store'
+import { savedIn } from '../../kit/saved'
+import { Overlay } from './Overlay'
+import type { Tools } from './run'
+import { placeFor } from './store'
+
+// What a draft may import, and what it gets for it. Mostly the real thing, without the parts that reach beyond the draft.
+// `src/kit/toolbox.ts` has the names. A test checks that this list and that one are the same.
+
+type Any = Record<string, any>
+/** A copy of a module, without some of it. Names that start with an underscore never get past the check anyway. */
+function part(from: object, hide: readonly string[] = [], instead: Any = {}): Any {
+  const m = from as Any, out: Any = {}
+  for (const k of Object.keys(m)) if (!hide.includes(k) && k !== 'default' && !k.startsWith('_')) out[k] = m[k]
+  Object.assign(out, instead)
+  out.default = m.__esModule && m.default && !hide.includes('default') ? m.default : { ...out }
+  Object.defineProperty(out, '__esModule', { value: true })
+  return out
+}
+const only = (from: object, names: readonly string[], instead: Any = {}) => part(Object.fromEntries(names.map((n) => [n, (from as Any)[n]])), [], instead)
+
+const NATIVE = [
+  'AccessibilityInfo', 'ActivityIndicator', 'Alert', 'Animated', 'AppState', 'Dimensions', 'DynamicColorIOS', 'Easing', 'FlatList', 'Image', 'ImageBackground', 'InteractionManager', 'Keyboard', 'KeyboardAvoidingView', 'LayoutAnimation',
+  'PanResponder', 'PixelRatio', 'Platform', 'PlatformColor', 'Pressable', 'RefreshControl', 'ScrollView', 'SectionList', 'Share', 'Switch', 'Text', 'TextInput', 'TouchableHighlight', 'TouchableOpacity', 'TouchableWithoutFeedback',
+  'Vibration', 'View', 'VirtualizedList', 'useAnimatedValue', 'useColorScheme', 'useWindowDimensions',
+] as const
+const link = (url: unknown) => {
+  const to = String(url)
+  if (!/^(https|mailto|sms|tel|facetime|imessage|whatsapp|tg|sgnl|instagram|youtube|reddit):/i.test(to)) throw new Error('An app may not open that kind of link.')
+  return to
+}
+const native = () => only(RN, NATIVE, {
+  Linking: { openURL: async (url: unknown) => RN.Linking.openURL(link(url)), canOpenURL: async (url: unknown) => RN.Linking.canOpenURL(link(url)) },
+  Appearance: { getColorScheme: () => RN.Appearance.getColorScheme(), addChangeListener: (f: any) => RN.Appearance.addChangeListener(f) },
+  StyleSheet: { create: RN.StyleSheet.create, flatten: RN.StyleSheet.flatten, compose: RN.StyleSheet.compose, absoluteFill: RN.StyleSheet.absoluteFill, hairlineWidth: RN.StyleSheet.hairlineWidth },
+  // It would cover the chat, and could keep you from leaving.
+  Modal: Overlay,
+  StatusBar: () => null,
+  SafeAreaView: RN.View,
+})
+
+/** Reminders of a draft carry its name, so it can't read or cancel anyone else's. */
+const reminders = (folder: string) => {
+  const N = require('expo-notifications') as typeof import('expo-notifications'), mark = `draft.${folder}.`
+  return part({
+    getPermissionsAsync: N.getPermissionsAsync,
+    requestPermissionsAsync: N.requestPermissionsAsync,
+    SchedulableTriggerInputTypes: N.SchedulableTriggerInputTypes,
+    scheduleNotificationAsync: ({ identifier, content = {}, trigger }: Any) =>
+      N.scheduleNotificationAsync({ identifier: mark + String(identifier ?? Math.random().toString(36).slice(2)), content: { title: content.title, subtitle: content.subtitle, body: content.body, sound: content.sound }, trigger }).then((id) => id.slice(mark.length)),
+    cancelScheduledNotificationAsync: (id: unknown) => N.cancelScheduledNotificationAsync(mark + String(id)),
+  })
+}
+const skia = () => {
+  const S = require('@shopify/react-native-skia') as Any
+  // Opening files by address is left out.
+  return part(S, ['useData', 'useRawData', 'loadData', 'SkiaViewApi', 'Skia'], S.Skia ? { Skia: { ...S.Skia, Data: { fromBase64: (t: string) => S.Skia.Data.fromBase64(t), fromBytes: (b: Uint8Array) => S.Skia.Data.fromBytes(b) } } } : {})
+}
+
+/** Everything a draft may import. Each is only loaded when something asks for it. */
+const list = (folder: string): Tools => ({
+  'react': () => part(React),
+  'react/jsx-runtime': () => part(jsx),
+  'react-native': native,
+  'react-native-gesture-handler': () => part(require('react-native-gesture-handler')),
+  'react-native-reanimated': () => part(require('react-native-reanimated'), ['findNodeHandle', 'dispatchCommand', 'setNativeProps', 'getViewProp', 'createWorkletRuntime', 'enableLayoutAnimations', 'configureReanimatedLogger', 'addWhitelistedNativeProps', 'addWhitelistedUIProps', 'setDynamicFeatureFlag', 'getDynamicFeatureFlag', 'startScreenTransition', 'finishScreenTransition']),
+  'react-native-safe-area-context': () => part(require('react-native-safe-area-context')),
+  'react-native-svg': () => part(require('react-native-svg'), ['fetchText', 'SvgUri', 'SvgCssUri', 'SvgFromUri', 'LocalSvg', 'WithLocalSvg', 'loadLocalRawResource', 'getRawResource']),
+  '@shopify/react-native-skia': skia,
+  'lottie-react-native': () => part(require('lottie-react-native')),
+  'expo-audio': () => part(require('expo-audio')),
+  'expo-camera': () => part(require('expo-camera')),
+  'expo-clipboard': () => part(require('expo-clipboard')),
+  'expo-crypto': () => part(require('expo-crypto')),
+  'expo-glass-effect': () => part(require('expo-glass-effect')),
+  'expo-haptics': () => part(require('expo-haptics')),
+  'expo-image': () => part(require('expo-image')),
+  'expo-image-picker': () => part(require('expo-image-picker')),
+  'expo-location': () => only(require('expo-location'), ['Accuracy', 'PermissionStatus', 'getCurrentPositionAsync', 'getLastKnownPositionAsync', 'watchPositionAsync', 'watchHeadingAsync', 'getHeadingAsync', 'geocodeAsync', 'reverseGeocodeAsync', 'getForegroundPermissionsAsync', 'requestForegroundPermissionsAsync', 'useForegroundPermissions', 'hasServicesEnabledAsync']),
+  'expo-notifications': () => reminders(folder),
+  'expo-sensors': () => part(require('expo-sensors')),
+  'expo-symbols': () => part(require('expo-symbols')),
+  'expo-video': () => part(require('expo-video')),
+  'expo-web-browser': () => ({ openBrowserAsync: async (url: unknown) => { if (!/^https:\/\//i.test(String(url))) throw new Error('An app may only open https pages.'); return (require('expo-web-browser') as Any).openBrowserAsync(String(url)) } }),
+
+  'kit/actions': () => part(require('../../kit/actions')),
+  'kit/app': () => ({ alone: false, copied: createStore(false) }),
+  // The builder has the bar of the screen. The same goes for sheets that are screens.
+  'kit/bar': () => ({ Bar: () => null }),
+  'kit/battery': () => part(require('../../kit/battery')),
+  'kit/confirm': () => part(require('../../kit/confirm')),
+  'kit/date': () => part(require('../../kit/date'), ['setZone']),
+  'kit/feel': () => part(require('../../kit/feel')),
+  'kit/Moving': () => part(require('../../kit/Moving')),
+  'kit/moves': () => part(require('../../kit/moves')),
+  'kit/nav': () => ({ TabStack: () => null, TabBar: () => null, AppBar: () => null, SheetHeader: () => null, openAsk() {}, closeSheet() {}, halfSheet: {} }),
+  'kit/outside': () => ({ mayRemind: createStore<boolean | null>(true), askToRemind: async () => true }),
+  'kit/saved': () => ({ saved: savedIn(placeFor(folder)) }),
+  'kit/sight': () => part(require('../../kit/sight')),
+  'kit/store': () => ({ createStore, useStore: (require('../../kit/store') as Any).useStore }),
+  'kit/text': () => part(require('../../kit/text')),
+  'kit/theme': () => part(require('../../kit/theme')),
+  'kit/ui': () => part(require('../../kit/ui')),
+  'kit/useToday': () => part(require('../../kit/useToday')),
+})
+
+const kept = new Map<string, Tools>()
+export function toolsFor(folder: string): Tools {
+  const had = kept.get(folder)
+  if (had) return had
+  const made = new Map<string, unknown>()
+  const tools = Object.fromEntries(Object.entries(list(folder)).map(([name, load]) => [name, () => {
+    if (!made.has(name)) made.set(name, load())
+    return made.get(name)
+  }]))
+  kept.set(folder, tools)
+  return tools
+}

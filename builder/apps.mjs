@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 export const folderFor = (name) => name.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase().slice(0, 24)
 
 /** The words JavaScript keeps for itself, and folders that mean something here. */
-const TAKEN = new Set('ask builder index rules apps new class default delete export function import return switch this var let const void while with yield enum null true false in do if for try case else static super package public private interface await async typeof throw catch finally break continue debugger extends implements protected'.split(' '))
+const TAKEN = new Set('ask builder versions keep connect index rules apps new class default delete export function import return switch this var let const void while with yield enum null true false in do if for try case else static super package public private interface await async typeof throw catch finally break continue debugger extends implements protected'.split(' '))
 
 const card = (name, folder) => ({ name, folder, symbol: 'sparkles', color: '#5546c8', open: `/${folder}`, bundleIdentifier: `app.${folder}.q7m4x2` })
 

@@ -6,7 +6,7 @@ import type { Packed } from './run'
 export interface Card { folder: string; name: string; symbol: SFSymbol; color: string; /** Not finished, or a finished one with changes you're trying. */ draft: boolean }
 export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number }
 export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number }
-export interface Draft extends Packed { id: number }
+export interface Draft extends Packed { /** The same code always has the same one. */ id: string }
 export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null }
 export interface KeptFile { path: string; /** Null takes the file away. */ text: string | null }
 export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[] }
@@ -58,6 +58,17 @@ export function readCode(text: string): Door | null {
 /** The only places a finished app may change, so that nothing the server sends can touch another app, the checks or the workflows. */
 export const allowed = (folder: string, path: string) =>
   /^[a-z]{2,24}$/.test(folder) && !path.includes('..') && !path.includes('//') && (path.startsWith(`src/apps/${folder}/`) || path.startsWith(`src/app/${folder}/`) || ['src/apps/index.ts', 'src/apps/rules.ts', 'supabase/functions/everything/index.ts'].includes(path))
+
+/** Adds a finished app to one of the two lists of apps. The phone works this out itself, so the server can't put anything else in there. */
+export function listed(file: 'index.ts' | 'rules.ts', text: string, folder: string, name: string): string {
+  if (text.includes(`'./${folder}/`)) return text
+  const at = text.lastIndexOf('\nimport ') + 1, end = text.indexOf('\n', at) + 1
+  const line = file === 'index.ts' ? `import { ${folder} } from './${folder}/app'\n` : `import { rules as ${folder} } from './${folder}/ai'\n`
+  const next = text.slice(0, end) + line + text.slice(end)
+  return file === 'index.ts'
+    ? next.replace(/(const all: App\[\] = \[[^\]]*)\]/, `$1, ${folder}]`)
+    : next.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${/^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)}: ${folder} }`)
+}
 
 /** What you asked for in Ask, waiting for the server. */
 export interface Wish { name: string; wish: string }

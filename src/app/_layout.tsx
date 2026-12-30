@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { apps } from '../apps'
 import { useServer } from '../ask/server'
+import { useOutside } from '../kit/outside'
 import { useDark, useHexColors } from '../kit/theme'
 import { useUpdates } from '../kit/updates'
 
@@ -10,6 +11,7 @@ export { ErrorBoundary } from 'expo-router'
 export default function Layout() {
   useServer()
   useUpdates()
+  useOutside(apps)
   const c = useHexColors()
   const base = useDark() ? DarkTheme : DefaultTheme
   return (

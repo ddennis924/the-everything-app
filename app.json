@@ -55,6 +55,7 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      "expo-app-intents",
       [
         "expo-secure-store",
         {
@@ -128,7 +129,10 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "inlineModules": {
+        "watchedDirectories": ["app-intents"]
+      }
     },
     "runtimeVersion": {
       "policy": "fingerprint"

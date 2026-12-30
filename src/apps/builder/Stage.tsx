@@ -1,0 +1,116 @@
+import { HeaderHeightContext } from 'expo-router/react-navigation'
+import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
+import { createStore } from '../../kit/store'
+import { Body, TextButton } from '../../kit/ui'
+import type { Draft } from './core'
+import { send } from './link'
+import { LayerContext, Overlays, type Layer } from './Overlay'
+import { run } from './run'
+import { good, trying } from './store'
+import { toolsFor } from './tools'
+
+/** Catches what goes wrong while a draft draws itself. */
+class Net extends Component<{ onFail: (e: Error) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(e: unknown) { this.props.onFail(e instanceof Error ? e : new Error(String(e))) }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+interface Shown { draft: Draft; Page: ComponentType; layer: Layer }
+interface Handler { getGlobalHandler: () => (e: unknown, fatal?: boolean) => void; setGlobalHandler: (f: (e: unknown, fatal?: boolean) => void) => void }
+
+/** How long a version has to hold before it counts as working. */
+const HOLDS = 1500
+
+/** The draft itself. A new version takes the place of the old one once it works, and one that fails leaves the old one there. */
+export function Stage({ folder, draft }: { folder: string; draft: Draft | null }) {
+  const [shown, setShown] = useState<Shown | null>(null), [stopped, setStopped] = useState(false)
+  const last = useRef<Shown | null>(null), now = useRef<Shown | null>(null), bad = useRef(new Set<string>()), told = useRef(new Set<string>())
+  const show = useCallback((s: Shown | null) => { now.current = s; setShown(s); setStopped(!s) }, [])
+
+  const report = useCallback((id: string, e: unknown) => {
+    const message = e instanceof Error ? e.message : String(e)
+    if (told.current.has(`${id} ${message}`)) return
+    told.current.add(`${id} ${message}`)
+    send({ type: 'failed', folder, id, message })
+  }, [folder])
+  const fail = useCallback((id: string, e: unknown) => {
+    trying.set('')
+    bad.current.add(id)
+    report(id, e)
+    if (now.current && now.current.draft.id !== id) return
+    show(last.current && last.current.draft.id !== id ? last.current : null)
+  }, [report, show])
+
+  const attempt = useCallback((d: Draft) => {
+    if (now.current?.draft.id === d.id || bad.current.has(d.id)) return
+    // The mark is still there from last time: that version took the whole app down.
+    if (trying.get() === `${folder} ${d.id}`) return fail(d.id, 'This version froze or closed the whole app when it started.')
+    trying.set(`${folder} ${d.id}`)
+    try {
+      show({ draft: d, Page: run(d, toolsFor(folder)) as ComponentType, layer: createStore({}) })
+    } catch (e) {
+      fail(d.id, e)
+    }
+  }, [folder, fail, show])
+
+  // What worked last time is there at once, also without a connection.
+  useEffect(() => {
+    const had = good.get(folder)
+    if (had) attempt(had)
+    return () => trying.set('')
+  }, [folder, attempt])
+  useEffect(() => { if (draft) attempt(draft) }, [draft, attempt])
+  useEffect(() => {
+    if (!shown) return
+    const timer = setTimeout(() => {
+      trying.set('')
+      last.current = shown
+      good.set(folder, shown.draft)
+    }, HOLDS)
+    return () => clearTimeout(timer)
+  }, [shown, folder])
+
+  // A mistake after a tap would close the whole app. While you build, it goes to Claude instead.
+  useEffect(() => {
+    const all = (globalThis as { ErrorUtils?: Handler }).ErrorUtils
+    if (!all) return
+    const before = all.getGlobalHandler()
+    all.setGlobalHandler((e) => { if (now.current) report(now.current.draft.id, e) })
+    return () => all.setGlobalHandler(before)
+  }, [report])
+
+  if (!shown) return (
+    <View style={s.middle}>
+      {stopped || (draft && bad.current.has(draft.id)) ? (
+        <>
+          <Body soft>This version stopped working.</Body>
+          {draft && <TextButton label="Start it again" onPress={() => { bad.current.delete(draft.id); told.current.clear(); attempt(draft) }} />}
+        </>
+      ) : <ActivityIndicator />}
+    </View>
+  )
+  const { Page, layer, draft: { id } } = shown
+  return (
+    <View testID="draft" style={s.stage}>
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+        <HeaderHeightContext.Provider value={0}>
+          <LayerContext.Provider value={layer}>
+            <Net key={id} onFail={(e) => fail(id, e)}>
+              <Page />
+              <Overlays of={layer} />
+            </Net>
+          </LayerContext.Provider>
+        </HeaderHeightContext.Provider>
+      </SafeAreaInsetsContext.Provider>
+    </View>
+  )
+}
+
+const s = StyleSheet.create({
+  stage: { flex: 1, overflow: 'hidden' },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
+})

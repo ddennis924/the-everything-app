@@ -1,0 +1,93 @@
+// Tries the builder's server from start to finish on this computer, with a stand-in for Claude. Nothing leaves the computer.
+//   node tools/try-builder.mjs           checks it, in about a minute
+//   node tools/try-builder.mjs --stay    keeps it running, and prints the code to paste into the app
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { builder } from '../builder/server.mjs'
+import { standin } from '../builder/standin.mjs'
+const { WebSocket } = createRequire(import.meta.url)('ws')
+
+const here = resolve(import.meta.dirname, '..'), stay = process.argv.includes('--stay'), room = mkdtempSync(join(tmpdir(), 'builder-')), repo = join(room, 'repo'), key = 'only-for-trying-'.repeat(2)
+// A copy with what isn't committed yet, so that trying never touches this folder.
+const git = (...a) => execFileSync('git', ['-c', 'user.name=Try', '-c', 'user.email=try@localhost', ...a], { cwd: repo, encoding: 'utf8' }).trim()
+execFileSync('git', ['clone', '-q', '--depth', '1', `file://${here}`, repo])
+for (const f of execFileSync('git', ['ls-files', '-mo', '--exclude-standard'], { cwd: here, encoding: 'utf8' }).split('\n').filter(Boolean)) existsSync(join(here, f)) ? cpSync(join(here, f), join(repo, f)) : rmSync(join(repo, f))
+execFileSync('cp', ['-al', join(here, 'node_modules'), join(repo, 'node_modules')])
+git('add', '-A')
+git('commit', '-q', '--allow-empty', '-m', 'What is here now')
+const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: standin, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
+let server = await builder(set)
+const url = () => `ws://127.0.0.1:${server.port}`
+if (stay) {
+  console.log(`evb1.${Buffer.from(JSON.stringify({ u: url(), k: key })).toString('base64url')}`)
+  const end = async () => { await server.close(); rmSync(room, { recursive: true, force: true }); process.exit(0) }
+  process.on('SIGINT', end).on('SIGTERM', end)
+} else {
+  const ok = (what, yes) => { if (!yes) throw new Error(`Not so: ${what}`); console.log(`✓ ${what}`) }
+  const phone = (k = key) => new Promise((good, bad) => {
+    const ws = new WebSocket(url()), heard = [], waits = []
+    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', key: k })))
+    ws.on('close', (code) => bad(new Error(`closed ${code}`)))
+    ws.on('message', (d) => { const m = JSON.parse(String(d)); heard.push(m); for (const w of [...waits]) if (w.is(m)) { waits.splice(waits.indexOf(w), 1); clearTimeout(w.timer); w.good(m) } if (heard.length === 1) good(it) })
+    const it = {
+      heard, send: (m) => ws.send(JSON.stringify(m)), close: () => ws.close(),
+      next: (what, is, ms = 10_000) => new Promise((good, bad) => { waits.push({ is, good, timer: setTimeout(() => bad(new Error(`Never heard: ${what}. Last: ${JSON.stringify(heard.slice(-4)).slice(0, 900)}`)), ms) }) }),
+    }
+  })
+  const done = (p) => p.next('done', (m) => m.type === 'busy' && m.busy === '', 20_000)
+  try {
+    ok('a wrong key is turned away', await phone('wrong').then(() => false, (e) => e.message === 'closed 4001'))
+    let p = await phone()
+    ok('it lists the apps it can change, and not Bucketwise', p.heard[0].apps.some((a) => a.folder === 'replies') && !p.heard[0].apps.some((a) => a.folder === 'bucketwise'))
+    p.send({ type: 'new', wish: 'words are Water the fern' })
+    const app = await p.next('app', (m) => m.type === 'app')
+    ok('a new app opens at once, with a name of its own', app.name === 'Plant care' && app.folder === 'plantcare' && app.draft.files['./Page.tsx'])
+    const first = await p.next('draft', (m) => m.type === 'draft')
+    ok('the change you asked for arrives as a draft', first.draft.files['./Page.tsx'].code.includes('Water the fern'))
+    await done(p)
+    p.send({ type: 'say', folder: 'plantcare', text: 'Add a counter' })
+    const drafts = []
+    p.next('never', (m) => { if (m.type === 'draft') drafts.push(m.draft); return false }).catch(() => {})
+    const versions = await p.next('version', (m) => m.type === 'versions')
+    ok('files that do not fit together yet are not sent', drafts.length === 1 && Boolean(drafts[0].files['./Counter.tsx']))
+    ok('each finished change is a version', versions.versions.length === 3)
+    await done(p).catch(() => {})
+    p.send({ type: 'say', folder: 'plantcare', text: 'Break it' })
+    const broken = await p.next('broken draft', (m) => m.type === 'draft')
+    p.send({ type: 'failed', folder: 'plantcare', id: broken.draft.id, message: "Cannot read property 'oops' of null" })
+    const fixed = await p.next('fixed draft', (m) => m.type === 'draft')
+    ok('what fails on the phone is fixed without asking', !fixed.draft.files['./Page.tsx'].code.includes('oops'))
+    await done(p)
+    const other = await phone()
+    other.send({ type: 'open', folder: 'replies' })
+    ok('a finished app opens too', Boolean((await other.next('app', (m) => m.type === 'app')).draft))
+    other.send({ type: 'open', folder: '../../etc' })
+    ok('a strange name is refused', (await other.next('sorry', (m) => m.type === 'sorry')).message === 'There is no such app.')
+    other.close()
+    p.send({ type: 'back', folder: 'plantcare', id: versions.versions[0].id })
+    const old = await p.next('old draft', (m) => m.type === 'draft')
+    ok('going back brings the old files, and only those', !old.draft.files['./Counter.tsx'])
+    p.close()
+    await server.close()
+    server = await builder(set)
+    p = await phone()
+    p.send({ type: 'open', folder: 'plantcare' })
+    const again = await p.next('app', (m) => m.type === 'app')
+    ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
+    p.send({ type: 'keep', folder: 'plantcare' })
+    const kept = await p.next('finished', (m) => m.type === 'finished' || m.type === 'chat', 150_000)
+    if (kept.type === 'chat') throw new Error(JSON.stringify(kept))
+    const paths = kept.files.map((f) => f.path).sort()
+    ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts'))
+    p.send({ type: 'remove', folder: 'plantcare' })
+    ok('thrown away is gone', !(await p.next('apps', (m) => m.type === 'apps')).apps.some((a) => a.folder === 'plantcare'))
+    p.close()
+    console.log('All good.')
+  } catch (e) { console.error(e.message); process.exitCode = 1 }
+  await server.close()
+  rmSync(room, { recursive: true, force: true })
+  process.exit()
+}

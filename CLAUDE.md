@@ -49,6 +49,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/apps/<name>/app.ts`: all the wrapper knows about an app. `app.json` beside it has its name, icon, color and bundle ID.
 - `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
+- `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
 - `src/ask/`: the chat, the Claude API calls, the wrapper's own settings (`own.ts`) and the phone's side of the server. `src/server/`: the server.
 - `supabase/functions/everything/index.ts` is made by `npm run server`. Never edit it by hand.

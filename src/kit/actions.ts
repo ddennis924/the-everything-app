@@ -160,16 +160,19 @@ export function undo(apps: Apps, before: Map<string, unknown>) {
   for (const [name, d] of before) apps[name].store.set(apps[name].restore(d))
 }
 
+/** What Claude calls an action. It allows no spaces there, and an app's name may have them. */
+export const toolName = (app: string, action: string) => `${app.replace(/\W/g, '_')}-${action}`
+
 /** Every change as a tool for an AI, in an order that never changes. */
 export const toolsFor = (apps: Apps, details: boolean) =>
   Object.entries(apps).flatMap(([app, { actions, find }]) => [
-    ...Object.entries(actions).map(([name, a]) => ({ name: `${app}-${name}`, about: a.about, schema: schema(a.takes), changes: true })),
-    ...(find && details ? [{ name: `${app}-${find.name}`, about: find.about, schema: schema(find.takes), changes: false }] : []),
+    ...Object.entries(actions).map(([name, a]) => ({ name: toolName(app, name), about: a.about, schema: schema(a.takes), changes: true })),
+    ...(find && details ? [{ name: toolName(app, find.name), about: find.about, schema: schema(find.takes), changes: false }] : []),
   ])
 
 /** Does what an AI asked for on a copy. A change that works is added to `steps`. */
 export function useTool(apps: Apps, steps: Step[], tool: string, given: unknown, details: boolean): { content: string; wrong: boolean } {
-  const at = tool.indexOf('-'), app = tool.slice(0, at), name = tool.slice(at + 1), known = Object.hasOwn(apps, app) ? apps[app] : undefined
+  const at = tool.indexOf('-'), app = Object.keys(apps).find((a) => a.replace(/\W/g, '_') === tool.slice(0, at)) ?? tool.slice(0, at), name = tool.slice(at + 1), known = Object.hasOwn(apps, app) ? apps[app] : undefined
   try {
     if (known?.find && name === known.find.name) {
       if (!details) throw new Unclear(`The person has not allowed looking at ${known.find.what}. They can allow it in Ask.`)

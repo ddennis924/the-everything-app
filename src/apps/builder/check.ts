@@ -19,7 +19,9 @@ const OURS = ['require', 'module', 'exports', '_k', '_w']
 const MOVING = ['Array', 'Boolean', 'Date', 'Infinity', 'JSON', 'Map', 'Math', 'NaN', 'Number', 'Object', 'Set', 'String', 'isFinite', 'isNaN', 'parseFloat', 'parseInt', 'undefined', 'console', 'requestAnimationFrame', 'cancelAnimationFrame', '_k']
 
 /** Doors out of a draft that hang on ordinary objects. */
-export const DOORS = new Set(['constructor', '__proto__', 'prototype', 'callee', 'caller', 'getPrototypeOf', 'setPrototypeOf', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'getOwnPropertyNames', 'getOwnPropertySymbols', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'])
+export const DOORS = new Set(['constructor', '__proto__', 'prototype', 'callee', 'caller', 'getPrototypeOf', 'setPrototypeOf', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'getOwnPropertyNames', 'getOwnPropertySymbols', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__',
+  // The way from one view on the screen to the ones around it, and so to other apps.
+  'parentNode', 'parentElement', 'offsetParent', 'ownerDocument', 'getRootNode', 'nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling'])
 /** Names with an underscore that the tools write themselves. */
 const MARKS = new Set(['__esModule', '__closure', '__workletHash', '__initData', '__pluginVersion', '__stackDetails'])
 const NEVER = new Set(['eval', 'Function', 'globalThis', 'global', 'window', 'self', 'Reflect', 'Proxy'])

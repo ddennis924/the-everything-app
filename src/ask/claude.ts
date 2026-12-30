@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { toolsFor, useTool, type Apps, type Step } from '../kit/actions'
+import { toolName, toolsFor, useTool, type Apps, type Step } from '../kit/actions'
 
 // Talks to Claude from the phone, with your own key. Anthropic's library doesn't run in React Native, so this uses its types and plain requests.
 
@@ -71,7 +71,7 @@ export async function ask({ key, apps, history, text, note, details, signal, onS
     ...toolsFor(apps, details).map((t) => ({ name: t.name, description: t.about, input_schema: t.schema })),
     { type: 'web_search_20260318', name: 'web_search', max_uses: 4, allowed_callers: ['direct'] },
   ]
-  const looks = new Map<string, string>(Object.entries(apps).flatMap(([name, { find }]) => (find ? [[`${name}-${find.name}`, `Looking at your ${find.what}`] as const] : [])))
+  const looks = new Map<string, string>(Object.entries(apps).flatMap(([name, { find }]) => (find ? [[toolName(name, find.name), `Looking at your ${find.what}`] as const] : [])))
   const steps: Step[] = []
   let said: Anthropic.Beta.BetaTextBlock[] = []
 
