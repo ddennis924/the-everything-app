@@ -176,7 +176,7 @@ function Decide({ turn, count }: { turn: Turn; count: number }) {
       <View style={s.decide}>
         <Glyph name="checkmark" size={17} color={c.good} />
         <Body style={{ flex: 1 }}>Changed</Body>
-        {canUndo(turn) && <TextButton label="Undo" onPress={() => takeBack(turn)} />}
+        {canUndo(turn) && <View><TextButton label="Undo" onPress={() => takeBack(turn)} /></View>}
       </View>
     )
   }

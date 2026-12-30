@@ -1,5 +1,6 @@
 # A conversation with Claude, with a stand-in for Claude so it needs no key. It removes the key again at the end.
 # iOS adds the hint to the name of the question box while it is empty.
+# On a busy Mac the keyboard can still be typing after inputText is done, so each question has to be in the box before it is sent.
 appId: app.everything.q7m4x2
 ---
 - launchApp
@@ -27,6 +28,9 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/34-ask-empty
 - tapOn: Your question.*
 - inputText: How much did I spend on food?
+- extendedWaitUntil:
+    visible: How much did I spend on food.
+    timeout: 20000
 - takeScreenshot: pictures/35-ask-typing
 - tapOn: Send
 - extendedWaitUntil:
@@ -35,6 +39,9 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/36-ask-answer
 - tapOn: Your question.*
 - inputText: Lower Food to $450 a month
+- extendedWaitUntil:
+    visible: Lower Food to .450 a month
+    timeout: 20000
 - tapOn: Send
 - extendedWaitUntil:
     visible: Make this change
@@ -47,6 +54,9 @@ appId: app.everything.q7m4x2
 - assertVisible: Undone
 - tapOn: Your question.*
 - inputText: Are you busy?
+- extendedWaitUntil:
+    visible: Are you busy.
+    timeout: 20000
 - tapOn: Send
 # The stand-in fails the first time it is asked this.
 - extendedWaitUntil:

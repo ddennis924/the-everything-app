@@ -184,6 +184,8 @@ jobs:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
         run: |
           mkdir -p tour
+          # What the app itself tells iOS it can do.
+          jq -r '.actions | to_entries[] | "The app has the action \(.key)"' Everything.app/Metadata.appintents/extract.actionsdata || true
           "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test .maestro/shortcut.yaml 2>&1 | tee tour/shortcut.txt
           find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \;
       - uses: actions/upload-artifact@v7

@@ -7,7 +7,12 @@ appId: com.apple.shortcuts
     text: Continue
     optional: true
 - openLink: shortcuts://create-shortcut
+- waitForAnimationToEnd
+- tapOn: Search Actions.*
+# The panel first grows, and only takes text once it has.
+- waitForAnimationToEnd
 - tapOn: Search Actions.*
 - inputText: "Send to an App"
+- waitForAnimationToEnd
 - takeScreenshot: pictures/shortcut-search
 - assertVisible: Send to an App.*
