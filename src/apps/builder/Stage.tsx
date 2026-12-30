@@ -6,7 +6,7 @@ import { Popup } from '../../kit/Sheet'
 import { createStore } from '../../kit/store'
 import { Body, Held, TextButton } from '../../kit/ui'
 import type { Draft } from './core'
-import { live, send } from './link'
+import { send } from './link'
 import { LayerContext, Overlay, Overlays, type Layer } from './Overlay'
 import { run } from './run'
 import { good, trying } from './store'
@@ -81,7 +81,7 @@ export function Stage({ folder, draft, room }: { folder: string; draft: Draft | 
     const all = (globalThis as { ErrorUtils?: Handler }).ErrorUtils
     if (!all) return
     const before = all.getGlobalHandler()
-    all.setGlobalHandler((e) => { if (now.current && !live.get().app?.look) report(now.current.draft.id, e) })
+    all.setGlobalHandler((e) => { if (now.current) report(now.current.draft.id, e) })
     return () => all.setGlobalHandler(before)
   }, [report])
 
