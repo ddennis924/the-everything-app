@@ -1,0 +1,328 @@
+// The builder's server: holds the unfinished apps, lets Claude work on them, and sends every step to the phone.
+// It has no key to the repository. Keeping an app is done by the phone, with files from here that this server has checked.
+import { execFile } from 'node:child_process'
+import { randomUUID, timingSafeEqual, createHash } from 'node:crypto'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { claude } from './agent.mjs'
+import { create, list, register } from './apps.mjs'
+
+const require = createRequire(import.meta.url)
+const { WebSocketServer } = require('ws')
+const { pack, CantPack } = require('./pack.cjs')
+const run = promisify(execFile)
+const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest())
+const FOLDER = /^[a-z]{2,24}$/
+const TRIES = 3
+
+/**
+ * `repo` is a checkout with its packages installed. `home` is where the unfinished apps go.
+ * `agent` starts Claude, or a stand-in for tests.
+ */
+export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent = claude, from = 'origin/main', fetchFirst = true, idle = 15 * 60_000 }) {
+  mkdirSync(join(home, 'apps'), { recursive: true })
+  const git = async (cwd, ...args) => (await run('git', ['-c', 'user.name=Everything builder', '-c', 'user.email=builder@localhost', ...args], { cwd, maxBuffer: 1 << 26 })).stdout.trim()
+  const people = new Set(), open = new Map()
+  const tell = (folder, m) => { for (const p of people) if (!folder || p.folder === folder) p.send(m) }
+
+  /** A copy of the code for one app, on a branch of its own. */
+  async function workplace(folder) {
+    const dir = join(home, 'work', folder)
+    if (!existsSync(dir)) {
+      if (fetchFirst) await git(repo, 'fetch', '-q', 'origin', 'main').catch(() => {})
+      await git(repo, 'worktree', 'prune')
+      const known = await git(repo, 'branch', '--list', `draft/${folder}`)
+      await git(repo, 'worktree', 'add', '-q', ...(known ? [dir, `draft/${folder}`] : ['-b', `draft/${folder}`, dir, from]))
+    }
+    if (!existsSync(join(dir, 'node_modules'))) symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'))
+    return dir
+  }
+
+  class App {
+    constructor(folder, dir) {
+      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, count: 0, busy: '', worker: null, tries: 0, bad: null, waiting: null, used: Date.now() })
+      this.saved = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : { chat: [], versions: [], at: null, session: randomUUID(), started: false }
+      this.name = JSON.parse(readFileSync(join(dir, 'src/apps', folder, 'app.json'), 'utf8')).name
+    }
+    save() {
+      writeFileSync(`${this.file}.new`, JSON.stringify(this.saved))
+      renameSync(`${this.file}.new`, this.file)
+    }
+    say(who, text) {
+      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, text, at: Date.now() }
+      this.saved.chat = [...this.saved.chat, entry].slice(-400)
+      this.save()
+      tell(this.folder, { type: 'chat', folder: this.folder, entry })
+    }
+    set(busy) {
+      if (busy === this.busy) return
+      this.busy = busy
+      tell(this.folder, { type: 'busy', folder: this.folder, busy })
+    }
+    state() {
+      return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft }
+    }
+    /** Sends what the files say now. Halfway through a change they may not fit together, and then the last one stays. */
+    show() {
+      clearTimeout(this.waiting)
+      try {
+        const packed = pack(this.dir, this.folder), text = JSON.stringify(packed)
+        this.bad = null
+        if (text === this.last) return
+        this.last = text
+        this.draft = { id: ++this.count, ...packed }
+        tell(this.folder, { type: 'draft', folder: this.folder, draft: this.draft })
+      } catch (e) {
+        if (!(e instanceof CantPack)) throw e
+        this.bad = e.message
+      }
+    }
+    soon() {
+      clearTimeout(this.waiting)
+      this.waiting = setTimeout(() => this.show(), 250)
+    }
+    work(text) {
+      this.used = Date.now()
+      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started }, {
+        say: (t) => this.say('claude', t),
+        doing: (t) => this.set(t),
+        saved: () => this.soon(),
+        end: ({ ok, text }) => void this.ended(ok, text).catch((e) => this.trouble(e)),
+        gone: (why) => {
+          this.worker = null
+          if (this.busy) this.trouble(new Error(why || 'Claude stopped.'))
+        },
+      })
+      this.set('Thinking')
+      this.worker.say(text)
+    }
+    trouble(e) {
+      this.set('')
+      this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`)
+    }
+    async ended(ok, text) {
+      if (!this.saved.started) { this.saved.started = true; this.save() }
+      this.used = Date.now()
+      if (!ok) return this.trouble(new Error(text || 'Claude stopped early.'))
+      this.show()
+      // The phone gets a moment to say whether it works there.
+      if (!this.bad) await new Promise((r) => setTimeout(r, people.size ? 1200 : 0))
+      if (this.bad) {
+        if (this.tries++ < TRIES) return this.work(`The app on the phone failed: ${this.bad}\nFix the cause. Dennis still sees the last version that worked.`)
+        this.set('')
+        this.tries = 0
+        return this.say('note', "The newest version doesn't work yet, so you still see the last one that did. Tell Claude what to try, or go back.")
+      }
+      this.tries = 0
+      await this.keepVersion()
+      this.set('')
+    }
+    async keepVersion() {
+      await git(this.dir, 'add', '-A', `src/apps/${this.folder}`, `src/app/${this.folder}`, 'src/apps/index.ts', 'src/apps/rules.ts')
+      if (!(await git(this.dir, 'diff', '--cached', '--name-only'))) return
+      const wish = this.saved.chat.filter((c) => c.who === 'you').at(-1)?.text ?? 'First version'
+      await git(this.dir, 'commit', '-q', '-m', `Draft of ${this.name}`)
+      this.saved.at = await git(this.dir, 'rev-parse', 'HEAD')
+      this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now() }].slice(-100)
+      this.save()
+      tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
+    }
+    /** Puts an earlier version's files back. The later ones stay in the list. */
+    async back(id) {
+      const v = this.saved.versions.find((x) => x.id === id)
+      if (!v) throw new Error('That version is gone.')
+      this.stop()
+      rmSync(join(this.dir, 'src/apps', this.folder), { recursive: true, force: true })
+      await git(this.dir, 'checkout', id, '--', `src/apps/${this.folder}`, `src/app/${this.folder}`)
+      await git(this.dir, 'commit', '-q', '--allow-empty', '-m', `Back to an earlier ${this.name}`)
+      this.saved.at = id
+      this.save()
+      this.told = `Dennis went back to an earlier version, "${v.what}". Read the files again before you change anything.`
+      this.show()
+      tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: id })
+      this.say('note', `Back to: ${v.what}`)
+    }
+    stop() {
+      this.worker?.stop()
+      this.worker = null
+      this.set('')
+    }
+    /** The files to keep, on top of the newest code, after the same checks GitHub does. */
+    async finished() {
+      if (fetchFirst) await git(repo, 'fetch', '-q', 'origin', 'main')
+      const base = await git(repo, 'rev-parse', from), dir = join(home, 'keep', this.folder), mine = [`src/apps/${this.folder}`, `src/app/${this.folder}`]
+      await git(repo, 'worktree', 'remove', '--force', dir).catch(() => {})
+      rmSync(dir, { recursive: true, force: true })
+      await git(repo, 'worktree', 'prune')
+      await git(repo, 'worktree', 'add', '-q', '--detach', dir, base)
+      try {
+        symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'))
+        const started = await git(this.dir, 'merge-base', 'HEAD', base)
+        if (await git(repo, 'diff', '--name-only', started, base, '--', ...mine)) {
+          const now = await Promise.all([git(this.dir, 'rev-parse', `HEAD:${mine[0]}`), git(repo, 'rev-parse', `${base}:${mine[0]}`)])
+          if (now[0] !== now[1] && !this.saved.versions.some((v) => v.kept)) throw new Error('This app was changed somewhere else since you started. Ask Claude in the project to bring the two together.')
+        }
+        for (const m of mine) {
+          rmSync(join(dir, m), { recursive: true, force: true })
+          cpSync(join(this.dir, m), join(dir, m), { recursive: true })
+        }
+        register(dir, this.folder)
+        const step = (cmd, ...args) => run(cmd, args, { cwd: dir, maxBuffer: 1 << 26, env: { ...process.env, CI: '1' } }).catch((e) => {
+          throw Object.assign(new Error(String(`${e.stdout ?? ''}${e.stderr ?? ''}` || e.message).replaceAll(`${dir}/`, '').trim().slice(-3000)), { checks: true })
+        })
+        await Promise.all([step('npx', 'tsc', '--noEmit'), step('npx', 'vitest', 'run')])
+        await step('npm', 'run', '-s', 'server')
+        await git(dir, 'add', '-A')
+        const changed = (await git(dir, 'diff', '--cached', '--name-status', '--no-renames')).split('\n').filter(Boolean).map((l) => l.split('\t'))
+        return { base, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
+      } finally {
+        await git(repo, 'worktree', 'remove', '--force', dir).catch(() => {})
+      }
+    }
+  }
+
+  const get = async (folder) => {
+    if (!FOLDER.test(folder)) throw new Error('There is no such app.')
+    if (!open.has(folder)) open.set(folder, workplace(folder).then((dir) => {
+      if (!existsSync(join(dir, 'src/apps', folder, 'Page.tsx'))) throw new Error('The builder can only open apps that are all in one page.')
+      const app = new App(folder, dir)
+      app.show()
+      return app
+    }).catch((e) => { open.delete(folder); throw e }))
+    return open.get(folder)
+  }
+  /** Finished apps the builder can open, and the ones only it has. */
+  const apps = () => {
+    const work = join(home, 'work'), drafts = existsSync(work) ? readdirSync(work).filter((f) => existsSync(join(work, f, 'src/apps', f, 'app.json'))) : []
+    const card = (root, f) => { const { name, symbol, color } = JSON.parse(readFileSync(join(root, 'src/apps', f, 'app.json'), 'utf8')); return { folder: f, name, symbol, color } }
+    const done = list(repo)
+    return { type: 'apps', apps: [...drafts.map((f) => ({ ...card(join(work, f), f), draft: true })), ...done.filter((a) => !drafts.includes(a.folder)).map((a) => ({ ...a, draft: false }))] }
+  }
+
+  const does = {
+    apps: (p) => p.send(apps()),
+    async open(p, { folder }) {
+      const app = await get(folder)
+      p.folder = folder
+      p.send(app.state())
+    },
+    close(p) { p.folder = null },
+    async new(p, { name, wish }) {
+      const text = String(name).trim().slice(0, 40), { folderFor } = await import('./apps.mjs'), folder = folderFor(text)
+      if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
+      if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
+      const dir = await workplace(folder)
+      try { create(dir, text) } catch (e) {
+        await git(repo, 'worktree', 'remove', '--force', dir)
+        await git(repo, 'branch', '-D', `draft/${folder}`)
+        throw e
+      }
+      const app = await get(folder)
+      await app.keepVersion()
+      p.folder = folder
+      p.send(app.state())
+      tell(null, apps())
+      if (String(wish ?? '').trim()) await does.say(p, { folder, text: wish })
+    },
+    async say(_, { folder, text }) {
+      const app = await get(folder), words = String(text).trim().slice(0, 8000)
+      if (!words) return
+      app.say('you', words)
+      app.tries = 0
+      const before = app.told ? `${app.told}\n\n` : ''
+      app.told = ''
+      app.work(before + words)
+    },
+    async stop(_, { folder }) {
+      const app = await get(folder)
+      app.stop()
+      app.say('note', 'Stopped.')
+    },
+    async back(_, { folder, id }) { await (await get(folder)).back(id) },
+    /** The phone found something wrong with a draft. */
+    async failed(_, { folder, id, message }) {
+      const app = await get(folder)
+      if (app.draft?.id !== id) return
+      app.bad = String(message).slice(0, 1500)
+      // A mistake that shows up later, when nobody is working on it.
+      if (!app.busy && app.tries++ < TRIES) app.work(`Dennis was using the app and it failed: ${app.bad}\nFix the cause.`)
+    },
+    async keep(p, { folder }) {
+      const app = await get(folder)
+      if (app.busy) throw new Error('Wait until Claude is done.')
+      app.set('Checking everything')
+      try {
+        const files = await app.finished()
+        p.send({ type: 'finished', folder, ...files })
+      } catch (e) {
+        if (!e.checks) throw e
+        app.say('note', 'One of the checks found something, so Claude is fixing that first. Then you can keep it.')
+        app.work(`Dennis wants to keep the app, but the checks before that failed:\n${e.message}\nFix it.`)
+        return
+      }
+      app.set('')
+    },
+    async kept(_, { folder }) {
+      const app = await get(folder), v = app.saved.versions.find((x) => x.id === app.saved.at)
+      if (v) v.kept = Date.now()
+      app.save()
+      app.say('note', 'Kept. It goes to Everything once GitHub has checked it too.')
+      tell(folder, { type: 'versions', folder, versions: app.saved.versions, at: app.saved.at })
+    },
+    async remove(p, { folder }) {
+      const app = await get(folder)
+      app.stop()
+      open.delete(folder)
+      await git(repo, 'worktree', 'remove', '--force', app.dir)
+      await git(repo, 'branch', '-D', `draft/${folder}`)
+      rmSync(app.file, { force: true })
+      for (const q of people) if (q.folder === folder) q.folder = null
+      tell(null, apps())
+    },
+  }
+
+  const http = createServer((_, res) => res.writeHead(200, { 'content-type': 'text/plain' }).end('The builder is running.\n'))
+  const sockets = new WebSocketServer({ server: http, maxPayload: 1 << 20 })
+  sockets.on('connection', (ws) => {
+    const p = { folder: null, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) }
+    let known = false, alive = true, line = Promise.resolve()
+    const late = setTimeout(() => ws.close(4001, 'No key'), 5000)
+    const beat = setInterval(() => { if (!alive) return ws.terminate(); alive = false; ws.ping() }, 30_000)
+    ws.on('pong', () => (alive = true))
+    ws.on('error', () => {})
+    ws.on('close', () => { clearTimeout(late); clearInterval(beat); people.delete(p) })
+    ws.on('message', (data) => {
+      let m
+      try { m = JSON.parse(String(data)) } catch { return }
+      if (!known) {
+        if (m?.type !== 'hello' || !same(m.key, key)) return ws.close(4001, 'Wrong key')
+        known = true
+        clearTimeout(late)
+        people.add(p)
+        return p.send(apps())
+      }
+      if (typeof m?.type !== 'string' || !Object.hasOwn(does, m.type)) return
+      const go = () => does[m.type](p, m)
+      const oops = (e) => { p.send({ type: 'sorry', folder: m.folder, about: m.type, message: String(e.message).slice(0, 400) }); if (m.folder && open.has(m.folder)) void open.get(m.folder).then((a) => { if (a.busy === 'Checking everything') a.set('') }).catch(() => {}) }
+      // One at a time, except what has to get through while a long one runs.
+      if (['stop', 'failed', 'apps', 'say'].includes(m.type)) Promise.resolve().then(go).catch(oops)
+      else line = line.then(go).catch(oops)
+    })
+  })
+  // Claude is let go when nobody has asked anything for a while. The conversation picks up where it was.
+  const rest = setInterval(() => { for (const a of open.values()) void a.then((app) => { if (app.worker && !app.busy && Date.now() - app.used > idle) { app.worker.stop(); app.worker = null } }).catch(() => {}) }, 60_000)
+  rest.unref()
+  return new Promise((done) => http.listen(port, host, () => done({ port: http.address().port, close: async () => { clearInterval(rest); for (const a of open.values()) (await a.catch(() => null))?.stop(); for (const c of sockets.clients) c.terminate(); await new Promise((r) => http.close(r)) } })))
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { BUILDER_KEY: key, BUILDER_HOME: home, BUILDER_PORT: port } = process.env
+  if (!key || key.length < 24 || !home) { console.error('BUILDER_KEY and BUILDER_HOME have to be set.'); process.exit(1) }
+  const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const { port: at } = await builder({ repo, home, key, port: Number(port ?? 8010) })
+  console.log(`The builder is listening on port ${at}.`)
+}

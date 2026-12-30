@@ -1,0 +1,61 @@
+// Claude Code, kept open for one app while it is being built. It may read everything here and change only that app.
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+
+/** In words for the person, what a tool is doing. */
+export function doing(tool, input = {}) {
+  const file = String(input.file_path ?? '').split('/').pop()
+  if (/^(Edit|Write|MultiEdit)$/.test(tool)) return file === 'Page.tsx' ? 'Changing the screen' : `Changing ${file}`
+  if (tool === 'WebSearch') return `Searching for ${input.query}`
+  if (tool === 'WebFetch') return 'Reading a web page'
+  if (tool === 'Bash') return 'Checking its work'
+  return 'Looking at the code'
+}
+
+export const RULES = (folder, name) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
+
+- Work only in src/apps/${folder}/. Read APPS.md first, and src/kit/ui.tsx and src/kit/theme.ts for what is already there.
+- Work in small steps that each leave the app working, so there is something to see early. Get the first version on the screen before you refine it.
+- Each app has a look of its own. Make it feel considered: type, color, movement and touch. Use Reanimated for movement and react-native-svg for drawings.
+- Anything that should survive a change goes in the store, because the code is swapped while the app is open.
+- When you are done with a step, check it with: npm run -s check:app ${folder}
+- You may be told that a version failed on the phone. Fix the cause.
+- The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.
+- Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists. If something needs a choice only Dennis can make, ask one short question.`
+
+/** Starts Claude for one app. `on` hears: say(text), doing(text), saved(), end({ ok, text }). */
+export function claude({ cwd, folder, name, session, resume, command = 'claude' }, on) {
+  const own = `src/apps/${folder}/**`
+  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
+    '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
+    '--allowedTools', 'Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
+  const env = { ...process.env }
+  // The plan's own sign-in is used. A key or another company's gateway would take its place.
+  for (const k of Object.keys(env)) if (/^ANTHROPIC_|^BUILDER_/.test(k)) delete env[k]
+  const run = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] })
+  let last = '', trouble = '', over = false
+  run.stdin.on('error', () => {})
+  run.stderr.on('data', (d) => (trouble = (trouble + d).slice(-2000)))
+  const saving = new Set()
+  createInterface({ input: run.stdout }).on('line', (line) => {
+    let m
+    try { m = JSON.parse(line) } catch { return }
+    const parts = Array.isArray(m.message?.content) ? m.message.content : []
+    if (m.type === 'assistant' && !m.parent_tool_use_id) for (const p of parts) {
+      if (p.type === 'text' && p.text.trim()) { last = p.text.trim(); on.say(last) }
+      if (p.type === 'tool_use') {
+        if (/^(Edit|Write|MultiEdit)$/.test(p.name)) saving.add(p.id)
+        on.doing(doing(p.name, p.input))
+      }
+    }
+    if (m.type === 'user') for (const p of parts) if (p.type === 'tool_result' && saving.delete(p.tool_use_id) && !p.is_error) on.saved()
+    if (m.type === 'result') on.end({ ok: !m.is_error, text: m.is_error ? String(m.result ?? m.subtype) : '' })
+  })
+  const gone = (why) => { if (!over) { over = true; on.gone(why) } }
+  run.on('error', (e) => gone(e.message))
+  run.on('close', (code) => gone(code ? trouble.trim().split('\n').pop() || `Claude stopped (${code})` : ''))
+  return {
+    say: (text) => run.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: text } })}\n`),
+    stop: () => { over = true; run.kill('SIGINT'); setTimeout(() => run.kill('SIGKILL'), 3000).unref() },
+  }
+}

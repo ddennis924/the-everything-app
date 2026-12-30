@@ -1,0 +1,110 @@
+// Turns an app's folder into pieces of code that the builder on the phone can check and load. The kit and the toolbox stay outside it.
+const { existsSync, readFileSync, statSync } = require('node:fs')
+const { dirname, join, relative, resolve } = require('node:path')
+process.env.BABEL_ENV = 'production' // Leaves file names and maps out of what is sent.
+const babel = require('@babel/core')
+const preset = require.resolve('babel-preset-expo', { paths: [require.resolve('expo/package.json')] })
+
+/** The same words that `src/apps/apps.test.ts` refuses. The phone checks nothing by reading, so it is done here, before sending. */
+const BANNED = /\b(globalThis|NativeModules|TurboModuleRegistry|requireNativeModule|eval|WebView)\b|\bFunction\s*\(|\.constructor\b/
+
+/** Makes every loop give up after a second, because nothing outside can stop one. Only drafts have this. */
+const guard = ({ template, types: t }) => ({
+  visitor: {
+    Loop(path) {
+      if (path.node.guarded) return
+      path.node.guarded = true
+      const start = path.scope.generateUidIdentifier('start')
+      path.ensureBlock()
+      path.get('body').unshiftContainer('body', template.statement('if (Date.now() - START > 1000) throw new Error("A loop never ended")')({ START: start }))
+      // Inside a label, the declaration goes before the label.
+      ;(path.parentPath.isLabeledStatement() ? path.parentPath : path).insertBefore(t.variableDeclaration('const', [t.variableDeclarator(start, t.callExpression(t.memberExpression(t.identifier('Date'), t.identifier('now')), []))]))
+    },
+  },
+})
+
+/** Marks what `src/apps/builder/check.ts` wants to see: names worked out while running, and changes to an object. */
+const mark = ({ types: t, parseSync, transformFromAstSync }) => {
+  const by = (name, node) => (t.isCallExpression(node) && t.isIdentifier(node.callee, { name }) ? node : t.callExpression(t.identifier(name), [node]))
+  const plain = (n) => t.isStringLiteral(n) || t.isNumericLiteral(n)
+  const keys = {
+    MemberExpression(p) { if (p.node.computed && !plain(p.node.property)) p.node.property = by('_k', p.node.property) },
+    OptionalMemberExpression(p) { if (p.node.computed && !plain(p.node.property)) p.node.property = by('_k', p.node.property) },
+    'ObjectProperty|ObjectMethod|ClassMethod|ClassProperty'(p) { if (p.node.computed && !plain(p.node.key)) p.node.key = by('_k', p.node.key) },
+  }
+  const write = (n) => {
+    if (t.isMemberExpression(n) && !t.isThisExpression(n.object) && !t.isSuper(n.object) && !(t.isIdentifier(n.object) && ['exports', 'module'].includes(n.object.name))) n.object = by('_w', n.object)
+    else if (t.isObjectPattern(n)) n.properties.forEach((p) => write(t.isRestElement(p) ? p.argument : p.value))
+    else if (t.isArrayPattern(n)) n.elements.forEach((e) => e && write(e))
+    else if (t.isAssignmentPattern(n)) write(n.left)
+    else if (t.isRestElement(n)) write(n.argument)
+  }
+  return {
+    visitor: {
+      ...keys,
+      AssignmentExpression(p) { write(p.node.left) },
+      UpdateExpression(p) { write(p.node.argument) },
+      UnaryExpression(p) { if (p.node.operator === 'delete') write(p.node.argument) },
+      'ForInStatement|ForOfStatement'(p) { if (!t.isVariableDeclaration(p.node.left)) write(p.node.left) },
+      // The animation thread gets its code as text.
+      VariableDeclarator(p) {
+        const text = /^_worklet_\w+_init_data$/.test(p.node.id.name ?? '') && p.node.init?.properties?.find((x) => (x.key.name ?? x.key.value) === 'code')
+        if (!text) return
+        const plug = () => ({ visitor: keys })
+        text.value = t.stringLiteral(babel.transformSync(text.value.value, { babelrc: false, configFile: false, compact: true, sourceType: 'script', plugins: [plug] }).code.replace(/;$/, ''))
+      },
+    },
+  }
+}
+
+class CantPack extends Error {}
+exports.CantPack = CantPack
+
+const cache = new Map()
+function compile(root, file) {
+  const at = statSync(file).mtimeMs, had = cache.get(file)
+  if (had?.at === at) return had.code
+  const source = readFileSync(file, 'utf8'), name = relative(root, file)
+  const bad = BANNED.exec(source)
+  if (bad) throw new CantPack(`${name} uses "${bad[0]}", which an app may not.`)
+  let code
+  try {
+    code = file.endsWith('.json')
+      ? `module.exports=${JSON.stringify(JSON.parse(source))}`
+      : babel.transformSync(source, {
+          filename: file, cwd: root, babelrc: false, configFile: false, compact: true, presets: [[preset, {}]], plugins: [guard],
+          caller: { name: 'metro', bundler: 'metro', platform: 'ios', engine: 'hermes', isDev: false, supportsStaticESM: false },
+        }).code
+    if (!file.endsWith('.json')) code = babel.transformSync(code, { babelrc: false, configFile: false, compact: true, sourceType: 'script', plugins: [mark] }).code
+  } catch (e) {
+    throw new CantPack(String(e.message).replaceAll(`${root}/`, ''))
+  }
+  cache.set(file, { at, code })
+  return code
+}
+
+const find = (path) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((end) => path + end).find((p) => existsSync(p) && statSync(p).isFile())
+
+/** `root` is a checkout of this repository, `app` the folder of an app in it. */
+exports.pack = (root, app) => {
+  const home = resolve(root, 'src/apps', app), kit = resolve(root, 'src/kit')
+  const files = new Map(), wanted = [join(home, 'Page.tsx')]
+  if (!existsSync(wanted[0])) throw new CantPack('The app has no Page.tsx yet.')
+  while (wanted.length) {
+    const file = wanted.pop()
+    if (files.has(file)) continue
+    const uses = {}
+    const code = compile(root, file)
+    files.set(file, { code, uses })
+    for (const [, name] of code.matchAll(/\brequire\("([^"]+)"\)/g)) {
+      if (!name.startsWith('.')) { uses[name] = name; continue }
+      const path = resolve(dirname(file), name)
+      if (path.startsWith(`${kit}/`)) { uses[name] = `kit/${relative(kit, path)}`; continue }
+      const found = path.startsWith(`${home}/`) && find(path)
+      if (!found) throw new CantPack(`${relative(root, file)} imports "${name}", which is not in the app's folder or the kit.`)
+      uses[name] = `./${relative(home, found)}`
+      wanted.push(found)
+    }
+  }
+  return { files: Object.fromEntries([...files].map(([file, part]) => [`./${relative(home, file)}`, part])) }
+}
