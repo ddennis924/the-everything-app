@@ -47,7 +47,7 @@ export default function Builder() {
     <>
       <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={(t) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } void make('', t); return true }} /></View> : undefined}>
         {problem !== '' && <Notice warning>{problem}</Notice>}
-        {state === 'refused' && <Notice warning action="Connect again" onPress={() => router.push('/builder/connect')}>Your server doesn’t accept this iPhone any more.</Notice>}
+        {state === 'refused' && <Notice warning action="Connect again" onPress={() => router.push('/builder/connect')}>Your server doesn't accept this iPhone any more.</Notice>}
         {making ? (
           <View style={s.making}><ActivityIndicator /><Body soft>{`Making a place for ${making}`}</Body></View>
         ) : (

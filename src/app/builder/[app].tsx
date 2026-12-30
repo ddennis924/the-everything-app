@@ -47,7 +47,7 @@ export default function Build() {
           {look && version ? (
             <View style={[s.panel, { backgroundColor: c.card, borderColor: c.line, paddingBottom: edge }]}>
               <Body bold oneLine>{version.what}</Body>
-              <Body small soft>{`Version ${seen! + 1} of ${app.versions.length}. What you do here isn’t saved.`}</Body>
+              <Body small soft>{`Version ${seen! + 1} of ${app.versions.length}. What you do here isn't saved.`}</Body>
               <View style={s.row}>
                 <TextButton label="Stay with the newest" onPress={() => lookAt(null)} />
                 <TextButton bold label="Use this one" onPress={() => { back(look.id); lookAt(null) }} />

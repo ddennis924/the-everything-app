@@ -6,7 +6,7 @@ import { Popup } from '../../kit/Sheet'
 import { createStore } from '../../kit/store'
 import { Body, Held, TextButton } from '../../kit/ui'
 import type { Draft } from './core'
-import { send } from './link'
+import { live, send } from './link'
 import { LayerContext, Overlay, Overlays, type Layer } from './Overlay'
 import { run } from './run'
 import { good, trying } from './store'
@@ -76,11 +76,12 @@ export function Stage({ folder, draft, room }: { folder: string; draft: Draft | 
   }, [shown, folder])
 
   // A mistake after a tap would close the whole app. While you build, it goes to Claude instead.
+  // One in an older version you're looking at isn't the newest one's, so Claude has nothing to fix.
   useEffect(() => {
     const all = (globalThis as { ErrorUtils?: Handler }).ErrorUtils
     if (!all) return
     const before = all.getGlobalHandler()
-    all.setGlobalHandler((e) => { if (now.current) report(now.current.draft.id, e) })
+    all.setGlobalHandler((e) => { if (now.current && !live.get().app?.look) report(now.current.draft.id, e) })
     return () => all.setGlobalHandler(before)
   }, [report])
 
@@ -103,7 +104,7 @@ export function Look({ folder, id, draft, room }: { folder: string; id: string; 
   const shown = useMemo<Shown | null>(() => {
     try { return { draft, Page: run(draft, toolsFor(folder, true)) as ComponentType, layer: createStore({}) } } catch { return null }
   }, [folder, id]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!shown || failed) return <View style={s.middle}><Body soft>This version doesn’t run any more.</Body></View>
+  if (!shown || failed) return <View style={s.middle}><Body soft>This version doesn't run any more.</Body></View>
   return <Frame shown={shown} room={room} onFail={() => setFailed(true)} />
 }
 

@@ -24,7 +24,7 @@ export function Composer({ hint, busy, onSend, onStop, onFocus }: { hint: string
 
 function Said({ entry: { who, text, waiting } }: { entry: Entry }) {
   const c = useColors()
-  if (who === 'you') return <View accessibilityHint={waiting && 'Claude hasn’t read this yet'} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></View>
+  if (who === 'you') return <View accessibilityHint={waiting && "Claude hasn't read this yet"} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></View>
   return <Body soft={who === 'note'} small={who === 'note'}>{text}</Body>
 }
 
