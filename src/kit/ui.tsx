@@ -316,7 +316,8 @@ export function NumberRow({ label, hint, value, onChange, onClear, prefix = '', 
           {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
         </View>
       </Pressable>
-      <View style={s.number} pointerEvents={typing ? 'auto' : 'none'}>
+      {/* Not collapsable: iOS would drop this view once it takes taps, which moves the box and closes its keyboard. */}
+      <View collapsable={false} style={s.number} pointerEvents={typing ? 'auto' : 'none'}>
         <TextInput
           ref={box}
           accessibilityLabel={label}

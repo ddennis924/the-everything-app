@@ -54,7 +54,7 @@ appId: app.everything.q7m4x2
     text: Calendar
     rightOf: Budget
 - scrollUntilVisible:
-    element: The stronger the color.*
+    element: All of .*
     timeout: 60000
 - takeScreenshot: pictures/05-calendar
 # What is above the calendar gets shorter in another month. The calendar must not move because of it, so there's no scrolling here.
