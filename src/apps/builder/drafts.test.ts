@@ -16,7 +16,6 @@ it('can open every app that says the builder can', async () => {
   const { apps } = await import('../index')
   const { toolsFor } = await import('./tools')
   const mine = apps.filter((a) => a.page).map((a) => a.folder)
-  expect(mine).toContain('replies')
   for (const folder of mine) {
     const { files } = pack(process.cwd(), folder), known = toolsFor(folder)
     for (const [file, { code, uses }] of Object.entries(files)) {

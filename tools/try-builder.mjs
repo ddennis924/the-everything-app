@@ -6,6 +6,7 @@ import { appendFileSync, cpSync, existsSync, mkdtempSync, realpathSync, rmSync, 
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { create } from '../builder/apps.mjs'
 import { builder } from '../builder/server.mjs'
 import { standin } from '../builder/standin.mjs'
 const { WebSocket } = createRequire(import.meta.url)('ws')
@@ -17,6 +18,7 @@ execFileSync('git', ['clone', '-q', '--depth', '1', `file://${here}`, repo])
 for (const f of execFileSync('git', ['ls-files', '-mo', '--exclude-standard'], { cwd: here, encoding: 'utf8' }).split('\n').filter(Boolean)) existsSync(join(here, f)) ? cpSync(join(here, f), join(repo, f)) : rmSync(join(repo, f))
 symlinkSync(realpathSync(join(here, 'node_modules')), join(repo, 'node_modules'))
 appendFileSync(join(repo, '.git/info/exclude'), 'node_modules\n')
+create(repo, 'Notes') // Plays a finished app.
 git('add', '-A')
 git('commit', '-q', '--allow-empty', '-m', 'What is here now')
 const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: standin, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
@@ -42,7 +44,7 @@ if (stay) {
   try {
     ok('a wrong key is turned away', await phone('wrong').then(() => false, (e) => e.message === 'closed 4001'))
     let p = await phone()
-    ok('it lists the apps it can change, and not Bucketwise', p.heard[0].apps.some((a) => a.folder === 'replies') && !p.heard[0].apps.some((a) => a.folder === 'bucketwise'))
+    ok('it lists the apps it can change, and not Bucketwise', p.heard[0].apps.some((a) => a.folder === 'notes') && !p.heard[0].apps.some((a) => a.folder === 'bucketwise'))
     p.send({ type: 'new', wish: 'words are Water the fern' })
     const app = await p.next('app', (m) => m.type === 'app')
     ok('a new app opens at once, with a name of its own', app.name === 'Plant care' && app.folder === 'plantcare' && app.draft.files['./Page.tsx'])
@@ -64,7 +66,7 @@ if (stay) {
     ok('what fails on the phone is fixed without asking', !fixed.draft.files['./Page.tsx'].code.includes('oops'))
     await done(p)
     const other = await phone()
-    other.send({ type: 'open', folder: 'replies' })
+    other.send({ type: 'open', folder: 'notes' })
     ok('a finished app opens too', Boolean((await other.next('app', (m) => m.type === 'app')).draft))
     other.send({ type: 'open', folder: '../../etc' })
     ok('a strange name is refused', (await other.next('sorry', (m) => m.type === 'sorry')).message === 'There is no such app.')

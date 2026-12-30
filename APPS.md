@@ -1,6 +1,6 @@
 # How an app plugs in
 
-One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only, such as `bingo`. Built this way, an app works in Everything, works alone, can be changed by asking, and can be opened in the builder and changed while you use it.
+One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only, such as `plants`. Built this way, an app works in Everything, works alone, can be changed by asking, and can be opened in the builder and changed while you use it.
 
 | File | What it is |
 |---|---|
@@ -35,7 +35,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
 - **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.
 - **No knobs only a hand can turn.** Every setting has an action in `ai.ts`.
-- **The repository is public.** The code is generic. What Dennis writes in it, such as the squares of a bingo board or the sources of a feed, is data on the phone and never in the code, tests or examples.
+- **The repository is public.** The code is generic. What Dennis writes in it, such as the names of plants or a list of goals, is data on the phone and never in the code, tests or examples.
 - **Storage** only through `saved`, with a key that is the app's folder name, or starts with it and a dot, such as `saved('feed.cache', …)`. That is how an app stays out of the others' data. A test checks it.
 - **No back doors.** No `globalThis`, `eval`, `Function(`, `.constructor`, native modules, or names that start with an underscore. A draft with one is refused on the phone.
 - **Movement** stops off screen, in Low Power Mode and with Reduce Motion. Use `src/kit/Moving.tsx` for what repeats.
@@ -46,7 +46,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 Two optional parts of `app.ts`, both handled by `src/kit/outside.ts`. Neither needs a new TestFlight build.
 
 - `takes: { skip, add }` lets the Shortcuts action "Send to an App" (`app-intents/SendToApp.swift`) pass on a title, such as who sent a message. It works while the app is closed. The wrapper then calls `add` and sets your store, so the app's data is still only written through its store. `skip` is a pattern for what to leave out, and iOS drops that before anything is kept.
-- `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder. `src/apps/replies/` uses both.
+- `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder.
 
 ## When something fails
 
