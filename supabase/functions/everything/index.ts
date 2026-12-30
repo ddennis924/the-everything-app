@@ -18299,7 +18299,7 @@ const rules = {
 		},
 		setup: (d) => ({
 			waiting_to_start: d.wishes,
-			unfinished: d.drafts.map((x) => x.name),
+			unfinished: d.drafts?.map((x) => x.name),
 			unfinished_on_home_screen: d.home
 		}),
 		outcome: (d) => d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(", ")}.` : "Nothing is waiting to be built.",

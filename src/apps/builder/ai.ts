@@ -15,7 +15,8 @@ export const rules: AppRules<Data> = {
     }, (d: Data, { name }) => { const w = find(d.wishes, name, 'app'); return { ...d, wishes: d.wishes.filter((x) => x !== w) } }),
     show_unfinished: action('Shows or hides unfinished apps on the home screen.', { show: { kind: 'yes', about: 'True shows them.', needed: true } }, (d: Data, { show }) => ({ ...d, home: show })),
   },
-  setup: (d) => ({ waiting_to_start: d.wishes, unfinished: d.drafts.map((x) => x.name), unfinished_on_home_screen: d.home }),
+  // The server doesn't have the drafts: they stay on the phone. Then it says nothing about them.
+  setup: (d) => ({ waiting_to_start: d.wishes, unfinished: (d as Partial<Data>).drafts?.map((x) => x.name), unfinished_on_home_screen: d.home }),
   outcome: (d) => (d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(', ')}.` : 'Nothing is waiting to be built.'),
   lines: (a, b) => [
     ...b.wishes.filter((w) => !a.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({ what: `New app: ${w.name}`, was: '', now: w.wish })),
