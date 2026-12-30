@@ -120,3 +120,8 @@ describe('the account of a goal bucket', () => {
     expect(sums([t('savings', 40, 'dining', 'CAFE'), t('savings', -2, 'interest', 'Interest paid'), t('savings', 60, 'transfer', 'ZELLE PAYMENT TO SAM'), t('checking', -40, 'income', 'REFUND')])).toMatchObject({ spent: 0, income: 40, kept: 40, asks: 0 })
   })
 })
+it('counts pay that the bank files as a plain deposit', () => {
+  expect(sum([t('checking', -2000, 'transfer', 'ACME INC PAYROLL PPD'), t('checking', -1500, 'transfer', 'Acme', '2026-11-20', { text: 'ACME DIR DEP' })])).toMatchObject({ income: 3500, totals: { income: 3500 }, asks: [] })
+  // Money from a person stays a question, whatever they wrote.
+  expect(sum([t('checking', -100, 'transfer', 'Zelle from Sam salary')])).toMatchObject({ income: 0, asks: ['person'] })
+})

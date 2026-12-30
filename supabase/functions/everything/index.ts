@@ -494,6 +494,8 @@ const MOVED = /* @__PURE__ */ new Set([
 const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash)\b/i;
 const BROKER = /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa)\b/i;
 const INTEREST = /\bint(e?re?st|rst)?\b.*\b(paid|pay|payment|pymn?t|earned)\b/i;
+/** How banks write pay. Some then file it as a plain deposit, which would leave it out until you say what it is. */
+const PAY = /\b(payroll|salary|wages|paycheck|pay ?check|dir(ect)?[ -]?dep(osit)?)\b/i;
 const TRANSFER_WORDS = /transfer|xfer|payment|pymt|autopay|deposit/i;
 /** Two halves of one transfer can post this many days apart. */
 const WINDOW = 5;
@@ -545,6 +547,7 @@ function sortOut(transactions, accounts, rules, today, buckets = /* @__PURE__ */
 				"other"
 			].includes(category) && BROKER.test(t.name)) category = "invest";
 			else if (category === "transfer" && t.amount < 0 && INTEREST.test(t.name)) category = "interest";
+			else if (["transfer", "other"].includes(category) && t.amount < 0 && PAY.test(`${t.name} ${t.text ?? ""}`) && !PERSON.test(t.name)) category = "income";
 		}
 		return {
 			t,
