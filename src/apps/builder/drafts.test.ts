@@ -34,3 +34,16 @@ it('passes exports along from one file to another', async () => {
   writeFileSync(join(home, 'Page.tsx'), "import * as b from './b'\nimport { one, uno, two, three, test } from './b'\nexport default () => [one, uno, two(), three, test, 'default' in b]\n")
   expect(run(pack(root, 'demo'), {})()).toEqual([1, 1, 2, 3, 'none', false])
 })
+it('runs next to a name the phone keeps for itself', () => {
+  // Hermes has such a name, and says no when code uses it for something of its own. `let` is one in every engine.
+  const real = globalThis as Record<string, unknown>
+  real.let = real.somethingElse = 1
+  try {
+    const page = (code: string) => run({ files: { './Page.tsx': { code: `exports.default = function () { ${code} }`, uses: {} } } }, {})
+    expect(page('return 5')()).toBe(5)
+    expect(() => page('return $SHBuiltin')).toThrow('may not use $SHBuiltin')
+  } finally {
+    delete real.let
+    delete real.somethingElse
+  }
+})

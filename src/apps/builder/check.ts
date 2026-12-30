@@ -24,7 +24,7 @@ export const DOORS = new Set(['constructor', '__proto__', 'prototype', 'callee',
   'parentNode', 'parentElement', 'offsetParent', 'ownerDocument', 'getRootNode', 'nextSibling', 'previousSibling', 'nextElementSibling', 'previousElementSibling'])
 /** Names with an underscore that the tools write themselves. */
 const MARKS = new Set(['__esModule', '__closure', '__workletHash', '__initData', '__pluginVersion', '__stackDetails'])
-const NEVER = new Set(['eval', 'Function', 'globalThis', 'global', 'window', 'self', 'Reflect', 'Proxy'])
+const NEVER = new Set(['eval', 'Function', 'globalThis', 'global', 'window', 'self', 'Reflect', 'Proxy', '$SHBuiltin'])
 
 /** The guard for `a[b]`, in words that also work on the animation thread. */
 const KEY_GUARD = `let _k=k=>{if(typeof k==="number"||typeof k==="symbol")return k;k=""+k;if(k[0]==="_"||${JSON.stringify([...DOORS])}.includes(k))throw new Error("An app may not use "+k);return k};`
