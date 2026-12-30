@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import { rules as bucketwise } from '../apps/bucketwise/ai'
+import { rules } from '../apps/rules'
 import type { Step } from '../kit/actions'
 import { handle, type Db, type Saved } from './server'
 
@@ -35,7 +35,7 @@ const db: Db = {
 
 Deno.serve(async (req) => {
   try {
-    return await handle(req, db, { Bucketwise: bucketwise }, Deno.env.get('EVERYTHING_KEY'))
+    return await handle(req, db, rules, Deno.env.get('EVERYTHING_KEY'))
   } catch (e) {
     console.error(e) // The details stay in the server's own log.
     return new Response(JSON.stringify({ error: 'The server had a problem.' }), { status: 500, headers: { 'content-type': 'application/json' } })

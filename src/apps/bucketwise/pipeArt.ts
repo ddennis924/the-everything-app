@@ -104,6 +104,17 @@ export const LOOKS: Record<string, string> = {
   home: '#a08a62', personal: '#a77f97', fun: '#c9774a', travel: '#6fa09c', giving: '#9aa56e', fees: '#8f8b80', cash: '#6f8f66', other: '#b7a98a',
 }
 
+/** What each one holds, which is how you would ask for it. */
+export const HOLDING: Record<string, string> = {
+  housing: 'Cane', groceries: 'Carrot', utilities: 'Light bulb', dining: 'Burger', loans: 'Bill', balloon: 'Balloon', shopping: 'Shopping bag', transport: 'Car', services: 'Wrench', medical: 'Red cross',
+  home: 'Hammer', personal: 'Scissors', fun: 'Ticket', travel: 'Plane', giving: 'Gift', fees: 'Bank', cash: 'Banknote', other: 'Question mark',
+}
+/** A character for a new group: one that suits what goes in it, and that no other group has. */
+export const freeLook = (holds: string[], groups: { look: string }[]) => {
+  const free = Object.keys(LOOKS).filter((l) => !groups.some((g) => g.look === l))
+  return holds.find((kind) => free.includes(kind)) ?? free[0] ?? 'housing'
+}
+
 /** What some of them hold, drawn around the hand. */
 const prop = (p: Paint, id: string): string => ({
   housing: ink(p, 'M1 -24L-2 26', 3.4) + inked(p, oval(1, -26, 5, 5), '#d2ab4e'),

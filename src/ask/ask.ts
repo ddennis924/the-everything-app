@@ -1,13 +1,13 @@
 import { AppState } from 'react-native'
-import { askable } from '../apps/ask'
 import { linesOf, make, readSteps, Unclear, undo, type Line, type Step } from '../kit/actions'
 import { done } from '../kit/feel'
 import { secrets } from '../kit/secrets'
-import { storage } from '../kit/storage'
 import { createStore } from '../kit/store'
+import { askable } from './apps'
 import { ask as askClaude, checkKey, ClaudeError, type Source } from './claude'
+import { own } from './own'
 
-const KEY = 'claude.key', PAYMENTS = 'ask.payments'
+const KEY = 'claude.key'
 
 export interface Turn {
   id: number
@@ -23,13 +23,12 @@ export interface Turn {
 }
 interface Asking {
   hasKey: boolean
-  /** Claude may look at single payments. */ payments: boolean
   /** Newest first. */ turns: Turn[]
   /** The question being worked on. */ busy: { question: string; doing: string } | null
 }
 
 /** The conversation. It is kept until the app closes, and never saved. */
-export const asking = createStore<Asking>({ hasKey: Boolean(secrets.get(KEY)), payments: storage.get(PAYMENTS) !== 'no', turns: [], busy: null })
+export const asking = createStore<Asking>({ hasKey: Boolean(secrets.get(KEY)), turns: [], busy: null })
 let history: Parameters<typeof askClaude>[0]['history'] = []
 let stopper: AbortController | null = null
 let count = 0
@@ -69,12 +68,12 @@ export async function send(question: string): Promise<boolean> {
   const text = question.trim(), key = secrets.get(KEY)
   if (!text || !key || asking.get().busy) return false
   if (show(text, "From Claude's answer")) return true
-  const { turns, payments } = asking.get()
+  const { turns } = asking.get(), { details } = own.get()
   stopper = new AbortController()
   asking.set((s) => ({ ...s, busy: { question: text, doing: 'Thinking' } }))
   try {
     const reply = await askClaude({
-      key, apps: askable, history, text, note: since(turns.find((t) => !t.problem)), payments, signal: stopper.signal,
+      key, apps: askable, history, text, note: since(turns.find((t) => !t.problem)), details, signal: stopper.signal,
       onStep: (doing) => asking.set((s) => (s.busy ? { ...s, busy: { ...s.busy, doing } } : s)),
     })
     history = reply.history
@@ -133,12 +132,16 @@ export async function forgetKey() {
   await secrets.remove(KEY)
   asking.set((s) => ({ ...s, hasKey: false }))
 }
-export function setPayments(payments: boolean) {
-  storage.set(PAYMENTS, payments ? 'yes' : 'no')
-  // A conversation keeps the tools it began with, so this starts a new one.
-  if (payments !== asking.get().payments) startOver()
-  asking.set((s) => ({ ...s, payments }))
-}
+// What Claude already looked up stays in the conversation, so taking the permission away also makes it forget.
+own.subscribe(() => {
+  if (own.get().details) return
+  stop()
+  history = []
+})
+
+/** Goes up whenever the data of any app changes, for a page that shows more than one. */
+export const changes = createStore(0)
+for (const { store } of Object.values(askable)) store.subscribe(() => changes.set((n) => n + 1))
 
 // A request can't finish while iOS has the app asleep, so it ends cleanly instead of hanging.
 AppState.addEventListener('change', (state) => {

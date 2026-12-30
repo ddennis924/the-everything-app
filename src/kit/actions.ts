@@ -44,8 +44,10 @@ export interface AppRules<D = any> {
   lines: (before: D, after: D) => Line[]
   /** Puts the settings back, and keeps anything that arrived since. */
   restore: (before: D) => (d: D) => D
+  /** What the setup holds, in words for the person who shares it. */
+  shares: string
   /** Looks something up that is too long or too private for the setup. Used only with your permission. */
-  find?: { about: string; takes: Record<string, Field>; run: (d: D, given: Record<string, unknown>) => unknown }
+  find?: { name: string; /** What it finds, such as payments. */ what: string; /** What each of those says. */ detail: string; about: string; takes: Record<string, Field>; run: (d: D, given: Record<string, unknown>) => unknown }
 }
 export type AppAI<D = any> = AppRules<D> & { /** Where the data is. */ store: Pick<Store<D>, 'get' | 'set'> }
 /** What a server's copy needs to know as well. */
@@ -159,18 +161,18 @@ export function undo(apps: Apps, before: Map<string, unknown>) {
 }
 
 /** Every change as a tool for an AI, in an order that never changes. */
-export const toolsFor = (apps: Apps, payments: boolean) =>
+export const toolsFor = (apps: Apps, details: boolean) =>
   Object.entries(apps).flatMap(([app, { actions, find }]) => [
     ...Object.entries(actions).map(([name, a]) => ({ name: `${app}-${name}`, about: a.about, schema: schema(a.takes), changes: true })),
-    ...(find && payments ? [{ name: `${app}-find_payments`, about: find.about, schema: schema(find.takes), changes: false }] : []),
+    ...(find && details ? [{ name: `${app}-${find.name}`, about: find.about, schema: schema(find.takes), changes: false }] : []),
   ])
 
 /** Does what an AI asked for on a copy. A change that works is added to `steps`. */
-export function useTool(apps: Apps, steps: Step[], tool: string, given: unknown, payments: boolean): { content: string; wrong: boolean } {
+export function useTool(apps: Apps, steps: Step[], tool: string, given: unknown, details: boolean): { content: string; wrong: boolean } {
   const at = tool.indexOf('-'), app = tool.slice(0, at), name = tool.slice(at + 1), known = Object.hasOwn(apps, app) ? apps[app] : undefined
   try {
-    if (name === 'find_payments' && known?.find) {
-      if (!payments) throw new Unclear('The person has not allowed looking at payments. They can turn it on in Ask settings.')
+    if (known?.find && name === known.find.name) {
+      if (!details) throw new Unclear(`The person has not allowed looking at ${known.find.what}. They can allow it in Ask.`)
       return { content: JSON.stringify(known.find.run(tryOut(apps, steps).get(app) ?? known.store.get(), check(known.find.takes, given))), wrong: false }
     }
     if (at < 0 || !known) throw new Unclear(`There is no tool called "${tool}".`)

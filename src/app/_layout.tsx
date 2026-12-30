@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
+import { apps } from '../apps'
 import { useServer } from '../ask/server'
 import { useDark, useHexColors } from '../kit/theme'
 
@@ -14,7 +15,7 @@ export default function Layout() {
       <KeyboardProvider>
         <Stack>
           <Stack.Screen name="index" options={{ title: 'Everything', headerLargeTitleEnabled: true }} />
-          <Stack.Screen name="bucketwise" options={{ headerShown: false }} />
+          {apps.map((a) => <Stack.Screen key={a.folder} name={a.folder} options={{ headerShown: false }} />)}
           <Stack.Screen name="ask" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack>
       </KeyboardProvider>

@@ -1,8 +1,9 @@
 import * as Crypto from 'expo-crypto'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
-import { askable } from '../apps/ask'
+import { apps as all } from '../apps'
 import type { Copied } from '../kit/actions'
+import { copied as hasCopy } from '../kit/app'
 import { secrets } from '../kit/secrets'
 import { storage } from '../kit/storage'
 import { createStore } from '../kit/store'
@@ -29,7 +30,10 @@ const load = (): Kept => {
 }
 const kept = createStore<Kept>(load(), (k) => storage.set(STATE, JSON.stringify(k)))
 export const server = createStore({ url: kept.get().url, problem: '', last: null as Date | null })
-const copied: [string, Copied][] = Object.entries(askable)
+const tell = () => hasCopy.set(() => Boolean(server.get().url))
+tell()
+server.subscribe(tell)
+const copied: [string, Copied][] = all.map((a) => [a.name, a])
 
 class Trouble extends Error {}
 

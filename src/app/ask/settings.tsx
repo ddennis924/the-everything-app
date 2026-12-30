@@ -1,6 +1,8 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { asking, forgetKey, saveKey, setPayments } from '../../ask/ask'
+import { apps } from '../../apps'
+import { asking, forgetKey, saveKey } from '../../ask/ask'
+import { own } from '../../ask/own'
 import { server } from '../../ask/server'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
@@ -8,7 +10,8 @@ import { useStore } from '../../kit/store'
 import { ActionRow, Notice, Row, Screen, Section, SwitchRow, TextRow } from '../../kit/ui'
 
 export default function AskSettings() {
-  const { hasKey, payments } = useStore(asking)
+  const { hasKey } = useStore(asking), { details } = useStore(own)
+  const finds = apps.flatMap((a) => a.find ?? [])
   const { url } = useStore(server)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,8 +37,8 @@ export default function AskSettings() {
           <TextRow label="Claude key" value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="none" placeholder={hasKey ? 'Paste it again to change' : 'Paste it here'} />
         </Section>
         {hasKey && (
-          <Section footer="Each question sends Claude your groups, goals, income, account balances and monthly totals. With this on, it can also look up single payments: name, date, amount and account.">
-            <SwitchRow label="Let Claude look at payments" value={payments} onChange={setPayments} />
+          <Section footer={`Each question sends Claude your ${apps.map((a) => a.shares).join(', ')}. With this on, it can also look up single ${finds.map((f) => `${f.what}: ${f.detail}`).join(', and ')}.`}>
+            <SwitchRow label={`Let Claude look at ${finds.map((f) => f.what).join(' and ')}`} value={details} onChange={(details) => own.set(() => ({ details }))} />
           </Section>
         )}
         <Section footer="Lets the Claude app see and change your setup without copying and pasting.">

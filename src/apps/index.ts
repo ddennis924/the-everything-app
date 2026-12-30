@@ -1,15 +1,8 @@
-import type { Href } from 'expo-router'
-import type { SFSymbol } from 'sf-symbols-typescript'
+import type { App } from '../kit/app'
+import { bucketwise } from './bucketwise/app'
 
-export interface AppInfo {
-  name: string
-  /** A symbol from Apple's SF Symbols set. */
-  symbol: SFSymbol
-  color: string
-  open: Href
-}
+/** Every app, in the order of the home screen. Add a line here for a new one, and one in `rules.ts`. */
+const all: App[] = [bucketwise]
 
-/** Every app on the home screen, in order. Add a line here and its screens in `src/app/<name>/`. */
-export const apps: AppInfo[] = [
-  { name: 'Bucketwise', symbol: 'basket.fill', color: '#5546c8', open: '/bucketwise/month' },
-]
+/** The ones in this build: all of them, or the one that `EXPO_PUBLIC_ONLY` names. */
+export const apps = all.filter((a) => !process.env.EXPO_PUBLIC_ONLY || a.folder === process.env.EXPO_PUBLIC_ONLY)

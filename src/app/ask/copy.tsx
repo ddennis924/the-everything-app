@@ -1,7 +1,8 @@
 import * as Clipboard from 'expo-clipboard'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { askable } from '../../apps/ask'
+import { apps } from '../../apps'
+import { askable } from '../../ask/apps'
 import { show } from '../../ask/ask'
 import { forClaude } from '../../kit/actions'
 import { tick } from '../../kit/feel'
@@ -25,7 +26,7 @@ export default function CopyScreen() {
   return (
     <Screen glow>
       {problem !== '' && <Notice warning>{problem}</Notice>}
-      <Section title="1. Ask" footer={copied ? 'Copied. Paste it into the Claude app.' : 'Copies your question with your groups, goals, income, account balances and monthly totals. Single payments are left out.'}>
+      <Section title="1. Ask" footer={copied ? 'Copied. Paste it into the Claude app.' : `Copies your question with your ${apps.map((a) => a.shares).join(', ')}.${apps.map((a) => (a.find ? ` Single ${a.find.what} are left out.` : '')).join('')}`}>
         <TextRow label="Question" placeholder="Lower Food to $500" value={question} onChangeText={(t) => { setQuestion(t); setCopied(false) }} />
         <ActionRow label="Copy for Claude" onPress={() => void copy()} />
       </Section>

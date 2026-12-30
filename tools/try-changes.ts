@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs'
-import { rules as bucketwise } from '../src/apps/bucketwise/ai'
+import { rules } from '../src/apps/rules'
 import { linesOf, make, Unclear, type Apps, type Step } from '../src/kit/actions'
 import { createStore } from '../src/kit/store'
 
 // Tries changes on a copy of an app's data, by the phone's own rules. Run it with try-changes.sh. It sends and saves nothing.
 
 const [data, changes] = process.argv.slice(2).map((file) => JSON.parse(readFileSync(file, 'utf8')))
-const apps: Apps = { Bucketwise: { ...bucketwise, store: createStore(data) } }
+// The data is one app's, so the changes are too.
+const name = (changes as Step[])[0]?.app ?? '', apps: Apps = rules[name] ? { [name]: { ...rules[name], store: createStore(data) } } : {}
 let wrong = 0
 for (const step of changes as Step[]) {
   const what = `${step.do} ${JSON.stringify(step.with)}`
@@ -24,5 +25,5 @@ for (const step of changes as Step[]) {
   }
 }
 console.log(`\n${changes.length - wrong} of ${changes.length} changes fit.`)
-for (const [name, app] of Object.entries(apps)) console.log(`${name}: ${app.outcome(app.store.get())}`)
+for (const app of Object.values(apps)) console.log(`${name}: ${app.outcome(app.store.get())}`)
 process.exitCode = wrong ? 1 : 0
