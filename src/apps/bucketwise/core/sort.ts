@@ -24,9 +24,9 @@ export interface Sorted extends Omit<Transaction, 'ownCategory'> {
 }
 
 const MOVED = new Set(['invest', 'saving', 'card', 'transfer'])
-const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash)\b/i
+const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?transfer)\b/i
 const BROKER =
-  /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa)\b/i
+  /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa|questrade|wealthsimple)\b/i
 const INTEREST = /\bint(e?re?st|rst)?\b.*\b(paid|pay|payment|pymn?t|earned)\b/i
 /** How banks write pay. Some then file it as a plain deposit, which would leave it out until you say what it is. */
 const PAY = /\b(payroll|salary|wages|paycheck|pay ?check|dir(ect)?[ -]?dep(osit)?)\b/i

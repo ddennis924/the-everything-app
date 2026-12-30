@@ -80,7 +80,10 @@ export interface Account {
   mask: string | null
   type: string
   subtype: string | null
+  /** In US dollars. */
   balance: number
+  /** The balance in Canadian dollars, when the bank keeps it in those. */
+  canadian?: number
 }
 
 export interface Item {
@@ -97,8 +100,10 @@ export interface Transaction {
   accountId: string
   /** The day you paid, when the bank says. Otherwise the day it posted. */
   date: string
-  /** Plaid's sign: positive is money leaving the account. */
+  /** In US dollars, with Plaid's sign: positive is money leaving the account. */
   amount: number
+  /** The amount in Canadian dollars, when that is what was paid. */
+  canadian?: number
   name: string
   /** What the bank wrote, when it says more than the name. */
   text?: string

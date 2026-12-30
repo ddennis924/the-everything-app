@@ -22,7 +22,7 @@ A TestFlight build works for 90 days. Run step 5 again for a fresh one. Your dat
 
 Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
 
-Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back.
+Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid's free Trial plan covers up to 10 real connections in the US and Canada, and disconnecting one does not give the slot back. Canadian dollars are counted in US dollars, at the Bank of Canada's rate for each day (`rates.ts`).
 
 - **Groups:** you set up the groups your costs go in: name, character, monthly amount and which kinds of spending belong (`core/groups.ts`). They are the characters at the pipe, and every expense goes in exactly one.
 - **Where a payment came from:** each one shows its account, the bank's own text, the place, and why it is counted where it is. Tap an account to see everything in it.

@@ -1,6 +1,8 @@
 import type { Plaid } from 'plaid'
+import { today } from '../../kit/date'
 import { categorize } from './core/spending'
 import type { Account, Item, Transaction } from './core/types'
+import { getRates, rateOn, RATES, toUS } from './rates'
 
 /** Your own Plaid keys. They live in the Keychain and go only to Plaid. */
 export interface Keys {
@@ -24,7 +26,7 @@ export class PlaidError extends Error {
   }
 }
 
-export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
+export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`, rates = RATES) {
   async function call<T>(path: string, body: object): Promise<T> {
     const stop = new AbortController()
     const timer = setTimeout(() => stop.abort(), 60_000)
@@ -49,8 +51,17 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
     return data
   }
 
-  const linkToken = (extra: object) =>
-    call<Plaid.LinkTokenCreateResponse>('/link/token/create', { client_name: 'Bucketwise', language: 'en', country_codes: ['US'], user: { client_user_id: 'owner' }, ...extra })
+  async function linkToken(extra: object) {
+    const start = (countries: string[]) =>
+      call<Plaid.LinkTokenCreateResponse>('/link/token/create', { client_name: 'Bucketwise', language: 'en', country_codes: countries, user: { client_user_id: 'owner' }, ...extra })
+    try {
+      return await start(['US', 'CA'])
+    } catch (e) {
+      // A Plaid account without Canada turns the whole request down. American banks should still work.
+      if (!(e instanceof PlaidError) || !['INVALID_PRODUCT', 'INVALID_FIELD', 'PRODUCTS_NOT_SUPPORTED', 'UNAUTHORIZED_ROUTE_ACCESS'].includes(e.code)) throw e
+      return start(['US'])
+    }
+  }
 
   /** Throws if Plaid does not accept the keys. */
   const check = async () => void (await linkToken({ products: ['transactions'] }))
@@ -94,7 +105,7 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
             const name = (plain ? t.name || t.merchant_name : t.merchant_name || t.name) || 'Unknown', text = t.original_description || t.name
             const where = [t.location?.city, t.location?.region].filter(Boolean).join(', ') || (t.payment_channel === 'online' ? 'Online' : '')
             all.changed.push({
-              id: t.transaction_id, accountId: t.account_id, date: t.authorized_date ?? t.date, amount: t.amount, pending: t.pending, replaces: t.pending_transaction_id ?? null,
+              id: t.transaction_id, accountId: t.account_id, date: t.authorized_date ?? t.date, amount: t.amount, ...(t.iso_currency_code === 'CAD' && { canadian: t.amount }), pending: t.pending, replaces: t.pending_transaction_id ?? null,
               name, ...(text && text !== name && { text }), ...(where && { where }),
               category: categorize(primary, t.personal_finance_category?.detailed),
             })
@@ -116,11 +127,33 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`) {
   async function sync(token: string, kind: Item['kind'], cursor: string | null): Promise<SyncResult> {
     const { accounts } = await call<Plaid.AccountsGetResponse>('/accounts/get', { access_token: token })
     const news = kind === 'bank' ? await transactions(token, cursor) : { changed: [], removed: [], cursor: null, ready: true }
-    return {
-      accounts: accounts.map((a) => ({
-        id: a.account_id, name: a.name, mask: a.mask, type: a.type, subtype: a.subtype, balance: a.balances.current ?? a.balances.available ?? 0,
-      })),
+    const odd = accounts.map((a) => a.balances.iso_currency_code).find((c) => c && !['USD', 'CAD'].includes(c))
+    if (odd) throw new PlaidError('CURRENCY', `One of these accounts is in ${odd}. Bucketwise can only count US and Canadian dollars.`)
+    return inUS({
+      accounts: accounts.map((a) => {
+        const balance = a.balances.current ?? a.balances.available ?? 0
+        return { id: a.account_id, name: a.name, mask: a.mask, type: a.type, subtype: a.subtype, balance, ...(a.balances.iso_currency_code === 'CAD' && { canadian: balance }) }
+      }),
       ...news,
+    })
+  }
+
+  /** Canadian dollars counted as US dollars. When there is no rate, nothing is saved, so a wrong amount never gets in. */
+  async function inUS(r: SyncResult): Promise<SyncResult> {
+    const days = r.changed.filter((t) => t.canadian !== undefined).map((t) => t.date), now = today()
+    if (!days.length && r.accounts.every((a) => a.canadian === undefined)) return r
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30_000)
+    try {
+      const list = await getRates([now, ...days].sort()[0], stop.signal, rates)
+      return {
+        ...r,
+        accounts: r.accounts.map((a) => (a.canadian === undefined ? a : { ...a, balance: toUS(a.canadian, rateOn(list, now)) })),
+        changed: r.changed.map((t) => (t.canadian === undefined ? t : { ...t, amount: toUS(t.canadian, rateOn(list, t.date)) })),
+      }
+    } catch {
+      throw new PlaidError('RATES', "Couldn't get the exchange rate for Canadian dollars. Pull down to try again.")
+    } finally {
+      clearTimeout(timer)
     }
   }
 

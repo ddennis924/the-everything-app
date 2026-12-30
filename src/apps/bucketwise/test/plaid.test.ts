@@ -6,9 +6,10 @@ import { plaid } from '../plaid'
 let fake: Server
 let p: ReturnType<typeof plaid>
 const seen: { path: string; body: any; headers: any }[] = []
-let script: 'collecting' | 'conflict' | 'login' | 'keys' | 'broken' = 'collecting'
+let script: 'collecting' | 'conflict' | 'login' | 'keys' | 'broken' | 'canada' | 'odd' = 'collecting'
 let conflictsLeft = 0
 let session: object | null = null
+let onlyUS = false, noRates = false
 
 const txn = (id: string, amount: number, primary: string, detailed: string, extra = {}) => ({
   transaction_id: id, account_id: 'acc-1', date: '2026-11-10', amount, name: id, merchant_name: null, pending: false, pending_transaction_id: null,
@@ -20,11 +21,17 @@ const fault = (error_code: string): [number, object] => [400, { error_code, erro
 function reply(path: string, body: any): [number, object | string] {
   if (script === 'broken') return [502, '<html>']
   if (script === 'keys') return fault('INVALID_API_KEYS')
+  if (path.startsWith('/rates')) return noRates ? [500, '<html>'] : [200, { observations: [{ d: '2026-11-05', FXCADUSD: { v: '0.7000' } }, { d: '2026-11-06', FXCADUSD: { v: '0.7200' } }, { d: '2026-11-09', FXCADUSD: { v: '0.7500' } }] }]
+  if (path === '/link/token/create' && onlyUS && body.country_codes.length > 1) return fault('INVALID_FIELD')
   if (path === '/link/token/create') return [200, { link_token: 'link-1', hosted_link_url: body.hosted_link && 'https://secure.plaid.com/hl/1' }]
   if (path === '/link/token/get') return [200, { link_token: 'link-1', link_sessions: session ? [session] : [] }]
   if (path === '/item/public_token/exchange') return [200, { access_token: `access-${body.public_token}`, item_id: `item-${body.public_token}` }]
   if (path === '/item/remove') return fault('ITEM_NOT_FOUND')
   if (script === 'login') return fault('ITEM_LOGIN_REQUIRED')
+  if (script === 'canada' || script === 'odd') {
+    if (path === '/transactions/sync') return [200, page({ added: [txn('weekend', 50, 'FOOD_AND_DRINK', 'FOOD_AND_DRINK_COFFEE', { date: '2026-11-08', iso_currency_code: 'CAD' }), txn('home', 50, 'FOOD_AND_DRINK', 'FOOD_AND_DRINK_COFFEE', { iso_currency_code: 'USD' })] })]
+    return [200, { accounts: [{ account_id: 'acc-1', name: 'Chequing', mask: '1', type: 'depository', subtype: 'checking', balances: { current: 1000, available: null, iso_currency_code: script === 'odd' ? 'EUR' : 'CAD' } }] }]
+  }
   if (path === '/accounts/get') return [200, { accounts: [{ account_id: 'acc-1', name: 'Checking', mask: '0000', type: 'depository', subtype: 'checking', balances: { current: 1500.5, available: 1400 } }] }]
   if (script === 'collecting') return [200, page({ next_cursor: '', transactions_update_status: 'NOT_READY' })]
   if (!body.cursor) return [200, page({ added: [txn('food', 40, 'FOOD_AND_DRINK', 'FOOD_AND_DRINK_GROCERIES')], has_more: true, next_cursor: 'p1' })]
@@ -36,14 +43,15 @@ beforeAll(async () => {
   fake = createServer((req, res) => {
     let raw = ''
     req.on('data', (c) => (raw += c)).on('end', () => {
-      const body = JSON.parse(raw)
+      const body = raw ? JSON.parse(raw) : {}
       seen.push({ path: req.url!, body, headers: req.headers })
       const [status, data] = reply(req.url!, body)
       res.writeHead(status).end(typeof data === 'string' ? data : JSON.stringify(data))
     })
   })
   await new Promise<void>((r) => fake.listen(0, '127.0.0.1', r))
-  p = plaid({ clientId: 'id-1', secret: 'secret-1', env: 'sandbox' }, `http://127.0.0.1:${(fake.address() as { port: number }).port}`)
+  const base = `http://127.0.0.1:${(fake.address() as { port: number }).port}`
+  p = plaid({ clientId: 'id-1', secret: 'secret-1', env: 'sandbox' }, base, `${base}/rates`)
 })
 afterAll(() => void fake.close())
 
@@ -73,6 +81,30 @@ it('restarts from the first cursor when data changes mid-page', async () => {
   const r = await p.sync('t', 'bank', null)
   expect(r).toMatchObject({ ready: true, cursor: 'p2', removed: ['pend'] })
   expect(r.changed.map((t) => [t.id, t.category, t.replaces])).toEqual([['food', 'groceries', null], ['card', 'card', 'pend']])
+})
+it('offers Canadian banks, and only American ones when Plaid has Canada turned off', async () => {
+  await p.startLink('bank')
+  expect(seen.at(-1)!.body.country_codes).toEqual(['US', 'CA'])
+  onlyUS = true
+  expect((await p.startLink('bank')).linkToken).toBe('link-1')
+  expect(seen.at(-1)!.body.country_codes).toEqual(['US'])
+  onlyUS = false
+})
+it('counts Canadian dollars at the rate of the day, or the last one before a weekend', async () => {
+  script = 'canada'
+  const r = await p.sync('t', 'bank', null)
+  expect(r.accounts[0]).toMatchObject({ balance: 750, canadian: 1000 })
+  expect(r.changed.map((t) => [t.id, t.amount, t.canadian])).toEqual([['weekend', 36, 50], ['home', 50, undefined]])
+  const asked = seen.at(-1)!
+  expect(asked.path).toBe('/rates?start_date=2026-10-29')
+  expect(asked.headers['plaid-secret']).toBeUndefined()
+})
+it('saves nothing when an amount cannot be put in US dollars', async () => {
+  noRates = true
+  await expect(p.sync('t', 'bank', null)).rejects.toMatchObject({ code: 'RATES' })
+  script = 'odd'
+  await expect(p.sync('t', 'bank', null)).rejects.toMatchObject({ code: 'CURRENCY' })
+  noRates = false
 })
 it('passes on faults, and treats an already removed bank as removed', async () => {
   script = 'login'

@@ -75,7 +75,7 @@ it('remembers an answer for the same name, whatever its confirmation number', ()
   expect(nameKey('ZELLE PAYMENT TO MARIA RIVERA CONF# x7k2p5')).toBe('zelle payment to maria rivera')
   const rules = { 'zelle payment to maria rivera': 'housing' }
   expect(sum([t('checking', 1800, 'transfer', 'Zelle payment to Maria Rivera Conf# abc999')], rules)).toMatchObject({ spent: 1800, asks: [] })
-  expect([canRepeat('Venmo'), canRepeat('Zelle payment'), canRepeat('Zelle payment to Maria'), canRepeat('Netflix')]).toEqual([false, false, true, true])
+  expect([canRepeat('Venmo'), canRepeat('Zelle payment'), canRepeat('Interac e-Transfer'), canRepeat('Zelle payment to Maria'), canRepeat('Netflix')]).toEqual([false, false, false, true, true])
 })
 it('makes bank text readable', () => {
   expect(['TST* NOODLE PLACE', 'POS PUR 449399193 THE PIZZA PLACE 4205', 'ZELLE PAYMENT TO MARIA RIVERA CONF# x7k2p5', "McDonald's", '123456', 'CARD PAYMENT TO 7781'].map(tidy)).toEqual(['Noodle Place', 'The Pizza Place', 'Zelle Payment to Maria Rivera', "McDonald's", '123456', 'Card Payment'])

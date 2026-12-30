@@ -491,8 +491,8 @@ const MOVED = /* @__PURE__ */ new Set([
 	"card",
 	"transfer"
 ]);
-const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash)\b/i;
-const BROKER = /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa)\b/i;
+const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?transfer)\b/i;
+const BROKER = /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa|questrade|wealthsimple)\b/i;
 const INTEREST = /\bint(e?re?st|rst)?\b.*\b(paid|pay|payment|pymn?t|earned)\b/i;
 /** How banks write pay. Some then file it as a plain deposit, which would leave it out until you say what it is. */
 const PAY = /\b(payroll|salary|wages|paycheck|pay ?check|dir(ect)?[ -]?dep(osit)?)\b/i;
@@ -18068,6 +18068,7 @@ const rules = {
 				name: accountName(a),
 				type: a.subtype ?? a.type,
 				balance: Math.round(a.balance),
+				in_canadian_dollars: a.canadian === void 0 ? void 0 : Math.round(a.canadian),
 				not_in_a_goal: a.type === "credit" || a.type === "loan" ? void 0 : Math.round(a.balance - d.goals.filter((g) => g.accountId === a.id).reduce((n, g) => n + savedFor(g, d.accounts), 0)),
 				only_for_a_bucket: d.goals.some((g) => g.accountId === a.id && isBucket(g)) || void 0
 			})),
@@ -18168,12 +18169,13 @@ const rules = {
 				total: rounded(list.reduce((n, t) => n + t.amount, 0)),
 				by_month: Object.fromEntries(add((t) => t.date.slice(0, 7))),
 				most_by_name: Object.fromEntries(add((t) => tidy(t.name)).sort((a, b) => b[1] - a[1]).slice(0, 15)),
-				note: "Amounts are money out. Below zero is money in." + (list.length > 80 ? " Only the newest 80 are listed; the total covers all." : ""),
+				note: "Amounts are money out, in US dollars. Below zero is money in." + (list.length > 80 ? " Only the newest 80 are listed; the total covers all." : ""),
 				payments: list.slice(0, 80).map((t) => ({
 					id: t.id,
 					date: t.date,
 					name: tidy(t.name),
 					amount: t.amount,
+					in_canadian_dollars: t.canadian,
 					group: t.question ? "waits to be sorted" : where(d, t.category),
 					bank_says: {
 						...CATEGORIES,

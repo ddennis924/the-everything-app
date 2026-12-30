@@ -7,7 +7,7 @@ import { Transactions } from '../../apps/bucketwise/Transactions'
 import { shortDay, today } from '../../kit/date'
 import { SheetHeader } from '../../kit/nav'
 import { useStore } from '../../kit/store'
-import { dollars } from '../../kit/text'
+import { canadian, dollars } from '../../kit/text'
 import { Body, Screen } from '../../kit/ui'
 
 /** One account and every payment in it. */
@@ -24,7 +24,7 @@ export default function AccountScreen() {
           <>
             <View style={{ gap: 2, paddingHorizontal: 4 }}>
               <Body bold style={{ fontSize: 28, lineHeight: 34 }}>{dollars(account.balance)}</Body>
-              <Body soft>{[account.type === 'credit' || account.type === 'loan' ? 'Owed' : null, item?.institution, item?.lastSynced && `updated ${shortDay(today(new Date(item.lastSynced)))}`].filter(Boolean).join(' · ')}</Body>
+              <Body soft>{[account.canadian !== undefined && canadian(account.canadian).replace('+', ''), account.type === 'credit' || account.type === 'loan' ? 'Owed' : null, item?.institution, item?.lastSynced && `updated ${shortDay(today(new Date(item.lastSynced)))}`].filter(Boolean).join(' · ')}</Body>
             </View>
             <Transactions title="Payments" list={sorted.filter((t) => t.accountId === id)} names={names} from={false} />
           </>

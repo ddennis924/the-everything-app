@@ -9,7 +9,7 @@ import { emptyData, setPending, store } from '../../../../apps/bucketwise/store'
 import { confirm } from '../../../../kit/confirm'
 import { shortDay, today } from '../../../../kit/date'
 import { TabBar } from '../../../../kit/nav'
-import { dollars } from '../../../../kit/text'
+import { canadian, dollars } from '../../../../kit/text'
 import { ActionRow, Body, Notice, Row, Screen, Section } from '../../../../kit/ui'
 import { useStore } from '../../../../kit/store'
 
@@ -68,7 +68,7 @@ export default function AccountsScreen() {
             {accounts
               .filter((a) => a.itemId === item.id)
               .map((a) => (
-                <Row key={a.id} label={accountName(a)} hint={describe(a)} value={dollars(a.balance)} onPress={() => router.push({ pathname: '/bucketwise/account', params: { id: a.id } })} />
+                <Row key={a.id} label={accountName(a)} hint={[a.canadian !== undefined && canadian(a.canadian).replace('+', ''), describe(a)].filter(Boolean).join('. ')} value={dollars(a.balance)} onPress={() => router.push({ pathname: '/bucketwise/account', params: { id: a.id } })} />
               ))}
             <ActionRow
               danger

@@ -9,3 +9,5 @@ let count = 0
 export const newId = () => `${Date.now().toString(36)}${(count++).toString(36)}${Math.random().toString(36).slice(2, 8)}`
 /** To the cent, with a plus for money coming in. */
 export const cents = (n: number) => `${n > 0 ? '+' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** The same in Canadian dollars. */
+export const canadian = (n: number) => cents(n).replace('$', 'C$')

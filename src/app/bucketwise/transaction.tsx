@@ -10,7 +10,7 @@ import { setCategory, store } from '../../apps/bucketwise/store'
 import { longDay } from '../../kit/date'
 import { tick } from '../../kit/feel'
 import { closeSheet, SheetHeader } from '../../kit/nav'
-import { cents } from '../../kit/text'
+import { canadian, cents } from '../../kit/text'
 import { ActionRow, Body, Row, Screen, Section, SwitchRow } from '../../kit/ui'
 import { useStore } from '../../kit/store'
 
@@ -77,6 +77,7 @@ export default function TransactionScreen() {
           <Row label={incoming ? 'Paid into' : 'Paid from'} hint={bank} value={accountName(account)} />
           {other && <Row label={incoming ? 'Came from' : 'Went to'} value={accountName(other)} />}
           {text !== name && <Row label="Bank's text" hint={text} />}
+          {t.canadian !== undefined && <Row label="In Canadian dollars" hint="Counted in US dollars at the Bank of Canada's rate for that day." value={canadian(-t.canadian)} />}
           {t.where && <Row label="Where" value={t.where} />}
           {t.pending && <Row label="Still pending" hint="The amount can change." />}
           <Row label={t.question ? 'Not sorted yet' : `Counted in ${place}`} hint={reason(t, place)} />
