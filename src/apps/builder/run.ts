@@ -90,6 +90,15 @@ const helpers: Record<string, unknown> = {
   interopRequireWildcard: (m: any) => (m && m.__esModule ? m : { ...m, default: m }),
 }
 
+/** Whatever else the phone has under a plain name is covered up, so that a name the check missed leads nowhere. */
+export function covered(given: object, has: object = real): string[] {
+  return Object.getOwnPropertyNames(has).filter((n) => {
+    if (!/^[A-Za-z_$][\w$]*$/.test(n) || n in given || ['undefined', 'NaN', 'Infinity'].includes(n)) return false
+    // JavaScript keeps some names for itself, such as `eval`, and the iPhone's has more, such as `$SHBuiltin`. One of those would stop every draft. `check.ts` refuses them.
+    try { new Function(n, '"use strict"'); return true } catch { return false }
+  })
+}
+
 /** Everything the page may import, by the name the server gives it. */
 export type Tools = Record<string, () => unknown>
 
@@ -97,8 +106,7 @@ export type Tools = Record<string, () => unknown>
 export function run(packed: Packed, tools: Tools): () => unknown {
   const files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: check(f.code), uses: new Map(Object.entries(f.uses)) }]))
   const given = names()
-  // Whatever else the phone has under a plain name is covered up, so that a name the check missed leads nowhere.
-  const cover = Object.getOwnPropertyNames(real).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && !(n in given) && !['eval', 'arguments', 'undefined', 'NaN', 'Infinity'].includes(n))
+  const cover = covered(given)
   const passed = Object.keys(given).filter((n) => !['undefined', 'NaN', 'Infinity'].includes(n))
   const made = new Map<string, { exports: Record<string, unknown> }>()
   const load = (name: string): unknown => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { check } from './check'
-import { run, type Packed } from './run'
+import { covered, run, type Packed } from './run'
 
 const { pack } = createRequire(import.meta.url)('../../../builder/pack.cjs') as { pack: (root: string, app: string) => Packed }
 
@@ -77,6 +77,11 @@ it.each(refused)('refuses: %s', (code) => {
   expect([shared.create('a'), shared.deep.a, JSON.parse('1'), Array.from('a').length, typeof Date.now()]).toEqual(['a', 1, 1, 1, 'number'])
 })
 
+it('covers up every name but those nothing may be called', () => {
+  // The iPhone's JavaScript has a name like that, which once stopped every draft there. `yield` plays it here.
+  expect(covered({ given: 1 }, { given: 1, secret: 1, eval: 1, yield: 1, 'not-a-name': 1, NaN: 1, other: 1 })).toEqual(['secret', 'other'])
+  for (const n of ['$SHBuiltin', 'HermesInternal', 'eval']) expect(() => check(`return ${n}`), n).toThrow('may not use')
+})
 it('gives a bare `this` nothing to hold', () => {
   expect(lines('return (function (this: unknown) { return this })()')).toBeUndefined()
   expect(lines('const o = { f() { return this } }, f = o.f; return f()')).toBeUndefined()
