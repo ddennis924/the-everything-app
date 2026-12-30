@@ -1,251 +1,49 @@
-04:37:37 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:37:37  > Flow 1-month
-04:38:00 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-04:38:10 Assert that "Bucketwise" is visible... COMPLETED
-04:38:11 Take screenshot pictures/01-home... COMPLETED
-04:38:16 Tap on "Ask or change anything"... COMPLETED
-04:38:16 Assert that "Connect Claude" is visible... COMPLETED
-04:38:16 Take screenshot pictures/01-ask... COMPLETED
-04:38:20 Tap on "Close"... COMPLETED
-04:38:24 Tap on "Bucketwise"... COMPLETED
-04:38:26 Assert that "See an example first" is visible... COMPLETED
-04:38:30 Wait for animation to end... COMPLETED
-04:38:33 Tap on "See an example first"... COMPLETED
-04:38:38 Assert that "Net savings.*" is visible... COMPLETED
-04:38:38 Take screenshot pictures/02-month... COMPLETED
-04:38:44 Tap on "Housing.*"... COMPLETED
-04:38:45 Assert that "Housing.*" is visible... COMPLETED
-04:38:45 Take screenshot pictures/02-month-housing... COMPLETED
-04:38:50 Tap on "Close"... COMPLETED
-04:39:26 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-04:39:26 Take screenshot pictures/03-month-budget... COMPLETED
-04:39:34 Tap on "Food.*left of.*"... COMPLETED
-04:39:37 Tap on "Edit this group"... COMPLETED
-04:39:38 Assert that "Planned each month" is visible... COMPLETED
-04:39:38 Take screenshot pictures/04-group... COMPLETED
-04:39:42 Tap on "Planned each month"... COMPLETED
-04:39:42 Take screenshot pictures/04-group-typing... COMPLETED
-04:39:50 Tap on "Name"... COMPLETED
-04:39:51 Press Enter key... COMPLETED
-04:39:52 Take screenshot pictures/04-group-typed... COMPLETED
-04:39:56 Tap on "Cancel"... COMPLETED
-04:40:01 Tap on "Close"... COMPLETED
-04:40:23 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-04:40:31 Tap on "Calendar", Right of "Budget"... COMPLETED
-04:40:41 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-04:40:41 Take screenshot pictures/05-calendar... COMPLETED
-04:40:48 Tap on "Earlier month"... COMPLETED
-04:40:49 Wait for animation to end... COMPLETED
-04:40:49 Take screenshot pictures/05-calendar-earlier... COMPLETED
-04:40:53 Tap on "Friday, .* out.*"... COMPLETED
-04:40:56 Assert that "All of .*" is not visible... COMPLETED
-04:40:57 Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
-04:40:57 Take screenshot pictures/05-calendar-day... COMPLETED
-04:41:00 Tap on "Friday, .* out.*"... COMPLETED
-04:41:02 Assert that "All of .*" is visible... COMPLETED
-04:41:02 Take screenshot pictures/06-earlier-month... COMPLETED
-04:41:07 Tap on "Later month"... COMPLETED
-04:41:09 Assert that "The stronger the color.*" is visible... COMPLETED
-04:41:09 Take screenshot pictures/06-later-month... COMPLETED
-04:42:11 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:42:11  > Flow 2-sort
-04:42:18 Launch app "app.everything.q7m4x2"... COMPLETED
-04:42:27 Assert that "Bucketwise" is visible... COMPLETED
-04:42:30 Tap on "Bucketwise"... COMPLETED
-04:42:34 Assert that "Net savings.*" is visible... COMPLETED
-04:42:44 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-04:42:46 Scrolling UP until ".* to sort" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-04:42:46 Take screenshot pictures/07-sort... COMPLETED
-04:42:54 Tap on "Food"... COMPLETED
-04:42:56 Assert that "Undo" is visible... COMPLETED
-04:42:56 Take screenshot pictures/07-sorted... COMPLETED
-04:43:04 Scrolling DOWN until "Something else" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... COMPLETED
-04:43:12 Tap on "Something else"... COMPLETED
-04:43:13 Assert that "Paid from.*" is visible... COMPLETED
-04:43:13 Take screenshot pictures/07-question... COMPLETED
-04:43:17 Tap on "Close"... COMPLETED
-04:43:58 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:43:58  > Flow 3-plan
-04:44:09 Launch app "app.everything.q7m4x2"... COMPLETED
-04:44:18 Assert that "Bucketwise" is visible... COMPLETED
-04:44:22 Tap on "Bucketwise"... COMPLETED
-04:44:27 Assert that "Net savings.*" is visible... COMPLETED
-04:44:33 Tap on "Plan"... COMPLETED
-04:44:33 Assert that ".*short of your goals.*" is visible... COMPLETED
-04:44:34 Take screenshot pictures/08-plan... COMPLETED
-04:44:38 Tap on "More for Rainy day"... COMPLETED
-04:44:38 Assert that "Move down" is visible... COMPLETED
-04:44:38 Take screenshot pictures/09-goal-menu... COMPLETED
-04:44:41 Tap on "Edit"... COMPLETED
-04:44:42 Assert that "Edit goal" is visible... COMPLETED
-04:44:42 Take screenshot pictures/10-goal... COMPLETED
-04:44:44 Tap on "Cancel"... COMPLETED
-04:46:05 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:46:05  > Flow 4-accounts
-04:46:13 Launch app "app.everything.q7m4x2"... COMPLETED
-04:46:22 Assert that "Bucketwise" is visible... COMPLETED
-04:46:26 Tap on "Bucketwise"... COMPLETED
-04:46:29 Assert that "Net savings.*" is visible... COMPLETED
-04:46:32 Tap on "Income"... COMPLETED
-04:46:34 Assert that "Take-home pay each month" is visible... COMPLETED
-04:46:34 Take screenshot pictures/11-income... COMPLETED
-04:46:38 Tap on "Accounts"... COMPLETED
-04:46:40 Assert that "Sample Bank" is visible... COMPLETED
-04:46:41 Take screenshot pictures/12-accounts... COMPLETED
-04:46:49 Tap on "Checking.*"... COMPLETED
-04:46:50 Assert that "Sample Bank.*updated.*" is visible... COMPLETED
-04:46:51 Take screenshot pictures/13-account... COMPLETED
-04:46:54 Tap on "Payroll Deposit.*"... COMPLETED
-04:46:54 Assert that "Paid into.*" is visible... COMPLETED
-04:46:55 Take screenshot pictures/14-payment... COMPLETED
-04:46:58 Tap on "Close"... COMPLETED
-04:47:01 Tap on "Close"... COMPLETED
-04:48:08 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:48:08  > Flow 5-link
-04:48:19 Launch app "app.everything.q7m4x2"... COMPLETED
-04:48:30 Assert that "Bucketwise" is visible... COMPLETED
-04:48:33 Tap on "Bucketwise"... COMPLETED
-04:48:37 Assert that "Net savings.*" is visible... COMPLETED
-04:48:40 Open everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Bucketwise%22%2C%22do%22%3A%22set_group_amount%22%2C%22with%22%3A%7B%22group%22%3A%22Food%22%2C%22amount%22%3A500%7D%7D%5D%7D... COMPLETED
-04:48:40 Run flow when "Open" is visible...
-04:48:45   Tap on "Open"... COMPLETED
-04:48:45 Run flow when "Open" is visible... COMPLETED
-04:48:47 Assert that "Make this change" is visible... COMPLETED
-04:48:47 Take screenshot pictures/15-ask-change... COMPLETED
-04:48:51 Tap on "Make this change"... COMPLETED
-04:48:52 Assert that "Undo" is visible... COMPLETED
-04:48:52 Take screenshot pictures/16-ask-changed... COMPLETED
-04:48:56 Tap on "Close"... COMPLETED
-04:49:01 Tap on "All apps"... COMPLETED
-04:49:01 Assert that "Everything" is visible... COMPLETED
-04:49:56 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:49:56  > Flow 5b-ask
-04:50:11 Launch app "app.everything.q7m4x2"... COMPLETED
-04:50:21 Assert that "Bucketwise" is visible... COMPLETED
-04:50:21 Take screenshot pictures/31-home... COMPLETED
-04:50:24 Tap on "Bucketwise"... COMPLETED
-04:50:28 Assert that "Net savings.*" is visible... COMPLETED
-04:50:28 Take screenshot pictures/31-month-ask... COMPLETED
-04:50:34 Tap on "Ask"... COMPLETED
-04:50:35 Assert that "Connect Claude" is visible... COMPLETED
-04:50:36 Take screenshot pictures/32-ask-no-key... COMPLETED
-04:50:40 Tap on "Connect Claude"... COMPLETED
-04:50:44 Tap on "Claude key"... COMPLETED
-04:50:46 Input text test-key... COMPLETED
-04:50:46 Take screenshot pictures/33-ask-key... COMPLETED
-04:50:53 Tap on "Save"... COMPLETED
-04:51:11 Assert that "Your question" is visible... FAILED
-04:51:17 
-04:51:17 Assertion is false: "Your question" is visible
-04:51:17 
-04:51:17 Assertion '"Your question" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-04:51:17 
-04:51:17 Possible causes:
-04:51:17 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-04:51:17 - Element may be temporarily unavailable due to loading state
-04:51:17 - This could be a real regression that needs to be addressed
-04:51:17 
-04:51:17 ==== Debug output (logs & screenshots) ====
-04:51:17 
-04:51:17 /Users/runner/.maestro/tests/2026-12-30_044913
-04:52:09 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:52:09  > Flow 6-save
-04:52:17 Launch app "app.everything.q7m4x2"... COMPLETED
-04:52:26 Assert that "Bucketwise" is visible... COMPLETED
-04:52:29 Tap on "Bucketwise"... COMPLETED
-04:52:33 Assert that "Net savings.*" is visible... COMPLETED
-04:52:47 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-04:52:49 Scrolling UP until "2 payments to sort" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-04:52:59 Tap on "Fun"... COMPLETED
-04:53:01 Assert that "Zelle Payment to Sam went to Fun." is visible... COMPLETED
-04:53:04 Assert that "1 payment to sort" is visible... COMPLETED
-04:53:10 Tap on "Always"... COMPLETED
-04:53:12 Assert that "Zelle Payment to Sam always goes to Fun." is visible... COMPLETED
-04:53:12 Take screenshot pictures/17-always... COMPLETED
-04:53:18 Tap on "Undo"... COMPLETED
-04:53:19 Assert that "2 payments to sort" is visible... COMPLETED
-04:53:21 Assert that "Zelle Payment to Sam" is visible... COMPLETED
-04:53:26 Tap on "Skip for now"... COMPLETED
-04:53:29 Assert that "Zelle Payment to Sam" is not visible... COMPLETED
-04:53:31 Assert that "2 payments to sort" is visible... COMPLETED
-04:53:39 Scrolling UP until "Food, .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... COMPLETED
-04:53:49 Tap on "Food, .*"... COMPLETED
-04:53:53 Tap on "Edit this group"... COMPLETED
-04:53:58 Tap on "Planned each month"... COMPLETED
-04:53:59 Take screenshot pictures/18-amount-selected... COMPLETED
-04:54:03 Input text 700... COMPLETED
-04:54:09 Tap on "Save"... COMPLETED
-04:54:11 Assert that ".*of \$700" is visible... COMPLETED
-04:54:16 Tap on "Edit this group"... COMPLETED
-04:54:22 Tap on "Planned each month"... COMPLETED
-04:54:25 Input text 1250... COMPLETED
-04:54:34 Tap on "Save"... COMPLETED
-04:54:35 Assert that ".*of \$1,250" is visible... COMPLETED
-04:54:39 Tap on "Edit this group"... COMPLETED
-04:54:43 Tap on "Planned each month"... COMPLETED
-04:54:44 Input text 650... COMPLETED
-04:54:52 Tap on "Save"... COMPLETED
-04:54:53 Assert that ".*of \$650" is visible... COMPLETED
-04:54:54 Take screenshot pictures/18-group-saved... COMPLETED
-04:54:57 Tap on "Close"... COMPLETED
-04:55:20 Tap on "Income"... FAILED
-04:55:33 
-04:55:33 Element not found: Text matching regex: Income
-04:55:33 
-04:55:33 Element with Text matching regex: Income not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
-04:55:33 
-04:55:33 Possible causes:
-04:55:33 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-04:55:33 - Element may be temporarily unavailable due to loading state.
-04:55:33 - This could be a real regression that needs to be addressed.
-04:55:33 
-04:55:33 ==== Debug output (logs & screenshots) ====
-04:55:33 
-04:55:33 /Users/runner/.maestro/tests/2026-12-30_045127
-04:56:49 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-04:56:49  > Flow 7-mine
-04:56:59 Launch app "app.everything.q7m4x2"... COMPLETED
-04:57:11 Assert that "Bucketwise" is visible... COMPLETED
-04:57:16 Tap on "Bucketwise"... COMPLETED
-04:57:21 Assert that "Net savings.*" is visible... COMPLETED
-04:57:26 Tap on "Accounts"... COMPLETED
-04:57:29 Tap on "Start with mine"... COMPLETED
-04:57:29 Assert that "Add your Plaid keys" is visible... COMPLETED
-04:57:29 Take screenshot pictures/25-accounts-empty... COMPLETED
-04:57:32 Tap on "Month"... COMPLETED
-04:57:33 Assert that "Start here" is visible... COMPLETED
-04:57:33 Take screenshot pictures/26-start... COMPLETED
-04:57:37 Tap on "Plan your spending.*"... COMPLETED
-04:57:40 Tap on "Food"... COMPLETED
-04:57:42 Input text 400... COMPLETED
-04:57:42 Assert that ".*\$400.*" is visible... COMPLETED
-04:57:45 Tap on "Bills"... COMPLETED
-04:57:47 Input text 90... COMPLETED
-04:57:47 Assert that ".*\$490.*" is visible... COMPLETED
-04:57:52 Tap on "Food"... COMPLETED
-04:57:53 Input text 300... COMPLETED
-04:57:54 Assert that ".*\$390.*" is visible... COMPLETED
-04:57:54 Take screenshot pictures/27-spending-typed... COMPLETED
-04:58:01 Tap on "Close"... COMPLETED
-04:58:01 Assert that "Planned spending each month" is visible... COMPLETED
-04:58:09 Tap on "Income"... COMPLETED
-04:58:12 Tap on "Add a job"... COMPLETED
-04:58:19 Tap on "Pay before tax"... COMPLETED
-04:58:21 Input text 60000... COMPLETED
-04:58:27 Tap on "Save"... COMPLETED
-04:58:28 Assert that ".*60,000 a year" is visible... COMPLETED
-04:58:31 Tap on "Month"... COMPLETED
-04:58:32 Assert that "Left to save each month" is visible... COMPLETED
-04:58:32 Take screenshot pictures/28-month-mine... COMPLETED
-04:58:37 Tap on "Ask"... COMPLETED
-04:58:44 Tap on "Ask settings"... COMPLETED
-04:58:45 Assert that "Claude key" is visible... COMPLETED
-04:58:45 Take screenshot pictures/29-ask-settings... COMPLETED
-04:58:50 Tap on "Your server.*"... COMPLETED
-04:58:50 Assert that "1. Give your server a key" is visible... COMPLETED
-04:58:50 Take screenshot pictures/30-server... COMPLETED
-04:58:51 Stop app.everything.q7m4x2... COMPLETED
-04:58:59 Launch app "app.everything.q7m4x2"... COMPLETED
-04:59:09 Assert that "Bucketwise" is visible... COMPLETED
-04:59:14 Tap on "Bucketwise"... COMPLETED
-04:59:14 Assert that "Left to save each month" is visible... COMPLETED
+05:30:48 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+05:30:48  > Flow 1-month
+05:31:26 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+05:32:24 Assert that "Bucketwise" is visible... COMPLETED
+05:32:26 Take screenshot pictures/01-home... COMPLETED
+05:32:32 Tap on "Ask or change anything"... COMPLETED
+05:32:33 Assert that "Ask about your money.*" is visible... COMPLETED
+05:32:33 Take screenshot pictures/01-ask... COMPLETED
+05:32:36 Tap on "Close"... COMPLETED
+05:32:39 Tap on "Bucketwise"... COMPLETED
+05:32:39 Assert that "See an example first" is visible... COMPLETED
+05:32:41 Wait for animation to end... COMPLETED
+05:32:43 Tap on "See an example first"... COMPLETED
+05:32:55 Assert that "Net savings.*" is visible... COMPLETED
+05:32:55 Take screenshot pictures/02-month... COMPLETED
+05:33:00 Tap on "Housing.*"... COMPLETED
+05:33:01 Assert that "Housing.*" is visible... COMPLETED
+05:33:01 Take screenshot pictures/02-month-housing... COMPLETED
+05:33:04 Tap on "Close"... COMPLETED
+05:33:35 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+05:33:35 Take screenshot pictures/03-month-budget... COMPLETED
+05:33:42 Tap on "Food.*left of.*"... COMPLETED
+05:33:45 Tap on "Edit this group"... COMPLETED
+05:33:48 Assert that "Planned each month" is visible... COMPLETED
+05:33:48 Take screenshot pictures/04-group... COMPLETED
+05:33:51 Tap on "Planned each month"... COMPLETED
+05:33:51 Take screenshot pictures/04-group-typing... COMPLETED
+05:33:58 Tap on "Name"... COMPLETED
+05:33:59 Press Enter key... COMPLETED
+05:34:00 Take screenshot pictures/04-group-typed... COMPLETED
+05:34:03 Tap on "Cancel"... COMPLETED
+05:34:06 Tap on "Close"... COMPLETED
+05:34:25 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+05:34:33 Tap on "Calendar", Right of "Budget"... COMPLETED
+05:34:43 Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+05:34:44 Take screenshot pictures/05-calendar... COMPLETED
+05:34:51 Tap on "Earlier month"... COMPLETED
+05:34:52 Wait for animation to end... COMPLETED
+05:34:53 Take screenshot pictures/05-calendar-earlier... COMPLETED
+05:34:56 Tap on "Friday, .* out.*"... COMPLETED
+05:34:59 Assert that "All of .*" is not visible... COMPLETED
+05:35:01 Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
+05:35:01 Take screenshot pictures/05-calendar-day... COMPLETED
+05:35:05 Tap on "Friday, .* out.*"... COMPLETED
+05:35:07 Assert that "All of .*" is visible... COMPLETED
+05:35:07 Take screenshot pictures/06-earlier-month... COMPLETED
+05:35:11 Tap on "Later month"... COMPLETED
+05:35:12 Assert that "The stronger the color.*" is visible... COMPLETED
+05:35:13 Take screenshot pictures/06-later-month... COMPLETED

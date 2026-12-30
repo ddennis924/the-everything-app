@@ -1,20 +1,36 @@
-05:00:29 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:00:29  > Flow 1-month
-05:00:51 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-05:01:01 Assert that "Bucketwise" is visible... COMPLETED
-05:01:02 Take screenshot pictures/01-home... COMPLETED
-05:01:08 Tap on "Ask or change anything"... COMPLETED
-05:01:28 Assert that "Connect Claude" is visible... FAILED
-05:01:35 
-05:01:35 Assertion is false: "Connect Claude" is visible
-05:01:35 
-05:01:35 Assertion '"Connect Claude" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-05:01:35 
-05:01:35 Possible causes:
-05:01:35 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-05:01:35 - Element may be temporarily unavailable due to loading state
-05:01:35 - This could be a real regression that needs to be addressed
-05:01:35 
-05:01:35 ==== Debug output (logs & screenshots) ====
-05:01:35 
-05:01:35 /Users/runner/.maestro/tests/2026-12-30_045947
+05:28:24 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+05:28:24  > Flow 1-month
+05:28:41 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+05:28:49 Assert that "Bucketwise" is visible... COMPLETED
+05:28:50 Take screenshot pictures/01-home... COMPLETED
+05:28:55 Tap on "Ask or change anything"... COMPLETED
+05:28:55 Assert that "Ask about your money.*" is visible... COMPLETED
+05:28:56 Take screenshot pictures/01-ask... COMPLETED
+05:28:59 Tap on "Close"... COMPLETED
+05:29:03 Tap on "Bucketwise"... COMPLETED
+05:29:03 Assert that "See an example first" is visible... COMPLETED
+05:29:04 Wait for animation to end... COMPLETED
+05:29:06 Tap on "See an example first"... COMPLETED
+05:29:09 Assert that "Net savings.*" is visible... COMPLETED
+05:29:09 Take screenshot pictures/02-month... COMPLETED
+05:29:13 Tap on "Housing.*"... COMPLETED
+05:29:14 Assert that "Housing.*" is visible... COMPLETED
+05:29:14 Take screenshot pictures/02-month-housing... COMPLETED
+05:29:17 Tap on "Close"... COMPLETED
+05:29:40 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+05:29:40 Take screenshot pictures/03-month-budget... COMPLETED
+05:29:46 Tap on "Food.*left of.*"... COMPLETED
+05:29:51 Tap on "Edit this group"... COMPLETED
+05:29:52 Assert that "Planned each month" is visible... COMPLETED
+05:29:52 Take screenshot pictures/04-group... COMPLETED
+05:29:56 Tap on "Planned each month"... COMPLETED
+05:29:57 Take screenshot pictures/04-group-typing... COMPLETED
+05:30:01 Tap on "Name"... COMPLETED
+05:30:02 Press Enter key... COMPLETED
+05:30:02 Take screenshot pictures/04-group-typed... COMPLETED
+05:30:05 Tap on "Cancel"... COMPLETED
+05:30:08 Tap on "Close"... COMPLETED
+05:31:51 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled...
+05:31:51 ==== Debug output (logs & screenshots) ====
+05:31:51 
+05:31:51 /Users/runner/.maestro/tests/2026-12-30_052549
