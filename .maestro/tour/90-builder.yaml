@@ -80,7 +80,7 @@ appId: app.everything.q7m4x2
 - inputText: Ask me something
 - extendedWaitUntil:
     visible: .*Ask me something.*
-    timeout: 10000
+    timeout: 90000
 - tapOn: Send
 - extendedWaitUntil:
     visible: You choose

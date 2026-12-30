@@ -12,7 +12,7 @@ mkdirSync(join(root, 'src'))
 for (const d of ['src/apps', 'src/kit', 'src/app', 'tsconfig.json', 'package.json']) cpSync(join(here, d), join(root, d), { recursive: true })
 symlinkSync(join(here, 'node_modules'), join(root, 'node_modules'))
 const folder = create(root, 'Plants'), drafts = { new: pack(root, folder) }
-const say = (text) => new Promise((good) => standin({ cwd: root, folder }, { doing() {}, saved() {}, say() {}, end: good }).say(text))
+const say = (text) => new Promise((good) => standin({ cwd: root, folder }, { doing() {}, saved() {}, heard() {}, say() {}, end: good }).say(text))
 for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it']]) { await say(text); drafts[name] = pack(root, folder) }
 rmSync(root, { recursive: true, force: true })
 writeFileSync(join(here, '.maestro/drafts.json'), `${JSON.stringify(drafts, null, 1)}\n`)

@@ -25,10 +25,11 @@ export function standin({ cwd, folder }, on) {
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import Svg, { Circle } from 'react-native-svg'
 import { useStore } from '../../kit/store'
+import { useColors } from '../../kit/theme'
 import { store } from './store'
 
 export function Counter() {
-  const { title } = useStore(store), size = useSharedValue(1), taps = Number(title.replace(/\\D/g, '')) || 0
+  const { title } = useStore(store), c = useColors(), size = useSharedValue(1), taps = Number(title.replace(/\\D/g, '')) || 0
   const grow = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }))
   const tap = () => {
     size.value = withSpring(1 + ((taps + 1) % 3) * 0.25)
@@ -38,9 +39,9 @@ export function Counter() {
     <>
       <Pressable accessibilityRole="button" onPress={tap} style={{ alignItems: 'center', padding: 24 }}>
         <Animated.View style={grow}><Svg width={90} height={90}><Circle cx={45} cy={45} r={40} fill="#2f8f5b" /></Svg></Animated.View>
-        <Text style={{ fontSize: 20, padding: 16 }}>Tap me</Text>
+        <Text style={{ color: c.ink, fontSize: 20, padding: 16 }}>Tap me</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => { throw new Error('This button is broken') }}><Text style={{ fontSize: 17, padding: 16 }}>Broken button</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => { throw new Error('This button is broken') }}><Text style={{ color: c.ink, fontSize: 17, padding: 16 }}>Broken button</Text></Pressable>
     </>
   )
 }
