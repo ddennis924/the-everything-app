@@ -1,15 +1,316 @@
 name: iPhone
+
 on:
+  push:
   workflow_dispatch:
+    inputs:
+      to:
+        description: Where the build goes
+        type: choice
+        options: [simulator, updates, testflight, rest]
+        default: simulator
+      mac:
+        description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
+        type: choice
+        options: [xcode-27, macos-latest]
+        default: xcode-27
+
+permissions:
+  contents: read
+
+# A newer simulator run of the same branch on the same kind of Mac takes the place of an older one. Pushes and TestFlight are never stopped.
+concurrency:
+  group: ${{ inputs.to == 'simulator' && format('simulator-{0}-{1}', github.ref, inputs.mac) || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  look:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # The packed server has to match its source.
+      - run: npm run server && git diff --exit-code supabase
+
+  # The part of the app that is written in TypeScript. It needs no Mac, and takes a minute instead of twenty.
+  # Also works out what can be reused: the native part from an earlier run, and parts of the tour that already passed.
+  javascript:
+    if: inputs.to == 'simulator' || inputs.to == 'updates' || inputs.to == 'rest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      native: ${{ steps.keys.outputs.native }}
+      passed: ${{ steps.keys.outputs.passed }}
+      built: ${{ steps.native.outputs.cache-hit }}
+      measured: ${{ steps.rest.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: keys
+        run: |
+          # The native part changes with everything Expo makes it from, which Expo's own fingerprint works out, and with how it is built, in .github/native.
+          expo=$(npx fingerprint fingerprint:generate --platform ios | jq -er .hash)
+          native=$( (echo "$expo"; git ls-tree -r HEAD -- package-lock.json app.json app.config.ts assets modules .github/native) | git hash-object --stdin)
+          # The app is everything except what only tests, describes or serves it.
+          app=$( (echo "$native"; git ls-tree -r HEAD | grep -vE $'\t(\\.github/|\\.maestro/|tools/|builder/|supabase/|src/server/|vitest\\.config|[^/]*\\.md$)|\\.test\\.ts$') | git hash-object --stdin)
+          echo "native=native-${{ inputs.mac }}-$native" >> "$GITHUB_OUTPUT"
+          # The example follows today's date, so a pass counts for a day.
+          echo "passed=${{ inputs.mac }}-$app-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: native
+        uses: actions/cache/restore@v6
+        with: { path: Everything.app, key: '${{ steps.keys.outputs.native }}', lookup-only: true }
+      - id: rest
+        uses: actions/cache/restore@v6
+        with: { path: tour/rest.txt, key: 'rest-${{ steps.keys.outputs.passed }}', lookup-only: true }
+      # The same two steps Xcode takes for a release.
+      - run: |
+          npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file "$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute | tail -n 1)" \
+            --bundle-output "$RUNNER_TEMP/main.js" --assets-dest javascript
+          node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -O -w -out javascript/main.jsbundle "$RUNNER_TEMP/main.js"
+        # The tour asks a stand-in for Claude, .maestro/claude.mjs.
+        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600' }
+      # The list of what is in the app, which the part that takes updates starts from.
+      - run: |
+          mkdir javascript/EXUpdates.bundle
+          node node_modules/expo-updates/utils/build/createUpdatesResources.js ios "$PWD" javascript/EXUpdates.bundle all "" production
+      - uses: actions/upload-artifact@v7
+        with: { name: javascript, path: javascript }
+
+  # The native part of the app, for a simulated iPhone. Only when it changed. Needs no Apple account.
+  native:
+    if: inputs.to != 'rest' && needs.javascript.outputs.built != 'true'
+    needs: [check, javascript]
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use an Xcode that has Liquid Glass
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${sdk%%.*}" -ge 26 ] || { echo "This Mac has the iOS $sdk tools, and Liquid Glass needs 26 or later."; exit 1; }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: bash .github/native/build.sh
+      - uses: actions/cache/save@v6
+        with: { path: Everything.app, key: '${{ needs.javascript.outputs.native }}' }
+
+  # Taps through the app on a simulated iPhone and takes pictures of it, in light and dark at the same time.
+  tour:
+    name: ${{ matrix.look }}
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    needs: [check, javascript, native]
+    strategy:
+      fail-fast: false
+      matrix: { look: [light, dark] }
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - uses: actions/cache/restore@v6
+        with:
+          path: passed
+          key: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-
+      - name: Take pictures
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
+        run: |
+          node .maestro/claude.mjs &
+          bash .maestro/tour.sh "${{ matrix.look }}"
+      # Kept even when a part failed, so the next run only does what is left.
+      - uses: actions/cache/save@v6
+        if: always()
+        with: { path: passed, key: 'passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'pictures-${{ matrix.look }}', path: tour, overwrite: true }
+
+  # Keeps the latest pictures on a branch of their own, so they can be seen without downloading a zip.
+  pictures:
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.tour.result != 'skipped' }}
+    needs: [javascript, tour]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: { contents: write, actions: read }
+    permissions:
+      contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
-        with: { name: pictures-light, run-id: 52747350455, github-token: '${{ github.token }}', path: '${{ runner.temp }}/tour/light' }
+        with:
+          pattern: pictures-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/tour
+      - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
+      - name: Have it measured at rest, once for each version of the app
+        if: needs.tour.result == 'success' && needs.javascript.outputs.measured != 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run iphone.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f to=rest -f mac="${{ inputs.mac }}"
+
+  # Sends a real update to a simulated iPhone, and one that can't start. Only worth it when the part that takes updates changed.
+  updates:
+    if: ${{ !cancelled() && inputs.to == 'updates' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    needs: [check, javascript, native]
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: bash .maestro/updates.sh
+      # Also looks whether the Shortcuts app knows the app's action. It can only do that on an app that has been opened.
+      - if: always()
+        continue-on-error: true
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
+        run: |
+          mkdir -p tour
+          # What the app itself tells iOS it can do.
+          jq -r '.actions | to_entries[] | "The app has the action \(.key)"' Everything.app/Metadata.appintents/extract.actionsdata || true
+          "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test .maestro/shortcut.yaml 2>&1 | tee tour/shortcut.txt
+          find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \;
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: updates, path: tour, overwrite: true }
+
+  updates-pictures:
+    if: ${{ !cancelled() && inputs.to == 'updates' && needs.updates.result != 'skipped' }}
+    needs: updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
-        with: { name: pictures-dark, run-id: 52743298870, github-token: '${{ github.token }}', path: '${{ runner.temp }}/tour/dark' }
-      - run: find "$RUNNER_TEMP/tour" -maxdepth 3 | head -20; bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
+        with: { name: updates, path: '${{ runner.temp }}/updates' }
+      - run: bash .github/pictures.sh updates "$RUNNER_TEMP/updates"
+
+  # How hard the app works while nobody touches it. The job above starts this as a run of its own, so nothing waits for it and it can't fail a tour.
+  rest:
+    if: inputs.to == 'rest' && needs.javascript.outputs.built == 'true'
+    needs: javascript
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
+        run: bash .maestro/rest.sh now
+      - uses: actions/cache/save@v6
+        with: { path: tour/rest.txt, key: 'rest-${{ needs.javascript.outputs.passed }}' }
+      - if: always()
+        run: bash .github/pictures.sh rest tour
+
+  # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
+  testflight:
+    if: inputs.to == 'testflight'
+    needs: check
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    outputs:
+      native: ${{ steps.native.outputs.native }}
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the four secrets are there
+        env:
+          KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          [ -n "$TEAM" ] || echo "::error::APPLE_TEAM_ID is missing"
+          [ -n "$KEY_ID" ] || echo "::error::ASC_KEY_ID is missing"
+          [ -n "$ISSUER" ] || echo "::error::ASC_ISSUER_ID is missing"
+          printf '%s\n' "$KEY" | openssl pkey -noout 2>/dev/null || echo "::error::ASC_KEY is missing, or isn't the whole text of the .p8 file"
+          [ -n "$TEAM" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && printf '%s\n' "$KEY" | openssl pkey -noout 2>/dev/null
+      - name: Use an Xcode that has Liquid Glass
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [ "${sdk%%.*}" -ge 26 ] || { echo "This Mac has the iOS $sdk tools, and Liquid Glass needs 26 or later."; exit 1; }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # An update only reaches an app with the same native part. This names it, before the build adds files of its own.
+      - id: native
+        run: |
+          native=$(bash tools/native.sh)
+          echo "EXPO_UPDATES_FINGERPRINT_OVERRIDE=$native" >> "$GITHUB_ENV"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+      - run: npx expo prebuild --platform ios
+      - name: Get the signing key ready
+        env:
+          KEY: ${{ secrets.ASC_KEY }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$KEY" > ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Everything/Info.plist
+      - name: Build and sign
+        shell: bash
+        run: |
+          # Signed once, on export. Signing the archive too needs a phone registered with Apple, and a new account has none.
+          auth=(-allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild archive -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Everything.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee build.log
+          app=build/Everything.xcarchive/Products/Applications/Everything.app
+          [ "$(cat "$app/EXUpdates.bundle/fingerprint")" = "$EXPO_UPDATES_FINGERPRINT_OVERRIDE" ] && [ -s "$app/EXUpdates.bundle/app.manifest" ] || { echo 'error: this app could not take updates' | tee -a build.log; exit 1; }
+          echo "::notice::The app is $(du -sh "$app" | cut -f1) on the phone"
+          plutil -create xml1 export.plist
+          plutil -insert method -string app-store-connect export.plist
+          plutil -insert teamID -string "$TEAM" export.plist
+          plutil -insert signingStyle -string automatic export.plist
+          xcodebuild -exportArchive -archivePath build/Everything.xcarchive -exportPath build/out -exportOptionsPlist export.plist "${auth[@]}" 2>&1 | tee -a build.log
+      - name: Send to TestFlight
+        shell: bash
+        run: |
+          xcrun altool --upload-app --type ios --file build/out/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee -a build.log
+          # altool can fail and still say all is well.
+          ! grep -E "ERROR|UPLOAD FAILED|Failed to upload" build.log
+      # Shown at the top of the run's page.
+      - name: Say what went wrong
+        if: failure()
+        run: "[ ! -f build.log ] || grep -iE 'error:|ERROR|failed|No (devices|profiles|accounts)' build.log | sort -u | head -8 | cut -c1-600 | sed 's/^/::error::/'"
+      - name: Remove the key
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys
+
+  # Remembers which native part is on TestFlight, so update.yml knows what an update has to fit.
+  remember:
+    needs: testflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -am 'Sent to TestFlight' "testflight-${{ github.run_number }}-${{ needs.testflight.outputs.native }}"
+          git push origin "testflight-${{ github.run_number }}-${{ needs.testflight.outputs.native }}"
