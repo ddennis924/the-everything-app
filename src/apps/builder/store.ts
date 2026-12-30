@@ -1,0 +1,51 @@
+import { openable, type Tile } from '../../kit/app'
+import { savedIn } from '../../kit/saved'
+import { secrets } from '../../kit/secrets'
+import { storage } from '../../kit/storage'
+import { createStore } from '../../kit/store'
+import { empty, type Data, type Door } from './core'
+import type { Packed } from './run'
+
+export const store = savedIn(storage)<Data>('builder', empty)
+
+const tilesOf = (d: Data): Tile[] => (d.home ? d.drafts.map((x) => ({ name: x.name, symbol: x.symbol, color: x.color, open: { pathname: '/builder/[app]', params: { app: x.folder } }, note: 'Unfinished' })) : [])
+/** Unfinished apps, for the home screen. */
+export const tiles = createStore<Tile[]>(tilesOf(store.get()))
+store.subscribe(() => tiles.set(() => tilesOf(store.get())))
+
+const read = <T>(key: string): T | null => {
+  try { return JSON.parse(secrets.get(key) ?? 'null') as T | null } catch { return null }
+}
+/** The way to your server. It is in the Keychain. */
+export const door = createStore<Door | null>(read('builder.door'), (d) => void (d ? secrets.set('builder.door', JSON.stringify(d)) : secrets.remove('builder.door')))
+/** Lets this phone, and only this phone, put a finished app in the repository. */
+export const pen = createStore<string | null>(secrets.get('builder.github'), (t) => void (t ? secrets.set('builder.github', t) : secrets.remove('builder.github')))
+
+const mine = (folder: string, key: string) => key === folder || key.startsWith(`${folder}.`)
+/** Where a draft keeps its things. It starts with a copy of what the finished app has, and never writes to that. */
+export const placeFor = (folder: string) => ({
+  get: (key: string) => {
+    if (!mine(folder, key)) throw new Error('An app may only open its own data.')
+    return storage.get(`builder.draft.${key}`) || (openable.get().includes(folder) ? storage.get(key) : null)
+  },
+  set: (key: string, value: string) => {
+    if (!mine(folder, key)) throw new Error('An app may only save its own data.')
+    storage.set(`builder.draft.${key}`, value)
+  },
+})
+/** A new app takes along what you put in while it was a draft. An app that is already here keeps its own. */
+export function handOver(folder: string, keys: string[] = [folder]) {
+  if (openable.get().includes(folder)) return
+  for (const key of keys) {
+    const had = storage.get(`builder.draft.${key}`)
+    if (had && !storage.get(key)) storage.set(key, had)
+  }
+}
+
+/** The last version that worked, so a draft also opens without a connection. */
+export const good = {
+  get: (folder: string): Packed | null => { try { return JSON.parse(storage.get(`builder.good.${folder}`) || 'null') as Packed | null } catch { return null } },
+  set: (folder: string, p: Packed) => storage.set(`builder.good.${folder}`, JSON.stringify(p)),
+}
+/** Set while a version is being tried. Still set at the next start means that version took the whole app down. */
+export const trying = { get: () => storage.get('builder.trying') || '', set: (what: string) => storage.set('builder.trying', what) }

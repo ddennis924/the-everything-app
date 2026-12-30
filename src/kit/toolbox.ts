@@ -4,7 +4,8 @@
  */
 export const TOOLBOX = [
   'react', 'react/jsx-runtime', 'react-native', 'react-native-gesture-handler', 'react-native-reanimated', 'react-native-safe-area-context', 'react-native-svg',
-  'expo-clipboard', 'expo-crypto', 'expo-glass-effect', 'expo-haptics', 'expo-symbols', 'expo-web-browser',
+  '@shopify/react-native-skia', 'lottie-react-native', 'expo-audio', 'expo-camera', 'expo-clipboard', 'expo-crypto', 'expo-glass-effect', 'expo-haptics', 'expo-image', 'expo-image-picker',
+  'expo-location', 'expo-notifications', 'expo-sensors', 'expo-symbols', 'expo-video', 'expo-web-browser',
 ] as const
 /** Kit files that belong to the wrapper or open a door an app has no business with. */
-export const NOT_FOR_APPS = ['secrets', 'storage']
+export const NOT_FOR_APPS = ['secrets', 'storage', 'updates']

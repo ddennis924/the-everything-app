@@ -8,7 +8,7 @@ One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only
 | `core.ts` (or `core/`) | The app's data and its rules. No screens and nothing from the phone, so tests and the server can run it |
 | `ai.ts` | `export const rules: AppRules<Data>`: what an AI sees, and every change it may make. See `src/kit/actions.ts` |
 | `store.ts` | `export const store = saved<Data>('<name>', empty)` |
-| `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example } satisfies App<Data>` |
+| `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example, page: true } satisfies App<Data>` |
 | `Page.tsx` | The app's screen, as the default export. It takes no props |
 | `<name>.test.ts` | Tests of the rules |
 
@@ -17,8 +17,8 @@ Two small files make it a screen, the same for every app:
 ```tsx
 // src/app/<name>/index.tsx
 import Page from '../../apps/<name>/Page'
-import { TabBar } from '../../kit/nav'
-export default () => <><Page /><TabBar /></>
+import { AppBar } from '../../kit/nav'
+export default () => <><Page /><AppBar /></>
 ```
 ```tsx
 // src/app/<name>/_layout.tsx
@@ -26,12 +26,12 @@ export { AppLayout as default } from '../../kit/AppLayout'
 export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 ```
 
-`TabBar` is the "All apps" button. The builder has its own, so it stays out of `Page.tsx`. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
+`AppBar` is the "All apps" button and Ask. The builder has its own, so it stays out of `Page.tsx`. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
 
 ## Rules
 
-- **Imports.** Its own folder, `src/kit/` (not `secrets` or `storage`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
-- **`Page.tsx` is all the builder shows.** Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
+- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage` or `updates`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
 - **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.
 - **No knobs only a hand can turn.** Every setting has an action in `ai.ts`.

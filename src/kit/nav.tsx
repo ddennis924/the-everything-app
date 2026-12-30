@@ -18,6 +18,9 @@ export const openAsk = () => router.push('/ask')
 /** The top buttons of a tab: all your apps on the left, unless this one is on its own, and the tab's own on the right. */
 export const TabBar = ({ right }: { right?: BarButton[] }) => <Bar left={alone ? [] : [{ icon: 'square.grid.2x2', label: 'All apps', onPress: () => router.dismissTo('/') }]} right={right} />
 
+/** The bar of an app that is all in one page. */
+export const AppBar = () => <TabBar right={[{ icon: 'bubble.left', label: 'Ask', onPress: openAsk }]} />
+
 /** For a short sheet that leaves the screen behind it in view. iOS makes it glass until you pull it to full height. */
 export const halfSheet: NativeStackNavigationOptions = {
   presentation: 'formSheet',

@@ -56,6 +56,7 @@ export const ${folder} = {
   leaveOut: [],
   fresh,
   example: () => false,
+  page: true,
 } satisfies App<Data>
 `,
   [`src/apps/${folder}/Page.tsx`]: `import { useStore } from '../../kit/store'
@@ -73,13 +74,13 @@ export default function Page() {
 }
 `,
   [`src/app/${folder}/index.tsx`]: `import Page from '../../apps/${folder}/Page'
-import { TabBar } from '../../kit/nav'
+import { AppBar } from '../../kit/nav'
 
 export default function Route() {
   return (
     <>
       <Page />
-      <TabBar />
+      <AppBar />
     </>
   )
 }

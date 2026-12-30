@@ -61,7 +61,8 @@
     "start": "expo start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "server": "rolldown -c tools/server.config.mjs"
+    "server": "rolldown -c tools/server.config.mjs",
+    "check:app": "node builder/check-app.mjs"
   },
   "private": true
 }
