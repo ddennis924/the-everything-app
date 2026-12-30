@@ -6,7 +6,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 look=$1 out=$PWD/tour/$1 passed=$PWD/passed/$1
-mkdir -p "$out/pictures" "$passed"
+mkdir -p "$out" "$passed"
 part() { echo ".maestro/tour/$1.yaml"; }
 # A part that builds on what another one did says so in its file: "# Needs: 2-sort".
 needs() { sed -n 's/^# Needs: //p' "$(part "$1")"; }
@@ -23,12 +23,17 @@ tap() {
   (cd "$dir" && perl -e 'alarm shift; exec @ARGV' "${LIMIT:-720}" "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test --no-reinstall-driver "$file" 2>&1 |
     while IFS= read -r line; do echo "$(date +%T) $line"; done | tee log.txt)
   local result=$?
-  # What the screen looked like if a step failed.
-  find ~/.maestro/tests -name '*.png' -exec mv {} "$out/" \; 2>/dev/null
-  [ $result = 0 ] || forget_helper
+  # The tool keeps its pictures in its own folder: the tour's, and what the screen looked like if a step failed.
+  find ~/.maestro/tests -name '*.png' -exec mv {} "$dir/pictures/" \; 2>/dev/null
+  if [ $result != 0 ]; then
+    # Its own log says more than what it prints, when it stops without naming a step.
+    find ~/.maestro/tests -name 'maestro.log' -exec tail -n 300 {} \; 2>/dev/null > "$out/$(basename "$file" .yaml)-tool.txt"
+    forget_helper
+  fi
+  rm -rf ~/.maestro/tests
   return $result
 }
-keep() { cat "$1/log.txt" >> "$out/log.txt"; cp "$1"/pictures/*.png "$out/pictures/" 2>/dev/null; return 0; }
+keep() { cat "$1/log.txt" >> "$out/log.txt"; cp "$1"/pictures/*.png "$out/" 2>/dev/null; return 0; }
 
 all=() todo=()
 for file in .maestro/tour/*.yaml; do all+=("$(basename "$file" .yaml)"); done
