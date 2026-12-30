@@ -19,7 +19,7 @@ const place = (text: string) => {
   if (!address) throw new Unclear(`"${text}" isn't a web address.`)
   return address
 }
-const saved = (d: Data, s: Source) => {
+const withSource = (d: Data, s: Source) => {
   const problem = sourceProblem(d, s)
   if (problem) throw new Unclear(problem)
   return saveSource(s)(d)
@@ -32,7 +32,7 @@ const actions: AppRules<Data>['actions'] = {
     ...options,
   }, (d: Data, v) => {
     const s = newSource(v.name, place(v.address))
-    return saved(d, { ...s, onlyLink: v.only_link ?? s.onlyLink, opens: v.opens_in === undefined ? s.opens : v.opens_in === OPENS.app ? 'app' : 'here', mostADay: v.most_a_day ?? null })
+    return withSource(d, { ...s, onlyLink: v.only_link ?? s.onlyLink, opens: v.opens_in === undefined ? s.opens : v.opens_in === OPENS.app ? 'app' : 'here', mostADay: v.most_a_day ?? null })
   }),
   change_source: action('Changes a source: its name, its address, how much of it you see or where it opens.', {
     source: { kind: 'text', of: sources, about: 'The source to change.', needed: true },
@@ -41,7 +41,7 @@ const actions: AppRules<Data>['actions'] = {
     ...options,
   }, (d: Data, v) => {
     const s = find(d.sources, v.source, 'source')
-    return saved(d, {
+    return withSource(d, {
       ...s, name: v.name ?? s.name, address: v.address === undefined ? s.address : place(v.address), onlyLink: v.only_link ?? s.onlyLink,
       opens: v.opens_in === undefined ? s.opens : v.opens_in === OPENS.app ? 'app' : 'here', mostADay: v.most_a_day === undefined ? s.mostADay : v.most_a_day,
     })

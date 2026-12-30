@@ -85,8 +85,11 @@ async function exchangeNow() {
       const got = await call<FromServer>(url, 'sync', 'POST', sending)
       let more = false
       for (const [name, a] of copied) {
-        const asked = got.apps[name]?.asked ?? []
-        if (sent.has(name) && !got.apps[name]?.has) {
+        // An app newer than your server is unknown there. It waits, and goes up once the server is updated.
+        const there = got.apps[name]
+        if (!there) continue
+        const { asked } = there
+        if (sent.has(name) && !there.has) {
           // The server has lost its copy, so it needs all of it again.
           kept.set((k) => ({ ...k, main: { ...k.main, [name]: true }, apart: { ...k.apart, [name]: true } }))
           more = true
