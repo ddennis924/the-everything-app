@@ -115,6 +115,25 @@ appId: app.everything.q7m4x2
 - extendedWaitUntil:
     visible: Water the fern
     timeout: 15000
+# A mistake in a version you only look at is not reported, because the one you're making has nothing wrong.
+- tapOn: More
+- tapOn: Look at a version
+- extendedWaitUntil:
+    visible: Add a counter.*
+    timeout: 15000
+- tapOn: Add a counter.*
+- extendedWaitUntil:
+    visible: Broken button
+    timeout: 15000
+- tapOn: Broken button
+- waitForAnimationToEnd
+- takeScreenshot: pictures/97c-builder-look-broken
+- tapOn: Stay with the newest
+- extendedWaitUntil:
+    notVisible: Stay with the newest
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible: Green it is.
 - tapOn: More
 - tapOn: Keep in Everything
 - extendedWaitUntil:
