@@ -1,0 +1,54 @@
+# A throwaway experiment, see lab/README.md. It never goes to main.
+name: Lab
+on:
+  push:
+    branches: [claude/project-thread-53mdio]
+    paths: ['lab/**', '.github/workflows/lab.yml']
+concurrency: { group: lab, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  lab:
+    runs-on: macos-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: key
+        run: echo "key=lab-native-$(git ls-tree -r HEAD -- package-lock.json app.json assets modules | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+      - id: native
+        uses: actions/cache/restore@v6
+        with: { path: Everything.app, key: '${{ steps.key.outputs.key }}' }
+      - name: Build the native part
+        if: steps.native.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform ios
+          xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" SKIP_BUNDLING=1 -quiet
+          mv build/Build/Products/Release-iphonesimulator/Everything.app .
+      - uses: actions/cache/save@v6
+        if: steps.native.outputs.cache-hit != 'true'
+        with: { path: Everything.app, key: '${{ steps.key.outputs.key }}' }
+      - name: Put the test page in it
+        run: |
+          mkdir js
+          npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file lab/index.tsx --bundle-output "$RUNNER_TEMP/main.js" --assets-dest js
+          node_modules/hermes-compiler/hermesc/osx-bin/hermesc -emit-binary -O -w -out js/main.jsbundle "$RUNNER_TEMP/main.js"
+          cp -R js/. Everything.app/
+      - name: Run it
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))
+            | (.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)").v | split("-") | map(tonumber)) as $ios
+            | .value[] | select(.name | startswith("iPhone") and (contains("Duo") | not)) | { $ios, udid }]
+            | (map(.ios) | max) as $newest | map(select(.ios == $newest)) | first.udid')
+          xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" Everything.app
+          PHONE=$phone node lab/run.mjs
+      - if: always()
+        run: |
+          mkdir -p lab-out/crashes
+          find ~/Library/Logs/DiagnosticReports -name 'Everything*' -exec cp {} lab-out/crashes/ \; || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: lab, path: lab-out }
