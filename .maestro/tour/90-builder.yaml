@@ -54,18 +54,11 @@ appId: app.everything.q7m4x2
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/94-builder-counter
-# The keyboard is still up, over the lower half of the app. A tap on the page puts it away.
-- tapOn: Water the fern
-- waitForAnimationToEnd
 # A mistake after a tap must not close the app.
 - tapOn: Broken button
-# Small, the chat is one button called "Show the whole chat", so its words can only be found when it is open.
-- tapOn: Show the whole chat
 - extendedWaitUntil:
     visible: .*This button is broken.*
     timeout: 15000
-- tapOn: Make the chat smaller
-- waitForAnimationToEnd
 - assertVisible: Tapped 2
 # Nor may a version that can't be drawn. The one before it stays.
 - tapOn: .*This button is broken.*
@@ -75,9 +68,6 @@ appId: app.everything.q7m4x2
     visible: .*Break it.*
     timeout: 10000
 - tapOn: Send
-- tapOn: Water the fern
-- waitForAnimationToEnd
-- tapOn: Show the whole chat
 - extendedWaitUntil:
     visible: .*oops.*
     timeout: 20000
