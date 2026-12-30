@@ -129,10 +129,12 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`, rates 
     const news = kind === 'bank' ? await transactions(token, cursor) : { changed: [], removed: [], cursor: null, ready: true }
     const odd = accounts.map((a) => a.balances.iso_currency_code).find((c) => c && !['USD', 'CAD'].includes(c))
     if (odd) throw new PlaidError('CURRENCY', `One of these accounts is in ${odd}. Bucketwise can only count US and Canadian dollars.`)
+    // An empty account can come without a currency. Then it has the one of the others at that bank.
+    const usual = accounts.map((a) => a.balances.iso_currency_code).find(Boolean)
     return inUS({
       accounts: accounts.map((a) => {
         const balance = a.balances.current ?? a.balances.available ?? 0
-        return { id: a.account_id, name: a.name, mask: a.mask, type: a.type, subtype: a.subtype, balance, ...(a.balances.iso_currency_code === 'CAD' && { canadian: balance }) }
+        return { id: a.account_id, name: a.name, mask: a.mask, type: a.type, subtype: a.subtype, balance, ...((a.balances.iso_currency_code ?? usual) === 'CAD' && { canadian: balance }) }
       }),
       ...news,
     })

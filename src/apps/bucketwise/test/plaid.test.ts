@@ -30,7 +30,7 @@ function reply(path: string, body: any): [number, object | string] {
   if (script === 'login') return fault('ITEM_LOGIN_REQUIRED')
   if (script === 'canada' || script === 'odd') {
     if (path === '/transactions/sync') return [200, page({ added: [txn('weekend', 50, 'FOOD_AND_DRINK', 'FOOD_AND_DRINK_COFFEE', { date: '2026-11-08', iso_currency_code: 'CAD' }), txn('home', 50, 'FOOD_AND_DRINK', 'FOOD_AND_DRINK_COFFEE', { iso_currency_code: 'USD' })] })]
-    return [200, { accounts: [{ account_id: 'acc-1', name: 'Chequing', mask: '1', type: 'depository', subtype: 'checking', balances: { current: 1000, available: null, iso_currency_code: script === 'odd' ? 'EUR' : 'CAD' } }] }]
+    return [200, { accounts: [{ account_id: 'acc-1', name: 'Chequing', mask: '1', type: 'depository', subtype: 'checking', balances: { current: 1000, available: null, iso_currency_code: script === 'odd' ? 'EUR' : 'CAD' } }, { account_id: 'acc-2', name: 'TFSA', mask: '2', type: 'investment', subtype: 'tfsa', balances: { current: 100, available: null, iso_currency_code: null } }] }]
   }
   if (path === '/accounts/get') return [200, { accounts: [{ account_id: 'acc-1', name: 'Checking', mask: '0000', type: 'depository', subtype: 'checking', balances: { current: 1500.5, available: 1400 } }] }]
   if (script === 'collecting') return [200, page({ next_cursor: '', transactions_update_status: 'NOT_READY' })]
@@ -96,6 +96,8 @@ it('counts Canadian dollars at the rate of the day, or the last one before a wee
   script = 'canada'
   const r = await p.sync('t', 'bank', null)
   expect(r.accounts[0]).toMatchObject({ balance: 750, canadian: 1000 })
+  // Its bank didn't say, so it is taken to be like the other one there.
+  expect(r.accounts[1]).toMatchObject({ balance: 75, canadian: 100 })
   expect(r.changed.map((t) => [t.id, t.amount, t.canadian])).toEqual([['weekend', 36, 50], ['home', 50, undefined]])
   const asked = seen.at(-1)!
   expect(asked.path).toBe('/rates?start_date=2026-10-29')

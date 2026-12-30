@@ -493,24 +493,26 @@ const MOVED = /* @__PURE__ */ new Set([
 	"card",
 	"transfer"
 ]);
-const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?transfer)\b/i;
+const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?(transfer|tfr))\b/i;
 const BROKER = /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa|questrade|wealthsimple)\b/i;
 const INTEREST = /\bint(e?re?st|rst)?\b.*\b(paid|pay|payment|pymn?t|earned)\b/i;
 /** How banks write pay. Some then file it as a plain deposit, which would leave it out until you say what it is. */
 const PAY = /\b(payroll|salary|wages|paycheck|pay ?check|dir(ect)?[ -]?dep(osit)?)\b/i;
 const TRANSFER_WORDS = /transfer|xfer|payment|pymt|autopay|deposit/i;
+/** TD's own code for one e-transfer. The next one to the same person has another. */
+const CODE = /\*{3}\w{3}\b/g;
 /** Two halves of one transfer can post this many days apart. */
 const WINDOW = 5;
 /** The part of a name that stays the same from one payment to the next, without confirmation numbers. */
 function nameKey(name) {
-	return name.toLowerCase().replace(/\b(conf|confirmation|ref|trace|web id|ppd id|id)\b.*$/, "").split(/[^\p{L}\p{N}&']+/u).filter((w) => w && !/\d/.test(w)).join(" ") || name.toLowerCase();
+	return name.toLowerCase().replace(CODE, "").replace(/\b(conf|confirmation|ref|trace|web id|ppd id|id)\b.*$/, "").split(/[^\p{L}\p{N}&']+/u).filter((w) => w && !/\d/.test(w)).join(" ") || name.toLowerCase();
 }
 /** False when a name is only an app, such as "Zelle", which could be anyone. */
-const canRepeat = (name) => nameKey(name).replace(PERSON, "").replace(/\b(payment|transfer|to|from)\b/g, "").trim() !== "";
+const canRepeat = (name) => nameKey(name).replace(PERSON, "").replace(/\b(payment|transfer|send|to|from)\b/g, "").trim() !== "";
 const NOISE = /\b(pos|pur|purchase|debit card|debit|checkcard|sig|ach|ppd|web|recurring|authorized|timestamp|llc|inc)\b/gi;
 /** Bank text made readable: "TST* NOODLE PLACE 0412" becomes "Noodle Place". Names that are already tidy stay as they are. */
 function tidy(name) {
-	const text = name.replace(/^\w{2,4}\s?\*\s*/, "").replace(/\b(conf|confirmation|ref|trace|transaction|web id|ppd id|id)\b.*$/i, "");
+	const text = name.replace(CODE, "").replace(/\be-tfr\b/i, "E-TRANSFER").replace(/^\w{2,4}\s?\*\s*/, "").replace(/\b(conf|confirmation|ref|trace|transaction|web id|ppd id|id)\b.*$/i, "");
 	if (/[a-z]/.test(text)) return text.trim();
 	const plain = text.replace(NOISE, " ").split(/[\s*]+/).filter((w) => /\p{L}/u.test(w) && !/\d{3,}/.test(w)).map((w) => /^(atm|irs|usa)$/i.test(w) ? w : /^(to|from|of|and|for|the|in|on|at)$/i.test(w) ? w.toLowerCase() : w.length < 3 ? w : w[0] + w.slice(1).toLowerCase()).join(" ").replace(/( (to|from|in|on|at|of|for))+$/, "");
 	return plain ? plain[0].toUpperCase() + plain.slice(1) : name;
@@ -573,17 +575,17 @@ function sortOut(transactions, accounts, rules, today, buckets = /* @__PURE__ */
 		if ([out, into].some((r) => ["loans", "housing"].includes(r.category))) return false;
 		return MOVED.has(out.category) || MOVED.has(into.category) || TRANSFER_WORDS.test(out.t.name) && TRANSFER_WORDS.test(into.t.name);
 	};
+	const sum = ({ t }) => `${t.canadian === void 0 ? "US" : "CA"}${Math.round(Math.abs(t.canadian ?? t.amount) * 100)}`;
 	const arrivals = /* @__PURE__ */ new Map();
 	for (const r of rows) {
 		if (r.t.amount >= 0 || !mayMove(r)) continue;
-		const cents = Math.round(-r.t.amount * 100);
-		arrivals.set(cents, [...arrivals.get(cents) ?? [], r]);
+		arrivals.set(sum(r), [...arrivals.get(sum(r)) ?? [], r]);
 	}
 	for (const out of rows) {
 		if (out.t.amount <= 0 || !mayMove(out)) continue;
 		let best = null;
 		const gap = (r) => Math.abs(day(out.t.date) - day(r.t.date));
-		for (const into of arrivals.get(Math.round(out.t.amount * 100)) ?? []) if (!into.pair && matches(out, into) && (!best || gap(into) < gap(best))) best = into;
+		for (const into of arrivals.get(sum(out)) ?? []) if (!into.pair && matches(out, into) && (!best || gap(into) < gap(best))) best = into;
 		if (best) {
 			out.pair = {
 				place: best.place,

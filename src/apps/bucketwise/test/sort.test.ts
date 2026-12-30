@@ -77,6 +77,17 @@ it('remembers an answer for the same name, whatever its confirmation number', ()
   expect(sum([t('checking', 1800, 'transfer', 'Zelle payment to Maria Rivera Conf# abc999')], rules)).toMatchObject({ spent: 1800, asks: [] })
   expect([canRepeat('Venmo'), canRepeat('Zelle payment'), canRepeat('Interac e-Transfer'), canRepeat('Zelle payment to Maria'), canRepeat('Netflix')]).toEqual([false, false, false, true, true])
 })
+it('knows an e-transfer from a Canadian bank, whatever its code', () => {
+  expect(sum([t('checking', 40, 'transfer', 'SEND E-TFR ***aB3'), t('checking', -40, 'transfer', 'E-TRANSFER ***Qrs')]).asks).toEqual(['person', 'person'])
+  expect([canRepeat('SEND E-TFR ***aBc'), canRepeat('E-TRANSFER ***Qrs')]).toEqual([false, false])
+  expect([tidy('SEND E-TFR ***aBc'), tidy('E-TRANSFER ***QRS')]).toEqual(['Send E-transfer', 'E-transfer'])
+})
+it('finds both halves of a Canadian transfer when the exchange rate changed in between', () => {
+  const list = [t('checking', 72.1, 'card', 'TD VISA PREAUTH PYMT', '2026-11-10', { canadian: 100 }), t('card', -72.4, 'card', 'PREAUTHORIZED PAYMENT', '2026-11-11', { canadian: -100 })]
+  expect(sum(list)).toEqual({ spent: 0, income: 0, totals: { card: 72.1 }, asks: [] })
+  // The same number in the other currency is another amount.
+  expect(sum([list[0], t('savings', -72.1, 'transfer', 'X')]).asks).toEqual(['card', 'in'])
+})
 it('makes bank text readable', () => {
   expect(['TST* NOODLE PLACE', 'POS PUR 449399193 THE PIZZA PLACE 4205', 'ZELLE PAYMENT TO MARIA RIVERA CONF# x7k2p5', "McDonald's", '123456', 'CARD PAYMENT TO 7781'].map(tidy)).toEqual(['Noodle Place', 'The Pizza Place', 'Zelle Payment to Maria Rivera', "McDonald's", '123456', 'Card Payment'])
 })
