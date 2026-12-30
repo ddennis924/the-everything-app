@@ -50,6 +50,8 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform ios
       - name: Build
+        # The tour asks a stand-in for Claude, .maestro/claude.mjs.
+        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600' }
         run: >
           xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) -quiet
@@ -74,6 +76,7 @@ jobs:
           set -o pipefail
           # A new iPhone explains its keyboard the first time, over the page.
           xcrun simctl spawn "$PHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          node .maestro/claude.mjs &
           mkdir -p tour
           bash .maestro/rest.sh now
           # What the screen looked like if a step failed. The tour keeps its own pictures below.

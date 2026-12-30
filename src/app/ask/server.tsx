@@ -39,7 +39,7 @@ export default function ServerScreen() {
 
   return (
     <>
-      <Screen>
+      <Screen glow>
         {shown !== '' && <Notice warning>{shown}</Notice>}
         {url ? (
           <>

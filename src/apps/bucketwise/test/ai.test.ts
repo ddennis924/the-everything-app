@@ -129,6 +129,25 @@ it('looks at payments only when allowed', async () => {
   expect(found.payments.length).toBeGreaterThan(0)
   expect(found.payments.every((p: any) => p.group === 'Food')).toBe(true)
 })
+it('adds payments up over a longer time', () => {
+  const d = exampleData(), look = (v: Record<string, string>) => rules.find!.run(d, v) as any
+  const all = look({ group: 'Food' }), months = Object.keys(all.by_month).sort()
+  expect(months.length).toBeGreaterThan(1)
+  expect(Object.values<number>(all.by_month).reduce((a, b) => a + b, 0)).toBeCloseTo(all.total, 1)
+  expect(Object.keys(look({ group: 'Food', since: months[1] }).by_month)).not.toContain(months[0])
+  expect(Object.keys(look({ group: 'Food', until: months[0] }).by_month)).toEqual([months[0]])
+  expect(look({ account: 'credit' }).payments.every((t: any) => /credit/i.test(t.account))).toBe(true)
+})
+it('lets a long web search go on, and says where the answer came from', async () => {
+  const { apps } = setup(), search = { type: 'server_tool_use', id: 's', name: 'web_search', input: {} }
+  const from = { type: 'web_search_result_location', url: 'https://example.com/a', title: 'Rates today' }
+  const sent = talk(
+    reply('pause_turn', [search]),
+    reply('end_turn', [{ type: 'text', text: 'Rates are about ' }, { type: 'text', text: '4%', citations: [from, from] }, { type: 'text', text: '.' }]),
+  )
+  expect(await ask(base(apps))).toMatchObject({ text: 'Rates are about 4%.', sources: [{ title: 'Rates today', url: 'https://example.com/a' }] })
+  expect(sent[1].messages.at(-1)).toEqual({ role: 'assistant', content: [search] })
+})
 it('explains problems in plain words', async () => {
   const { apps } = setup(), fail = (status: number) => ({ ok: false, status, json: async () => ({ error: {} }) })
   for (const [answer, why] of [[fail(401), /key/], [fail(429), /busy/], [reply('refusal', []), /can't help/], [reply('max_tokens', []), /too much/]] as const) {

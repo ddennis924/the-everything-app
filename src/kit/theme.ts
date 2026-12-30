@@ -29,5 +29,11 @@ export const useColors = (): Colors => {
   return { ...base, meter: look?.meter ?? base.ink }
 }
 
-/** New York, the iPhone's own serif. For the one big number on a screen. */
+/** Soft light in four corners, for the pages that belong to no single app. Glass needs color behind it to look like glass. */
+export const GLOW = {
+  light: { sky: light.page, spots: [['0% 0%', '#cbc0ff'], ['100% 8%', '#ffd0b5'], ['0% 78%', '#b5e3ee'], ['100% 100%', '#e6c8ff']], look: { card: 'rgba(255,255,255,0.62)', line: 'rgba(43,41,40,0.1)', pale: 'rgba(85,70,200,0.13)', soft: '#57524f' } },
+  dark: { sky: '#100e17', spots: [['0% 0%', '#40318f'], ['100% 8%', '#6b3524'], ['0% 78%', '#0f4c5c'], ['100% 100%', '#51296f']], look: { card: 'rgba(255,255,255,0.09)', line: 'rgba(255,255,255,0.12)', pale: 'rgba(255,255,255,0.16)', soft: '#c0b9b4' } },
+}
+
+/** New York, the iPhone's own serif. For big numbers and the one line that opens a screen. */
 export const SERIF = Platform.select({ ios: 'ui-serif', default: 'Georgia, serif' })

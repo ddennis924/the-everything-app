@@ -9,7 +9,7 @@ appId: app.everything.q7m4x2
     timeout: 60000
 - takeScreenshot: pictures/01-home
 - tapOn: Ask or change anything
-- assertVisible: Copy for Claude
+- assertVisible: Connect Claude
 - takeScreenshot: pictures/01-ask
 - tapOn: Close
 - tapOn:

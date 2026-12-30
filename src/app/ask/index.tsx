@@ -1,25 +1,24 @@
-import * as Clipboard from 'expo-clipboard'
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
+import { openBrowserAsync } from 'expo-web-browser'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { askable } from '../../apps/ask'
 import { store as bucketwise } from '../../apps/bucketwise/store'
-import { accept, asking, canUndo, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
-import { forClaude, type Line } from '../../kit/actions'
+import { accept, again, asking, canUndo, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
+import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
-import { tick } from '../../kit/feel'
 import { closeSheet } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
-import { ActionRow, Body, Card, Glyph, Row, Screen, Section, TextButton } from '../../kit/ui'
+import { Body, Card, GlassBox, GlassTile, Glyph, Notice, Opening, Screen, TextButton } from '../../kit/ui'
 
-/** Ask about your apps, or say what to change. You see every change before it is made. */
+/** A conversation about your apps. You see every change before it is made. */
 export default function AskScreen() {
   const link = useLocalSearchParams<{ q?: string; do?: string }>()
-  const c = useColors()
   const { hasKey, turns, busy } = useStore(asking)
   const [text, setText] = useState(link.q ?? '')
-  const [note, setNote] = useState('')
+  const [problem, setProblem] = useState('')
+  const empty = !turns.length && !busy
 
   // Ready to type, but only once the sheet has stopped moving. Before that, the keyboard would scroll it to the wrong place.
   const box = useRef<TextInputInstance>(null), sheet = useNavigation().getParent()
@@ -29,99 +28,134 @@ export default function AskScreen() {
 
   // A link can bring changes, but it can only show them.
   useEffect(() => {
-    if (!link.do) return
-    if (!show(link.do, 'From a link')) setNote('That link has no changes in it.')
+    if (link.do && !show(link.do, 'From a link')) setProblem('That link has no changes in it.')
   }, [link.do])
 
-  const go = (question: string) => {
+  const go = async (question: string) => {
     if (!question.trim()) return
-    setNote('')
-    if (!hasKey && !show(question, "From Claude's answer")) return void copy(question)
-    if (hasKey) void send(question)
+    Keyboard.dismiss()
     setText('')
-  }
-  const copy = async (question: string) => {
-    await Clipboard.setStringAsync(forClaude(askable, question))
-    tick()
-    setNote("Copied. Paste it into the Claude app, copy Claude's answer, and come back here to paste it.")
-  }
-  const paste = async () => {
-    const found = await Clipboard.getStringAsync()
-    const shown = show(found, "From Claude's answer")
-    if (shown) setText('')
-    setNote(shown ? '' : "There are no changes in what you copied. Copy Claude's whole answer and try again.")
+    // What you typed comes back if you stop it.
+    if (!(await send(question))) setText((t) => t || question)
   }
 
   return (
     <>
-      <Screen>
-        <View style={{ gap: 12 }}>
-          <View style={[s.box, { backgroundColor: c.card }]}>
-            <TextInput
-              ref={box}
-              accessibilityLabel="Your question"
-              multiline
-              submitBehavior="blurAndSubmit"
-              returnKeyType="send"
-              placeholder="Ask, or say what to change"
-              placeholderTextColor={c.faint}
-              value={text}
-              onChangeText={setText}
-              onSubmitEditing={() => go(text)}
-              style={[s.input, { color: c.ink }]}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={busy ? 'Stop' : hasKey ? 'Send' : 'Copy for Claude'}
-              hitSlop={8}
-              onPress={() => (busy ? stop() : go(text))}
-              style={({ pressed }) => [s.send, { backgroundColor: text.trim() || busy ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}
-            >
-              <Glyph name={busy ? 'stop.fill' : hasKey ? 'arrow.up' : 'doc.on.doc'} size={16} color={c.page} />
-            </Pressable>
+      <Screen
+        glow
+        end={`${turns.length} ${Boolean(busy)}`}
+        foot={
+          <View style={s.foot}>
+            {empty && !hasKey && (
+              <>
+                <Chip label="Connect Claude" icon="key" onPress={() => router.push('/ask/settings')} />
+                <Chip label="Copy and paste with the Claude app" icon="doc.on.doc" onPress={() => router.push({ pathname: '/ask/copy', params: { q: text } })} />
+              </>
+            )}
+            {empty && hasKey && !text && Object.values(askable).flatMap((a) => a.examples).map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
+            {hasKey && <Composer ref={box} text={text} busy={Boolean(busy)} onChange={setText} onSend={() => void go(text)} />}
           </View>
-          {note !== '' && <Body small soft style={s.note}>{note}</Body>}
-        </View>
-
+        }
+      >
+        {problem !== '' && <Notice warning>{problem}</Notice>}
+        {empty && (
+          <View style={s.intro}>
+            <Opening>Ask about your money, or say what to change.</Opening>
+            <Body soft>{hasKey ? "You see each change before it's made." : 'Connect Claude once with an API key, then ask right here.'}</Body>
+          </View>
+        )}
+        {turns.toReversed().map((t) => <Answer key={t.id} turn={t} busy={Boolean(busy)} />)}
         {busy && (
           <View style={s.turn}>
-            <Body small soft>{busy.question}</Body>
+            <Said>{busy.question}</Said>
             <View style={s.waiting}>
               <ActivityIndicator />
-              <Body soft>{busy.looking ? 'Looking at your payments' : 'Working it out'}</Body>
+              <Body soft>{busy.doing}</Body>
             </View>
           </View>
         )}
-        {turns.map((t) => <Answer key={t.id} turn={t} />)}
-
-        {!busy && !turns.length && (
-          <Section title="For example">
-            {Object.values(askable).flatMap((a) => a.examples).map((e) => <Row key={e} label={e} onPress={() => (hasKey ? go(e) : setText(e))} />)}
-          </Section>
-        )}
-        {!hasKey && (
-          <Section title="With the Claude app" footer="Copying includes your groups, goals, income, account balances and monthly totals. Single payments are left out.">
-            <ActionRow label="Copy for Claude" onPress={() => void copy(text)} />
-            <ActionRow label="Paste Claude's answer" onPress={() => void paste()} />
-            <Row label="Get answers here instead" hint="Needs a Claude API key." onPress={() => router.push('/ask/settings')} />
-          </Section>
-        )}
-        {turns.length > 0 && !busy && <TextButton label="Clear" onPress={startOver} />}
       </Screen>
-      <Bar left={[{ icon: 'xmark', label: 'Close', onPress: closeSheet }]} right={[{ icon: 'gearshape', label: 'Ask settings', onPress: () => router.push('/ask/settings') }]} />
+      <Bar
+        left={[{ icon: 'xmark', label: 'Close', onPress: closeSheet }]}
+        right={[
+          ...(empty ? [] : [{ icon: 'square.and.pencil' as const, label: 'Start over', onPress: () => { startOver(); setText('') } }]),
+          { icon: 'gearshape', label: 'Ask settings', onPress: () => router.push('/ask/settings') },
+        ]}
+      />
     </>
   )
 }
 
-function Answer({ turn }: { turn: Turn }) {
+/** Something you can tap instead of typing. */
+function Chip({ label, icon, onPress }: { label: string; icon?: 'key' | 'doc.on.doc'; onPress: () => void }) {
+  const c = useColors()
+  return (
+    <GlassTile label={label} onPress={onPress} style={s.chip}>
+      <View style={s.inChip}>
+        {icon && <Glyph name={icon} size={17} color={c.tint} />}
+        <Body>{label}</Body>
+      </View>
+    </GlassTile>
+  )
+}
+
+function Composer({ ref, text, busy, onChange, onSend }: { ref: React.Ref<TextInputInstance>; text: string; busy: boolean; onChange: (t: string) => void; onSend: () => void }) {
+  const c = useColors()
+  return (
+    <GlassBox style={s.box}>
+      <TextInput
+        ref={ref}
+        accessibilityLabel="Your question"
+        multiline
+        submitBehavior="blurAndSubmit"
+        returnKeyType="send"
+        placeholder="Ask, or say what to change"
+        placeholderTextColor={c.soft}
+        value={text}
+        onChangeText={onChange}
+        onSubmitEditing={busy ? undefined : onSend}
+        style={[s.input, { color: c.ink }]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={busy ? 'Stop' : 'Send'}
+        hitSlop={8}
+        onPress={() => (busy ? stop() : onSend())}
+        style={({ pressed }) => [s.send, { backgroundColor: text.trim() || busy ? c.tint : c.faint }, pressed && { opacity: 0.6 }]}
+      >
+        <Glyph name={busy ? 'stop.fill' : 'arrow.up'} size={16} color={c.page} />
+      </Pressable>
+    </GlassBox>
+  )
+}
+
+/** Your own words, on your side. */
+function Said({ children }: { children: string }) {
+  const c = useColors()
+  return (
+    <View style={[s.said, { backgroundColor: c.pale }]}>
+      <Body>{children}</Body>
+    </View>
+  )
+}
+
+function Answer({ turn, busy }: { turn: Turn; busy: boolean }) {
   'use no memo' // It depends on the data as well as the turn, which the compiler can't see.
+  const c = useColors()
   // Worked out again whenever the data changes, so what you accept is what you see.
   useSyncExternalStore(bucketwise.subscribe, bucketwise.get, bucketwise.get)
   const { lines, problem } = turn.made ? { lines: turn.made.lines, problem: '' } : preview(turn.steps)
   return (
     <View style={s.turn}>
-      <Body small soft>{turn.question}</Body>
-      {turn.answer !== '' && <Body>{turn.answer}</Body>}
+      {turn.question !== '' && <Said>{turn.question}</Said>}
+      {turn.from && <Body small soft>{turn.from}</Body>}
+      {turn.answer !== '' && <Body soft={turn.problem}>{turn.answer}</Body>}
+      {turn.sources?.map((p) => (
+        <Pressable key={p.url} accessibilityRole="link" hitSlop={6} onPress={() => void openBrowserAsync(p.url)}>
+          <Body small oneLine style={{ color: c.tint }}>{p.title}</Body>
+        </Pressable>
+      ))}
+      {turn.problem && turn.question !== '' && !busy && <TextButton label="Try again" onPress={() => void again(turn)} />}
       {problem !== '' && <Body soft>{problem}</Body>}
       {turn.steps.length > 0 && !problem && lines.length === 0 && <Body soft>It is already set up that way.</Body>}
       {lines.length > 0 && (
@@ -163,11 +197,15 @@ const Change = ({ line: { what, was, now } }: { line: Line }) => (
 )
 
 const s = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderRadius: 24, borderCurve: 'continuous', paddingLeft: 18, paddingRight: 8, paddingVertical: 8 },
-  input: { flex: 1, fontSize: 17, minHeight: 34, maxHeight: 160, paddingTop: 7, paddingBottom: 7 },
-  send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  note: { paddingHorizontal: 4 },
-  turn: { gap: 10, paddingHorizontal: 4 },
+  intro: { gap: 12, paddingTop: 12, paddingRight: 24 },
+  foot: { gap: 10 },
+  chip: { alignSelf: 'flex-start', borderRadius: 22 },
+  inChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22, paddingHorizontal: 6 },
+  box: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderRadius: 26, borderCurve: 'continuous', paddingLeft: 18, paddingRight: 8, paddingVertical: 8 },
+  input: { flex: 1, fontSize: 17, minHeight: 36, maxHeight: 130, paddingTop: 8, paddingBottom: 8 },
+  send: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  turn: { gap: 12, paddingHorizontal: 4 },
+  said: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: 20, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 10 },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   decide: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   accept: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

@@ -1,0 +1,71 @@
+# A conversation with Claude, with a stand-in for Claude so it needs no key. It removes the key again at the end.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- takeScreenshot: pictures/31-home
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- takeScreenshot: pictures/31-month-ask
+- tapOn: Ask
+- assertVisible: Connect Claude
+- takeScreenshot: pictures/32-ask-no-key
+- tapOn: Connect Claude
+- tapOn: Claude key
+- inputText: test-key
+- takeScreenshot: pictures/33-ask-key
+- tapOn: Save
+- extendedWaitUntil:
+    visible: Your question
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/34-ask-empty
+- tapOn: Your question
+- inputText: How much did I spend on food?
+- takeScreenshot: pictures/35-ask-typing
+- tapOn: Send
+- extendedWaitUntil:
+    visible: You spent .* on food.*
+    timeout: 20000
+- takeScreenshot: pictures/36-ask-answer
+- tapOn: Your question
+- inputText: Lower Food to $450 a month
+- tapOn: Send
+- extendedWaitUntil:
+    visible: Make this change
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/37-ask-change
+- tapOn: Make this change
+- assertVisible: Changed
+- tapOn: Undo
+- assertVisible: Undone
+- tapOn: Your question
+- inputText: Are you busy?
+- tapOn: Send
+# The stand-in fails the first time it is asked this.
+- extendedWaitUntil:
+    visible: Try again|Hello from the test.
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/38-ask-again
+- runFlow:
+    when:
+      visible: Try again
+    commands:
+      - tapOn: Try again
+- extendedWaitUntil:
+    visible: Hello from the test.
+    timeout: 20000
+- tapOn: Start over
+- assertVisible: Lower Food to .*
+- tapOn: Ask settings
+- tapOn: Remove key
+- tapOn: Remove
+- waitForAnimationToEnd
+- tapOn: Ask|Back
+- assertVisible: Connect Claude

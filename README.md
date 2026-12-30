@@ -36,10 +36,10 @@ Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid'
 
 ## Ask
 
-Every setting is data, so an AI can change it. Say what you want in **Ask**, on the home screen or beside "All apps". You see what would be different, and nothing happens until you accept. Undo puts it back.
+Every setting is data, so an AI can change it. Say what you want in **Ask**: the bar on the home screen, or the round button beside an app's tabs. You see what would be different, and nothing happens until you accept. Undo puts it back.
 
 - **With the Claude app:** "Copy for Claude" copies your question, your setup and the changes the app understands. Copy Claude's answer and paste it back.
-- **Inside the app:** add your own Claude API key in Ask settings. It stays in the Keychain. Claude reads single payments only if you allow it. If Claude's safety checks decline a question, Anthropic may answer it with another of its models.
+- **Inside the app:** add your own Claude API key in Ask settings. It stays in the Keychain. Claude works on the data on the phone, which is also what the server has a copy of. It can look up and add up single payments, unless you turn that off, and search the web for facts from outside the app. If Claude's safety checks decline a question, Anthropic may answer it with another of its models.
 - **With a link:** `everything://ask?q=...` fills in a question. `everything://ask?do={"changes":[...]}` shows changes, and can't make them by itself.
 
 Each app says what it is and which changes it allows (`src/apps/bucketwise/ai.ts`, listed in `src/apps/ask.ts`). `src/kit/actions.ts` checks every request, tries it on a copy and works out the differences from the data itself, so what you see never depends on what the AI says it did. None of that needs a phone, so a server can use the same rules.

@@ -28,13 +28,13 @@ export default function AskSettings() {
   }
   return (
     <>
-      <Screen>
+      <Screen glow>
         {problem !== '' && <Notice warning>{problem}</Notice>}
-        <Section footer="Make a key at platform.claude.com. It is kept in this iPhone's Keychain and sent only to Anthropic, who charge your account a few cents for each question.">
+        <Section footer="Make a key at platform.claude.com. It is kept in this iPhone's Keychain and sent only to Anthropic. A question costs a few cents at most, and Claude Max comes with API credit you can turn on for it.">
           <TextRow label="Claude key" value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="none" placeholder={hasKey ? 'Paste it again to change' : 'Paste it here'} />
         </Section>
         {hasKey && (
-          <Section footer="Each question sends Claude your groups, goals, income, account balances and monthly totals. With this on, Claude can also read single payments: name, date, amount and account.">
+          <Section footer="Each question sends Claude your groups, goals, income, account balances and monthly totals. With this on, it can also look up single payments: name, date, amount and account.">
             <SwitchRow label="Let Claude look at payments" value={payments} onChange={setPayments} />
           </Section>
         )}

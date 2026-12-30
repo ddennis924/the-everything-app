@@ -5,15 +5,17 @@ import { done } from '../kit/feel'
 import { secrets } from '../kit/secrets'
 import { storage } from '../kit/storage'
 import { createStore } from '../kit/store'
-import { ask as askClaude, checkKey, ClaudeError } from './claude'
+import { ask as askClaude, checkKey, ClaudeError, type Source } from './claude'
 
 const KEY = 'claude.key', PAYMENTS = 'ask.payments'
 
 export interface Turn {
   id: number
-  question: string
+  /** What you typed. Empty when it came from somewhere else. */ question: string
+  /** Where it came from, when you didn't type it here. */ from?: string
   answer: string
   problem?: boolean
+  /** Web pages the answer rests on. */ sources?: Source[]
   steps: Step[]
   /** Set once the changes are made: what they were, and how things were before and after. */
   made?: { lines: Line[]; before: Map<string, unknown>; after: Map<string, unknown> }
@@ -23,11 +25,11 @@ interface Asking {
   hasKey: boolean
   /** Claude may look at single payments. */ payments: boolean
   /** Newest first. */ turns: Turn[]
-  /** The question being worked on. */ busy: { question: string; looking: boolean } | null
+  /** The question being worked on. */ busy: { question: string; doing: string } | null
 }
 
 /** The conversation. It is kept until the app closes, and never saved. */
-export const asking = createStore<Asking>({ hasKey: Boolean(secrets.get(KEY)), payments: storage.get(PAYMENTS) === 'yes', turns: [], busy: null })
+export const asking = createStore<Asking>({ hasKey: Boolean(secrets.get(KEY)), payments: storage.get(PAYMENTS) !== 'no', turns: [], busy: null })
 let history: Parameters<typeof askClaude>[0]['history'] = []
 let stopper: AbortController | null = null
 let count = 0
@@ -36,12 +38,12 @@ const add = (turn: Omit<Turn, 'id'>) => asking.set((s) => ({ ...s, busy: null, t
 const change = (id: number, part: Partial<Turn>) => asking.set((s) => ({ ...s, turns: s.turns.map((t) => (t.id === id ? { ...t, ...part } : t)) }))
 
 /** Shows changes that came from somewhere else, such as the Claude app. False when there are none in the text. */
-export function show(text: string, question: string): boolean {
+export function show(text: string, from: string): boolean {
   const steps = readSteps(text)
   if (!steps) return false
   // The words around the changes are the answer.
   const said = text.replace(/```[\s\S]*?```/g, '').replace(/^\s*\{[\s\S]*\}\s*$/, '').trim()
-  add({ question, answer: said, steps })
+  add({ question: '', from, answer: said, steps })
   return true
 }
 
@@ -49,9 +51,9 @@ export function show(text: string, question: string): boolean {
 export function arrived(steps: Step[]) {
   for (const step of steps) {
     const { lines, problem } = preview([step], true)
-    if (problem) add({ question: 'From the Claude app', answer: `One change no longer fit, so it was left out. ${problem}`, problem: true, steps: [] })
+    if (problem) add({ question: '', from: 'From the Claude app', answer: `One change no longer fit, so it was left out. ${problem}`, problem: true, steps: [] })
     if (!lines.length) continue
-    add({ question: 'From the Claude app', answer: '', steps: [step] })
+    add({ question: '', from: 'From the Claude app', answer: '', steps: [step] })
     accept(asking.get().turns[0])
   }
 }
@@ -62,24 +64,34 @@ function since(last: Turn | undefined): string | undefined {
   return last.undone ? 'The person undid the last changes.' : last.made ? 'The person accepted the last changes.' : 'The person has not accepted the last changes, so they are not in the setup.'
 }
 
-export async function send(question: string) {
+/** False when it was stopped before an answer came. */
+export async function send(question: string): Promise<boolean> {
   const text = question.trim(), key = secrets.get(KEY)
-  if (!text || asking.get().busy) return
-  if (show(text, "From Claude's answer") || !key) return
+  if (!text || !key || asking.get().busy) return false
+  if (show(text, "From Claude's answer")) return true
   const { turns, payments } = asking.get()
   stopper = new AbortController()
-  asking.set((s) => ({ ...s, busy: { question: text, looking: false } }))
+  asking.set((s) => ({ ...s, busy: { question: text, doing: 'Thinking' } }))
   try {
     const reply = await askClaude({
       key, apps: askable, history, text, note: since(turns.find((t) => !t.problem)), payments, signal: stopper.signal,
-      onLook: () => asking.set((s) => (s.busy ? { ...s, busy: { ...s.busy, looking: true } } : s)),
+      onStep: (doing) => asking.set((s) => (s.busy ? { ...s, busy: { ...s.busy, doing } } : s)),
     })
     history = reply.history
-    add({ question: text, answer: reply.text, steps: reply.steps })
+    add({ question: text, answer: reply.text, sources: reply.sources, steps: reply.steps })
   } catch (e) {
-    if (stopper?.signal.aborted) return asking.set((s) => ({ ...s, busy: null }))
+    if (stopper?.signal.aborted) {
+      asking.set((s) => ({ ...s, busy: null }))
+      return false
+    }
     add({ question: text, answer: e instanceof ClaudeError ? e.message : 'Something went wrong. Try again.', problem: true, steps: [] })
   }
+  return true
+}
+/** Asks a question that got no answer once more, in its old place at the end. */
+export function again(turn: Turn) {
+  asking.set((s) => ({ ...s, turns: s.turns.filter((t) => t.id !== turn.id) }))
+  return send(turn.question)
 }
 export const stop = () => stopper?.abort()
 

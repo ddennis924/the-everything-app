@@ -3,13 +3,15 @@ import SegmentedControl from '@expo/ui/community/segmented-control'
 import { Host, Picker } from '@expo/ui'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import { KeyboardStickyView } from 'react-native-keyboard-controller'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HeaderHeightContext } from 'expo-router/react-navigation'
 import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
 import { createStore } from './store'
-import { SERIF, useColors, useDark, useHexColors } from './theme'
+import { GLOW, Look, SERIF, useColors, useDark, useHexColors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
 // Content stays quiet. Glass belongs to what floats above it (bars, tabs, sheets, menus and a few big choices), and iOS draws that.
@@ -20,15 +22,21 @@ export function Screen({
   onRefresh,
   color,
   holdFrom,
+  foot,
+  end,
+  glow,
 }: {
   children: ReactNode
   /** For a `halfSheet`: lets its glass show through. */ onGlass?: boolean
   /** Runs when you pull the page down. */ onRefresh?: () => Promise<void>
   /** What shows behind the page. */ color?: ColorValue
   /** Keeps what you're looking at in place when something above it grows or shrinks. Counts from this child on. */ holdFrom?: number
+  /** Floats at the bottom, and rides on top of the keyboard. */ foot?: ReactNode
+  /** Goes to the end of the page each time this changes, for a conversation. */ end?: string | number
+  /** Soft light behind the page. */ glow?: boolean
 }) {
-  const c = useColors()
-  const { height } = useWindowDimensions()
+  const c = useColors(), { sky, spots, look } = GLOW[useDark() ? 'dark' : 'light']
+  const { height } = useWindowDimensions(), { bottom } = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
   const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
   const page = useRef<ScrollViewInstance>(null), size = useRef({ page: 0, window: 0 })
@@ -42,18 +50,31 @@ export function Screen({
     })
     return () => sub.remove()
   }, [band, top])
+  const follow = useRef(false), first = useRef(end), [footSize, setFootSize] = useState(0)
+  const toEnd = () => page.current?.scrollTo({ y: Math.max(top, size.current.page - size.current.window + Math.max(bottom, Keyboard.metrics?.()?.height ?? 0)), animated: true })
+  useEffect(() => {
+    if (first.current === end) return
+    first.current = end
+    // The new part has no size yet. It scrolls once it does.
+    follow.current = true
+  }, [end])
   const pull = async () => {
     setRefreshing(true)
     await onRefresh!().catch(() => {})
     setRefreshing(false)
   }
-  return (
+  const body = (
     <ScrollView
       ref={page}
       onLayout={(e) => (size.current.window = e.nativeEvent.layout.height)}
-      onContentSizeChange={(_, height) => (size.current.page = height)}
-      style={{ backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
-      contentContainerStyle={s.screen}
+      onContentSizeChange={(_, height) => {
+        size.current.page = height
+        if (!follow.current) return
+        follow.current = false
+        toEnd()
+      }}
+      style={{ backgroundColor: glow || (onGlass && isLiquidGlassAvailable()) ? 'transparent' : (color ?? c.page) }}
+      contentContainerStyle={[s.screen, footSize > 0 && { paddingBottom: footSize + 24 }]}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
       scrollToOverflowEnabled
@@ -67,12 +88,39 @@ export function Screen({
       <Sight.Provider value={band}>{children}</Sight.Provider>
     </ScrollView>
   )
+  if (!foot && !glow) return body
+  const all = (
+    <View style={[s.grow, glow && { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') }]}>
+      {body}
+      {foot && <KeyboardStickyView offset={{ opened: bottom }} pointerEvents="box-none" style={[s.foot, { paddingBottom: bottom + 8 }]} onLayout={(e) => setFootSize(e.nativeEvent.layout.height - bottom)}>
+        {foot}
+      </KeyboardStickyView>}
+    </View>
+  )
+  return glow ? <Look.Provider value={look}>{all}</Look.Provider> : all
+}
+
+/** A piece of the iPhone's own glass that holds something you type in or tap. The same rule as below: never fade it. */
+export function GlassBox({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = useColors()
+  if (isLiquidGlassAvailable()) return <GlassView isInteractive style={style}>{children}</GlassView>
+  return <View style={[style, { backgroundColor: c.card }]}>{children}</View>
 }
 
 export function Body({ children, soft, small, bold, oneLine, style }: { children: ReactNode; soft?: boolean; small?: boolean; bold?: boolean; oneLine?: boolean; style?: StyleProp<TextStyle> }) {
   const c = useColors()
   return (
     <Text numberOfLines={oneLine ? 1 : undefined} style={[small ? s.small : s.body, { color: soft ? c.soft : c.ink }, bold && s.bold, style]}>
+      {children}
+    </Text>
+  )
+}
+
+/** The line that opens a screen with little else on it. */
+export function Opening({ children }: { children: string }) {
+  const c = useColors()
+  return (
+    <Text accessibilityRole="header" style={[s.opening, { color: c.ink }]}>
       {children}
     </Text>
   )
@@ -407,6 +455,8 @@ export function MenuButton({ label, items }: { label: string; items: { label: st
 
 const s = StyleSheet.create({
   screen: { padding: 16, gap: 32, paddingBottom: 48 },
+  foot: { position: 'absolute', left: 12, right: 12, bottom: 0 },
+  opening: { fontFamily: SERIF, fontSize: 38, lineHeight: 44, letterSpacing: -0.8, paddingHorizontal: 4 },
   hero: { gap: 2, paddingTop: 8, paddingHorizontal: 4 },
   heroMore: { gap: 8 },
   // Reaches past the edges and up behind the glass bar, also when you pull the page down.

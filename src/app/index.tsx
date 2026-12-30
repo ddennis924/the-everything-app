@@ -7,13 +7,17 @@ import { Body, GlassTile, Glyph, Screen } from '../kit/ui'
 export default function Home() {
   const c = useColors()
   return (
-    <Screen>
-      <GlassTile label="Ask or change anything" onPress={() => router.push('/ask')} style={s.ask}>
-        <View style={s.inAsk}>
-          <Glyph name="bubble.left" size={18} color={c.soft} />
-          <Body soft>Ask or change anything</Body>
-        </View>
-      </GlassTile>
+    <Screen
+      glow
+      foot={
+        <GlassTile label="Ask or change anything" onPress={() => router.push('/ask')} style={s.ask}>
+          <View style={s.inAsk}>
+            <Glyph name="bubble.left" size={18} color={c.soft} />
+            <Body soft>Ask or change anything</Body>
+          </View>
+        </GlassTile>
+      }
+    >
       <View style={s.grid}>
         {apps.map((app) => (
           <Pressable key={app.name} accessibilityRole="button" accessibilityLabel={app.name} onPress={() => router.push(app.open)} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>

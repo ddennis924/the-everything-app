@@ -294,6 +294,8 @@ function lines(a: Data, b: Data): Line[] {
   return out
 }
 
+const rounded = (n: number) => Math.round(n * 100) / 100
+
 function outcome(d: Data): string {
   const day = today(), { plan, income, spend, started } = planOf(d, spendingOf(d, day).summary, day)
   if (!started) return `You plan to spend ${dollars(spend)} a month. No income is filled in yet.`
@@ -335,22 +337,33 @@ export const rules: AppRules<Data> = {
     }
   },
   find: {
-    about: 'Looks up payments. Use it when the setup does not have the answer, such as for one shop, or to sort payments that wait.',
+    about: 'Looks up payments and adds them up, over everything the app has. Use it when the setup does not have the answer, such as for one shop or a longer time, or to sort payments that wait.',
     takes: {
       text: { kind: 'text', about: 'Part of the payment name.' },
       group: { kind: 'text', about: 'Only this group.' },
       month: { kind: 'month', about: 'Only this month.' },
+      since: { kind: 'month', about: 'This month and later.' },
+      until: { kind: 'month', about: 'This month and earlier.' },
+      account: { kind: 'text', about: 'Part of the name of the account.' },
       to_sort: { kind: 'yes', about: 'Only payments that wait to be sorted.' },
     },
     run(d, v) {
-      const { sorted } = spendingOf(d, today()), { text, group, month, to_sort } = v as { text?: string; group?: string; month?: string; to_sort?: boolean }
-      const place = group === undefined ? null : placeFor(d, group), like = text?.toLowerCase()
-      const list = sorted.filter((t) => (!like || `${tidy(t.name)} ${t.name}`.toLowerCase().includes(like)) && (!place || t.category === place) && (!month || t.date.startsWith(month)) && (!to_sort || t.question))
+      const { sorted } = spendingOf(d, today()), { text, group, month, since, until, account, to_sort } = v as { text?: string; group?: string; month?: string; since?: string; until?: string; account?: string; to_sort?: boolean }
+      const place = group === undefined ? null : placeFor(d, group), like = text?.toLowerCase(), held = account?.toLowerCase()
+      const holder = new Map(d.accounts.map((a) => [a.id, accountName(a)]))
+      const list = sorted.filter((t) => (!like || `${tidy(t.name)} ${t.name}`.toLowerCase().includes(like)) && (!place || t.category === place) && (!month || t.date.startsWith(month)) && (!since || t.date.slice(0, 7) >= since) && (!until || t.date.slice(0, 7) <= until) && (!held || (holder.get(t.accountId) ?? '').toLowerCase().includes(held)) && (!to_sort || t.question))
+      const add = (key: (t: (typeof list)[number]) => string) => {
+        const sums = new Map<string, number>()
+        for (const t of list) sums.set(key(t), (sums.get(key(t)) ?? 0) + t.amount)
+        return [...sums].map(([k, n]) => [k, rounded(n)] as const)
+      }
       return {
         found: plural(list.length, 'payment'),
-        total: Math.round(list.reduce((n, t) => n + t.amount, 0) * 100) / 100,
+        total: rounded(list.reduce((n, t) => n + t.amount, 0)),
+        by_month: Object.fromEntries(add((t) => t.date.slice(0, 7))),
+        most_by_name: Object.fromEntries(add((t) => tidy(t.name)).sort((a, b) => b[1] - a[1]).slice(0, 15)),
         note: 'Amounts are money out. Below zero is money in.' + (list.length > 80 ? ' Only the newest 80 are listed; the total covers all.' : ''),
-        payments: list.slice(0, 80).map((t) => ({ id: t.id, date: t.date, name: tidy(t.name), amount: t.amount, group: t.question ? 'waits to be sorted' : where(d, t.category), bank_says: { ...CATEGORIES, ...INCOME, ...NOT_COUNTED }[t.bankSays], account: accountName(d.accounts.find((a) => a.id === t.accountId)) })),
+        payments: list.slice(0, 80).map((t) => ({ id: t.id, date: t.date, name: tidy(t.name), amount: t.amount, group: t.question ? 'waits to be sorted' : where(d, t.category), bank_says: { ...CATEGORIES, ...INCOME, ...NOT_COUNTED }[t.bankSays], account: holder.get(t.accountId) ?? '' })),
       }
     },
   },
