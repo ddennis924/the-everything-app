@@ -1,9 +1,32 @@
-23:45:29 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-23:45:29  > Flow example
-23:46:14 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-23:46:53 Assert that "Bucketwise" is visible... COMPLETED
-23:47:16 Tap on "Bucketwise"... COMPLETED
-23:47:18 Assert that "See an example first" is visible... COMPLETED
-23:47:23 Wait for animation to end... COMPLETED
-23:47:24 Tap on "See an example first"... COMPLETED
-23:47:27 Assert that "Net savings.*" is visible... COMPLETED
+01:31:10 
+01:31:10 iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
+01:31:10 
+01:31:10 The stack trace was:
+01:31:10 xcuitest.installer.LocalXCTestInstaller$IOSDriverTimeoutException: iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
+01:31:10 	at xcuitest.installer.LocalXCTestInstaller.start$lambda$3(LocalXCTestInstaller.kt:134)
+01:31:10 	at maestro.utils.Metrics.measured(Metrics.kt:48)
+01:31:10 	at xcuitest.installer.LocalXCTestInstaller.start(LocalXCTestInstaller.kt:104)
+01:31:10 	at xcuitest.XCTestDriverClient.restartXCTestRunner(XCTestDriverClient.kt:60)
+01:31:10 	at ios.xctest.XCTestIOSDevice.open(XCTestIOSDevice.kt:25)
+01:31:10 	at ios.LocalIOSDevice.open(LocalIOSDevice.kt:27)
+01:31:10 	at maestro.drivers.IOSDriver.open$lambda$3(IOSDriver.kt:96)
+01:31:10 	at maestro.utils.Metrics.measured(Metrics.kt:48)
+01:31:10 	at maestro.utils.Metrics.measured$default(Metrics.kt:42)
+01:31:10 	at maestro.drivers.IOSDriver.open(IOSDriver.kt:95)
+01:31:10 	at maestro.Maestro$Companion.ios(Maestro.kt:806)
+01:31:11 	at maestro.cli.session.MaestroSessionManager.createIOS(MaestroSessionManager.kt:444)
+01:31:11 	at maestro.cli.session.MaestroSessionManager.createMaestro(MaestroSessionManager.kt:216)
+01:31:11 	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:105)
+01:31:11 	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
+01:31:11 	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
+01:31:11 	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+01:31:11 	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
+01:31:11 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+01:31:11 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+01:31:11 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+01:31:11 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+01:31:11 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+01:31:11 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+01:31:11 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+01:31:11 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+01:31:11 
