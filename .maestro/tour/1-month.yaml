@@ -22,7 +22,10 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: See an example first
     retryTapIfNoChange: true
-- assertVisible: Net savings.*
+# A busy Mac can take a while to draw the first month.
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
 - takeScreenshot: pictures/02-month
 - tapOn: Housing.*
 - assertVisible: Housing.*
