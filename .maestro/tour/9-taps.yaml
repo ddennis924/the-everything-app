@@ -1,0 +1,45 @@
+# Only on this branch: counts calendar taps that do nothing. A lost one shows as WARNED in the log.
+appId: app.everything.q7m4x2
+---
+- scrollUntilVisible:
+    element: Budget
+    timeout: 180000
+    centerElement: true
+- tapOn:
+    text: Calendar
+    rightOf: Budget
+- swipe:
+    start: 50%, 75%
+    end: 50%, 57%
+    duration: 1500
+- scrollUntilVisible:
+    element: All of .*
+    timeout: 60000
+- repeat:
+    times: 5
+    commands:
+      # Right after another month appears, then a few times at rest.
+      - tapOn: Earlier month
+      - extendedWaitUntil:
+          visible: { text: Later month, enabled: true }
+          timeout: 60000
+      - repeat:
+          times: 4
+          commands:
+            - tapOn: { text: "Friday, .* out.*", below: Earlier month, index: 1 }
+            - extendedWaitUntil: { notVisible: "All of .*", timeout: 10000, optional: true }
+            - runFlow:
+                when: { visible: "All of .*" }
+                commands:
+                  - takeScreenshot: pictures/lost-pick
+                  - tapOn: { text: "Friday, .* out.*", below: Earlier month, index: 1 }
+            - tapOn: { text: "Friday, .* out.*", below: Earlier month, index: 1 }
+            - extendedWaitUntil: { visible: "All of .*", timeout: 10000, optional: true }
+            - runFlow:
+                when: { notVisible: "All of .*" }
+                commands:
+                  - takeScreenshot: pictures/lost-back
+                  - tapOn: { text: "Friday, .* out.*", below: Earlier month, index: 1 }
+      - tapOn: Later month
+      - waitForAnimationToEnd
+- takeScreenshot: pictures/taps-end
