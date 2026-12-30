@@ -24,13 +24,15 @@ export interface Sorted extends Omit<Transaction, 'ownCategory'> {
 }
 
 const MOVED = new Set(['invest', 'saving', 'card', 'transfer'])
-const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?transfer)\b/i
+const PERSON = /\b(zelle|venmo|cash ?app|paypal|apple cash|(interac )?e[- ]?(transfer|tfr))\b/i
 const BROKER =
   /\b(vanguard|fidelity|fid bkg|schwab|robinhood|wealthfront|betterment|acorns|e\*?trade|webull|m1 finance|sofi invest|interactive brokers|ameritrade|merrill|treasury ?direct|moneyline|moneylink|ally invest|coinbase|kraken|tiaa|questrade|wealthsimple)\b/i
 const INTEREST = /\bint(e?re?st|rst)?\b.*\b(paid|pay|payment|pymn?t|earned)\b/i
 /** How banks write pay. Some then file it as a plain deposit, which would leave it out until you say what it is. */
 const PAY = /\b(payroll|salary|wages|paycheck|pay ?check|dir(ect)?[ -]?dep(osit)?)\b/i
 const TRANSFER_WORDS = /transfer|xfer|payment|pymt|autopay|deposit/i
+/** TD's own code for one e-transfer. The next one to the same person has another. */
+const CODE = /\*{3}\w{3}\b/g
 /** Two halves of one transfer can post this many days apart. */
 const WINDOW = 5
 
@@ -38,17 +40,18 @@ const WINDOW = 5
 export function nameKey(name: string): string {
   const words = name
     .toLowerCase()
+    .replace(CODE, '')
     .replace(/\b(conf|confirmation|ref|trace|web id|ppd id|id)\b.*$/, '')
     .split(/[^\p{L}\p{N}&']+/u)
   return words.filter((w) => w && !/\d/.test(w)).join(' ') || name.toLowerCase()
 }
 /** False when a name is only an app, such as "Zelle", which could be anyone. */
-export const canRepeat = (name: string) => nameKey(name).replace(PERSON, '').replace(/\b(payment|transfer|to|from)\b/g, '').trim() !== ''
+export const canRepeat = (name: string) => nameKey(name).replace(PERSON, '').replace(/\b(payment|transfer|send|to|from)\b/g, '').trim() !== ''
 
 const NOISE = /\b(pos|pur|purchase|debit card|debit|checkcard|sig|ach|ppd|web|recurring|authorized|timestamp|llc|inc)\b/gi
 /** Bank text made readable: "TST* NOODLE PLACE 0412" becomes "Noodle Place". Names that are already tidy stay as they are. */
 export function tidy(name: string): string {
-  const text = name.replace(/^\w{2,4}\s?\*\s*/, '').replace(/\b(conf|confirmation|ref|trace|transaction|web id|ppd id|id)\b.*$/i, '')
+  const text = name.replace(CODE, '').replace(/\be-tfr\b/i, 'E-TRANSFER').replace(/^\w{2,4}\s?\*\s*/, '').replace(/\b(conf|confirmation|ref|trace|transaction|web id|ppd id|id)\b.*$/i, '')
   if (/[a-z]/.test(text)) return text.trim()
   const words = text
     .replace(NOISE, ' ')
@@ -104,17 +107,18 @@ export function sortOut(transactions: Transaction[], accounts: Account[], rules:
     if ([out, into].some((r) => ['loans', 'housing'].includes(r.category))) return false
     return MOVED.has(out.category) || MOVED.has(into.category) || (TRANSFER_WORDS.test(out.t.name) && TRANSFER_WORDS.test(into.t.name))
   }
-  const arrivals = new Map<number, R[]>()
+  // Two days can have two exchange rates, so Canadian dollars are compared as they were.
+  const sum = ({ t }: R) => `${t.canadian === undefined ? 'US' : 'CA'}${Math.round(Math.abs(t.canadian ?? t.amount) * 100)}`
+  const arrivals = new Map<string, R[]>()
   for (const r of rows) {
     if (r.t.amount >= 0 || !mayMove(r)) continue
-    const cents = Math.round(-r.t.amount * 100)
-    arrivals.set(cents, [...(arrivals.get(cents) ?? []), r])
+    arrivals.set(sum(r), [...(arrivals.get(sum(r)) ?? []), r])
   }
   for (const out of rows) {
     if (out.t.amount <= 0 || !mayMove(out)) continue
     let best: R | null = null
     const gap = (r: R) => Math.abs(day(out.t.date) - day(r.t.date))
-    for (const into of arrivals.get(Math.round(out.t.amount * 100)) ?? []) {
+    for (const into of arrivals.get(sum(out)) ?? []) {
       if (!into.pair && matches(out, into) && (!best || gap(into) < gap(best))) best = into
     }
     if (best) {
