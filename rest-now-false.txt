@@ -1,6 +1,6 @@
-05:40:56 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:40:56  > Flow rest
-05:41:06 Launch app "app.everything.q7m4x2"... COMPLETED
-05:41:21 Assert that "Bucketwise" is visible... COMPLETED
-05:41:24 Tap on "Bucketwise"... COMPLETED
-05:41:45 Assert that "Net savings.*" is visible... COMPLETED
+05:00:35 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+05:00:35  > Flow rest
+05:00:41 Launch app "app.everything.q7m4x2"... COMPLETED
+05:00:50 Assert that "Bucketwise" is visible... COMPLETED
+05:00:54 Tap on "Bucketwise"... COMPLETED
+05:01:10 Assert that "Net savings.*" is visible... COMPLETED
