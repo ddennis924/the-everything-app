@@ -34,7 +34,7 @@ if (stay) {
     ws.on('message', (d) => { const m = JSON.parse(String(d)); heard.push(m); for (const w of [...waits]) if (w.is(m)) { waits.splice(waits.indexOf(w), 1); clearTimeout(w.timer); w.good(m) } if (heard.length === 1) good(it) })
     const it = {
       heard, send: (m) => ws.send(JSON.stringify(m)), close: () => ws.close(),
-      next: (what, is, ms = 10_000) => new Promise((good, bad) => { waits.push({ is, good, timer: setTimeout(() => bad(new Error(`Never heard: ${what}. Last: ${JSON.stringify(heard.slice(-4)).slice(0, 900)}`)), ms) }) }),
+      next: (what, is, ms = 10_000) => new Promise((good, bad) => { waits.push({ is, good, timer: setTimeout(() => bad(new Error(`Never heard: ${what}. Last: ${JSON.stringify(heard.slice(-3)).slice(-900)}`)), ms) }) }),
     }
   })
   const done = (p) => p.next('done', (m) => m.type === 'busy' && m.busy === '', 20_000)
@@ -48,13 +48,14 @@ if (stay) {
     const first = await p.next('draft', (m) => m.type === 'draft')
     ok('the change you asked for arrives as a draft', first.draft.files['./Page.tsx'].code.includes('Water the fern'))
     await done(p)
+    const finished = done(p)
     p.send({ type: 'say', folder: 'plantcare', text: 'Add a counter' })
     const drafts = []
     p.next('never', (m) => { if (m.type === 'draft') drafts.push(m.draft); return false }).catch(() => {})
     const versions = await p.next('version', (m) => m.type === 'versions')
     ok('files that do not fit together yet are not sent', drafts.length === 1 && Boolean(drafts[0].files['./Counter.tsx']))
     ok('each finished change is a version', versions.versions.length === 3)
-    await done(p).catch(() => {})
+    await finished
     p.send({ type: 'say', folder: 'plantcare', text: 'Break it' })
     const broken = await p.next('broken draft', (m) => m.type === 'draft')
     p.send({ type: 'failed', folder: 'plantcare', id: broken.draft.id, message: "Cannot read property 'oops' of null" })
@@ -78,8 +79,8 @@ if (stay) {
     const again = await p.next('app', (m) => m.type === 'app')
     ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
     p.send({ type: 'keep', folder: 'plantcare' })
-    const kept = await p.next('finished', (m) => m.type === 'finished' || m.type === 'chat', 150_000)
-    if (kept.type === 'chat') throw new Error(JSON.stringify(kept))
+    const kept = await p.next('finished', (m) => ['finished', 'chat', 'sorry'].includes(m.type), 90_000)
+    if (kept.type !== 'finished') throw new Error(JSON.stringify(kept))
     const paths = kept.files.map((f) => f.path).sort()
     ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts'))
     p.send({ type: 'remove', folder: 'plantcare' })

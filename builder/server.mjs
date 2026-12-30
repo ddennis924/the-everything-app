@@ -178,7 +178,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         })
         await Promise.all([step('npx', 'tsc', '--noEmit'), step('npx', 'vitest', 'run')])
         await step('npm', 'run', '-s', 'server')
-        await git(dir, 'add', '-A')
+        await git(dir, 'add', '-A', 'src', 'supabase')
         const changed = (await git(dir, 'diff', '--cached', '--name-status', '--no-renames')).split('\n').filter(Boolean).map((l) => l.split('\t'))
         return { base, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
       } finally {
