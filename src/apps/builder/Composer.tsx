@@ -1,0 +1,161 @@
+import { MenuView } from '@expo/ui/community/menu'
+import { useState } from 'react'
+import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated'
+import type { SFSymbol } from 'sf-symbols-typescript'
+import { tick } from '../../kit/feel'
+import { useStore } from '../../kit/store'
+import { useColors } from '../../kit/theme'
+import { Body, Glyph, Meter, Row, SwitchRow } from '../../kit/ui'
+import { EFFORTS, MODELS } from './core'
+import { live, type More } from './link'
+import { pick } from './photos'
+import { store } from './store'
+
+const MOST = 4
+/** What you typed and didn't send, so that closing the chat doesn't lose it. */
+const typed = new Map<string, string>()
+
+/** Which Claude works, and how long it thinks. */
+function Model() {
+  const c = useColors(), { model, effort } = useStore(store), says = [model, ...(effort === 'Automatic' ? [] : [effort])].join(' · ')
+  const about = { Automatic: 'Automatic', Opus: 'Opus, the most capable', Sonnet: 'Sonnet, quicker', Haiku: 'Haiku, the quickest' }
+  const choose = (id: string) => {
+    const [what, to] = id.split(' ')
+    tick()
+    store.set((d) => (what === 'model' ? { ...d, model: MODELS.find((m) => m === to) ?? d.model } : { ...d, effort: EFFORTS.find((m) => m === to) ?? d.effort }))
+  }
+  return (
+    <MenuView
+      key={says}
+      onPressAction={(e) => choose(e.nativeEvent.event)}
+      actions={[
+        { id: 'models', title: 'Claude', displayInline: true, subactions: MODELS.map((m) => ({ id: `model ${m}`, title: about[m], state: m === model ? 'on' as const : 'off' as const })) },
+        { id: 'efforts', title: 'Thinking', image: 'brain', subactions: EFFORTS.map((m) => ({ id: `effort ${m}`, title: m, state: m === effort ? 'on' as const : 'off' as const })) },
+      ]}
+    >
+      <View accessible accessibilityRole="button" accessibilityLabel={`Model, ${says}`} style={s.model}>
+        <Body small soft oneLine>{says}</Body>
+        <Glyph name="chevron.down" size={11} color={c.soft} />
+      </View>
+    </MenuView>
+  )
+}
+
+function Tile({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
+  const c = useColors()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tile, { backgroundColor: c.fill }, pressed && { transform: [{ scale: 0.97 }] }]}>
+      <Glyph name={icon} size={24} color={c.ink} />
+      <Body small>{label}</Body>
+    </Pressable>
+  )
+}
+
+/** A box to type in, with what Claude's own app has under it: more to add, which Claude works, and a send button that becomes a stop button while it does. */
+export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, onVersions }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onVersions?: () => void }) {
+  const c = useColors(), { can } = useStore(live), [text, setText] = useState(typed.get(of) ?? ''), [photos, setPhotos] = useState<string[]>([]), [plan, setPlan] = useState(false)
+  const [more, setMore] = useState(false), [wait, setWait] = useState(false), [problem, setProblem] = useState('')
+  const some = Boolean(text.trim() || photos.length), stops = Boolean(busy && !some)
+  const type = (t: string) => { typed.set(of, t); setText(t) }
+  const go = () => {
+    if (stops) return onStop?.()
+    if (!some || !onSend(text.trim(), { photos, plan })) return
+    tick()
+    type('')
+    setPhotos([])
+    setPlan(false)
+    setMore(false)
+    // The keyboard makes room, so you see your app change.
+    Keyboard.dismiss()
+  }
+  const add = async (get: () => Promise<string[]>) => {
+    if (wait) return
+    setProblem('')
+    setWait(true)
+    try {
+      const got = await get()
+      setPhotos((p) => [...p, ...got].slice(0, MOST))
+      if (got.length) setMore(false)
+    } catch (e) { setProblem((e as Error).message) }
+    setWait(false)
+  }
+  const extras = can.includes('photos'), room = MOST - photos.length
+  return (
+    <View style={s.whole}>
+      <View style={[s.box, { backgroundColor: c.fill, borderColor: c.line }]}>
+        {photos.length > 0 && (
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={s.photos}>
+            {photos.map((p, i) => (
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Take photo ${i + 1} away`} onPress={() => setPhotos(photos.filter((_, j) => j !== i))}>
+                <Image source={{ uri: `data:image/jpeg;base64,${p}` }} style={[s.photo, { borderColor: c.line }]} />
+                <View style={[s.off, { backgroundColor: c.ink }]}><Glyph name="xmark" size={9} color={c.page} /></View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+        <TextInput accessibilityLabel={hint} multiline submitBehavior="blurAndSubmit" returnKeyType="send" placeholder={hint} placeholderTextColor={c.soft} value={text} onChangeText={type} onFocus={() => setMore(false)} onSubmitEditing={go} style={[s.input, { color: c.ink }]} />
+        <View style={s.under}>
+          {extras && (
+            <Pressable accessibilityRole="button" accessibilityLabel={more ? 'Less' : 'Add'} hitSlop={6} onPress={() => { Keyboard.dismiss(); setProblem(''); setMore(!more) }} style={({ pressed }) => [s.round, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}>
+              {wait ? <ActivityIndicator size="small" /> : <Glyph name={more ? 'xmark' : 'plus'} size={16} color={c.ink} />}
+            </Pressable>
+          )}
+          {plan && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Plan first, on" accessibilityHint="Turns it off" onPress={() => setPlan(false)} style={[s.chip, { backgroundColor: c.low }]}>
+              <Glyph name="list.bullet.clipboard" size={13} color={c.tint} />
+              <Body small bold style={{ color: c.tint }}>Plan first</Body>
+            </Pressable>
+          )}
+          <View style={s.grow} />
+          {can.includes('model') && <Model />}
+          <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: !stops && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
+            <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={some || stops ? c.page : c.faint} />
+          </Pressable>
+        </View>
+      </View>
+      {problem !== '' && <Body small soft style={s.problem}>{problem}</Body>}
+      {more && (
+        <Animated.View entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} style={s.more}>
+          {room > 0 && (
+            <View style={s.tiles}>
+              <Tile icon="camera" label="Camera" onPress={() => void add(() => pick('camera', room))} />
+              <Tile icon="photo.on.rectangle" label="Photos" onPress={() => void add(() => pick('library', room))} />
+              {onScreen && <Tile icon="iphone" label="This screen" onPress={() => void add(async () => [await onScreen()])} />}
+            </View>
+          )}
+          <View style={[s.rows, { backgroundColor: c.fill }]}>
+            <SwitchRow label="Plan first" hint="Hear the idea before Claude builds it" value={plan} onChange={(v) => { tick(); setPlan(v) }} />
+            {onVersions && <Row label="Versions" onPress={onVersions} />}
+          </View>
+          {full !== undefined && full > 0 && (
+            <View style={s.full}>
+              <Body small soft>{`This conversation is ${Math.max(1, Math.round(full * 100))}% full. After that, Claude sums it up by itself and goes on.`}</Body>
+              <Meter share={full} color={c.tint} />
+            </View>
+          )}
+        </Animated.View>
+      )}
+    </View>
+  )
+}
+
+const s = StyleSheet.create({
+  whole: { gap: 10 },
+  box: { borderRadius: 26, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, padding: 8, gap: 4 },
+  input: { fontSize: 17, minHeight: 36, maxHeight: 132, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 6 },
+  under: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  model: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, borderRadius: 18, paddingHorizontal: 12 },
+  photos: { gap: 8, padding: 4 },
+  photo: { width: 64, height: 64, borderRadius: 14, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  off: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  problem: { paddingHorizontal: 8 },
+  more: { gap: 10 },
+  tiles: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, height: 84, borderRadius: 20, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  rows: { borderRadius: 20, borderCurve: 'continuous', overflow: 'hidden' },
+  full: { gap: 8, paddingHorizontal: 8, paddingBottom: 4 },
+})

@@ -7,9 +7,14 @@ import { createInterface } from 'node:readline'
 /** In words for the person, what a tool is doing. */
 export function doing(tool, input = {}) {
   const file = String(input.file_path ?? '').split('/').pop()
-  if (/^(Edit|Write|MultiEdit)$/.test(tool)) return file === 'Page.tsx' ? 'Changing the screen' : `Changing ${file}`
+  if (/^(Edit|Write|MultiEdit)$/.test(tool)) {
+    if (file.includes('.test.')) return 'Writing a test'
+    return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
+  }
   if (tool === 'WebSearch') return `Searching for ${input.query}`
-  if (tool === 'WebFetch') return 'Reading a web page'
+  if (tool === 'WebFetch') {
+    try { return `Reading ${new URL(input.url).hostname.replace(/^www\./, '')}` } catch { return 'Reading a web page' }
+  }
   if (tool === 'Bash') return 'Checking its work'
   return 'Looking at the code'
 }
@@ -30,10 +35,27 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - The app fills the whole screen, under the buttons at the top and a bar at the bottom. \`Screen\` keeps its content clear of both. Without it, use the safe area insets.
 - Ask only when the answer changes what you build and only Dennis can know it, one thing at a time. Then stop, and make this the last line of your answer, with two to four answers of a few words each:
 ASK: What should it feel like? | Drawn plants that react to you | A calm list
-  Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.`
+  Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.
+- When you finished a change and asked nothing, you may end with one line of two or three small things that would really make this app better, each in a few words, said the way Dennis would ask for them:
+NEXT: Make the plants sway | Add a photo of each plant
+- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely.`
 
-/** Takes a question with answers to tap out of what Claude said. */
+/** Goes before what you say when you want to hear the plan first. */
+export const PLAN = `Plan this first and change no files yet. Look at what is there, then tell Dennis in a few short, plain sentences or a short list what you would build and how it would feel to use. End with this line:
+ASK: Shall I build it? | Build it | Change the plan`
+/** What you can choose in the chat. Anything else is Claude Code's own choice. */
+export const MODELS = ['opus', 'sonnet', 'haiku'], EFFORTS = ['low', 'medium', 'high']
+
+/** What Claude has said so far, without the lines that are meant for the phone, also when one is only half there. */
+export const soFar = (text) => text.replace(/(^|\n)[ \t]*(ASK|NEXT):[\s\S]*$/, '').replace(/(^|\n)[ \t]*(A|AS|ASK|N|NE|NEX|NEXT)$/, '').trim()
+
+/** Takes a question with answers to tap, or ideas for what is next, out of what Claude said. */
 export function asked(text) {
+  const ideas = /(?:^|\n)\s*NEXT:\s*([^\n]+)\s*$/.exec(text)
+  if (ideas) {
+    const next = ideas[1].split('|').map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 3), rest = asked(text.slice(0, ideas.index).trim())
+    return rest.options || !next.length ? rest : { ...rest, next }
+  }
   const found = /(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/.exec(text)
   if (!found) return { text }
   const [question, ...options] = found[1].split('|').map((x) => x.trim()).filter(Boolean)
@@ -58,14 +80,17 @@ export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => 
   run.stdin.end()
 })
 
-/** Starts Claude for one app. `on` hears: say(text), doing(text), saved(), heard(text) when it picks up what you said, end({ ok, text }). */
-export function claude({ cwd, folder, name, session, resume, command = 'claude' }, on) {
+const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ type, data }) => ({ type: 'image', source: { type: 'base64', media_type: type, data } })), { type: 'text', text }] : text)
+
+/** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, end({ ok, text }). */
+export function claude({ cwd, folder, name, session, resume, model, effort, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
-  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages',
+  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
+    ...(MODELS.includes(model) ? ['--model', model] : []), ...(EFFORTS.includes(effort) ? ['--effort', effort] : []),
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
-  let last = '', trouble = '', over = false
+  let last = '', trouble = '', over = false, part = '', used = 0
   run.stdin.on('error', () => {})
   run.stderr.on('data', (d) => (trouble = (trouble + d).slice(-2000)))
   const saving = new Set()
@@ -73,6 +98,16 @@ export function claude({ cwd, folder, name, session, resume, command = 'claude' 
     let m
     try { m = JSON.parse(line) } catch { return }
     const parts = Array.isArray(m.message?.content) ? m.message.content : []
+    if (m.type === 'stream_event') {
+      if (m.parent_tool_use_id) return
+      if (m.event?.type === 'content_block_start') part = ''
+      if (m.event?.delta?.type === 'text_delta') on.part((part += m.event.delta.text))
+      return
+    }
+    if (m.type === 'assistant' && !m.parent_tool_use_id && m.message?.usage) {
+      const u = m.message.usage
+      used = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0)
+    }
     if (m.type === 'assistant' && !m.parent_tool_use_id) for (const p of parts) {
       if (p.type === 'text' && p.text.trim()) { last = p.text.trim(); on.say(last) }
       if (p.type === 'tool_use') {
@@ -82,13 +117,17 @@ export function claude({ cwd, folder, name, session, resume, command = 'claude' 
     }
     if (m.type === 'user' && m.isReplay) return on.heard(typeof m.message?.content === 'string' ? m.message.content : parts.map((p) => p.text ?? '').join(''))
     if (m.type === 'user') for (const p of parts) if (p.type === 'tool_result' && saving.delete(p.tool_use_id) && !p.is_error) on.saved()
+    if (m.type === 'result') {
+      const room = Math.max(0, ...Object.values(m.modelUsage ?? {}).map((x) => x.contextWindow ?? 0))
+      if (used && room) on.full(Math.min(1, used / room))
+    }
     if (m.type === 'result') on.end({ ok: !m.is_error, text: m.is_error ? String(m.result ?? m.subtype) : '' })
   })
   const gone = (why) => { if (!over) { over = true; on.gone(why) } }
   run.on('error', (e) => gone(e.message))
   run.on('close', (code) => gone(code ? trouble.trim().split('\n').pop() || `Claude stopped (${code})` : ''))
   return {
-    say: (text) => run.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: text } })}\n`),
+    say: (text, photos) => run.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: withPhotos(text, photos) } })}\n`),
     stop: () => { over = true; run.kill('SIGINT'); setTimeout(() => run.kill('SIGKILL'), 3000).unref() },
   }
 }

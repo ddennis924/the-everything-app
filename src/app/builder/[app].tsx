@@ -1,17 +1,18 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Chat, Pill } from '../../apps/builder/Chat'
 import { question } from '../../apps/builder/core'
-import { follow, line, live, lookAt, send, useLine } from '../../apps/builder/link'
+import { follow, line, live, lookAt, say, send, useLine } from '../../apps/builder/link'
+import { screenOf } from '../../apps/builder/photos'
 import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
-import { tick } from '../../kit/feel'
+import { done, tick } from '../../kit/feel'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, TextButton } from '../../kit/ui'
@@ -24,13 +25,17 @@ export default function Build() {
   useLine()
   const { app: folder } = useLocalSearchParams<{ app: string }>(), c = useColors(), top = useHeaderHeight(), { bottom } = useSafeAreaInsets(), edge = Math.max(bottom, 12)
   const l = useStore(live), state = useStore(line), app = l.app?.folder === folder ? l.app : null
-  const [talking, setTalking] = useState(false), [round, setRound] = useState(0)
+  const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null)
   useFocusEffect(useCallback(() => follow(folder), [folder]))
   const card = l.apps?.find((a) => a.folder === folder), name = app?.name ?? card?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
   const problem = l.sorry || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
   // A question opens the chat by itself, once.
   const asks = app ? question(app)?.id : undefined
   useEffect(() => { if (asks) setTalking(true) }, [asks])
+  // You feel it when Claude is done.
+  const busy = Boolean(app?.busy), was = useRef(false)
+  useEffect(() => { if (was.current && !busy) done(); was.current = busy }, [busy])
+  const versions = () => router.push({ pathname: '/builder/versions', params: { app: folder } })
   const open = useCallback(() => setTalking(true), []), close = useCallback(() => setTalking(false), [])
   const back = (id: string) => { if (send({ type: 'back', folder, id })) tick() }
 
@@ -41,9 +46,9 @@ export default function Build() {
       <Stack.Screen options={{ title: name }} />
       <View style={[s.page, { backgroundColor: c.page }]}>
         {/* The one you're making stays where it is behind an older one. */}
-        <View style={[s.page, look && s.behind]}><Stage key={`${folder} ${round}`} folder={folder} draft={app?.draft ?? null} room={room} /></View>
+        <View ref={stage} collapsable={false} style={[s.page, look && s.behind]}><Stage key={`${folder} ${round}`} folder={folder} draft={app?.draft ?? null} room={room} /></View>
         {look && <View style={[StyleSheet.absoluteFill, { backgroundColor: c.page }]}><Look key={look.id} folder={folder} id={look.id} draft={look.draft} room={{ ...room, bottom: edge + 150 }} /></View>}
-        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={[StyleSheet.absoluteFill, s.over]}>
+        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={[StyleSheet.absoluteFill, s.over, { paddingTop: top }]}>
           {look && version ? (
             <View style={[s.panel, { backgroundColor: c.card, borderColor: c.line, paddingBottom: edge }]}>
               <Body bold oneLine>{version.what}</Body>
@@ -54,7 +59,7 @@ export default function Build() {
               </View>
             </View>
           ) : talking ? (
-            <Chat app={app} problem={problem} onSend={(text) => send({ type: 'say', folder, text })} onStop={() => send({ type: 'stop', folder })} onClose={close} />
+            <Chat app={app} problem={problem} top={top} onSend={(text, more) => say(folder, text, more)} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onVersions={versions} />
           ) : (
             <View style={{ paddingHorizontal: 14, paddingBottom: edge }}><Pill app={app} problem={problem} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} /></View>
           )}
@@ -63,7 +68,7 @@ export default function Build() {
       <Bar right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [
           { icon: 'checkmark.circle', label: 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
-          { icon: 'clock.arrow.circlepath', label: 'Look at a version', onPress: () => router.push({ pathname: '/builder/versions', params: { app: folder } }) },
+          { icon: 'clock.arrow.circlepath', label: 'Look at a version', onPress: versions },
           { icon: 'eraser', label: 'Clear what I tried', onPress: () => confirm('Clear what you tried?', 'What you put into this unfinished version is removed. The finished app keeps its own.', 'Clear', () => { forgetDraft(folder); setRound(round + 1) }) },
           ...(card?.draft ? [{ icon: 'trash' as const, label: 'Throw away', onPress: () => confirm(`Throw away ${name}?`, 'The unfinished version, its chat and its older versions are gone for good. If you kept this app before, that one stays.', 'Throw away', () => { if (send({ type: 'remove', folder })) { forgetDraft(folder); router.back() } }) }] : []),
         ] },

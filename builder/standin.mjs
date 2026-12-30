@@ -2,14 +2,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export function standin({ cwd, folder }, on) {
+export function standin({ cwd, folder, model }, on) {
   const page = join(cwd, 'src/apps', folder, 'Page.tsx')
   const edit = (from, to) => writeFileSync(page, readFileSync(page, 'utf8').replace(from, to))
   let timers = []
   const later = (ms, f) => timers.push(setTimeout(f, ms))
   return {
-    say(text) {
+    say(text, photos) {
       const at = [], step = (f) => at.push(f)
+      if (/^who are you/i.test(text)) return later(100, () => { on.say(model ?? 'the usual one'); on.end({ ok: true, text: '' }) })
       if (/^ask me/i.test(text)) {
         on.doing('Thinking')
         return later(100, () => { on.say('Here is a start.\nASK: Which color? | Green | Blue'); on.end({ ok: true, text: '' }) })
@@ -50,7 +51,11 @@ export function Counter() {
       on.heard(text)
       on.doing('Looking at the code')
       at.forEach((f, i) => later(120 * (i + 1), () => { on.doing('Changing the screen'); f(); on.saved() }))
-      later(120 * (at.length + 1), () => { on.say(at.length ? 'Done. Have a look.' : 'Tell me what to change.'); on.end({ ok: true, text: '' }) })
+      // It speaks bit by bit, as the real one does.
+      const say = at.length ? 'Done. Have a look.\nNEXT: Make the words bigger | Add a counter' : /^plan this first/i.test(text) ? '## What I would do\n- Put a **counter** on the page\n- Keep the rest as it is\nASK: Shall I build it? | Build it | Change the plan' : photos?.length ? `I see ${photos.length} photo.` : 'Tell me what to change.'
+      const bits = say.match(/\S+\s*/g)
+      bits.forEach((_, i) => later(120 * (at.length + 1) + i * 40, () => on.part(bits.slice(0, i + 1).join(''))))
+      later(120 * (at.length + 1) + bits.length * 40, () => { on.say(say); on.full(0.12); on.end({ ok: true, text: '' }) })
     },
     stop() { timers.forEach(clearTimeout); timers = [] },
   }

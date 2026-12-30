@@ -18295,12 +18295,40 @@ const rules = {
 			} }, (d, { show }) => ({
 				...d,
 				home: show
+			})),
+			choose_model: action("Chooses which Claude builds the apps, and how long it thinks. It starts with the next thing the person says in the Builder.", {
+				model: {
+					kind: "text",
+					options: [
+						"Automatic",
+						"Opus",
+						"Sonnet",
+						"Haiku"
+					],
+					about: "Opus is the most capable, Sonnet is quicker, Haiku is the quickest. Automatic is the usual choice."
+				},
+				effort: {
+					kind: "text",
+					options: [
+						"Automatic",
+						"Low",
+						"Medium",
+						"High"
+					],
+					about: "High thinks longer and uses more of the plan. Automatic is the usual choice."
+				}
+			}, (d, { model, effort }) => ({
+				...d,
+				model: model ?? d.model,
+				effort: effort ?? d.effort
 			}))
 		},
 		setup: (d) => ({
 			waiting_to_start: d.wishes,
 			unfinished: d.drafts?.map((x) => x.name),
-			unfinished_on_home_screen: d.home
+			unfinished_on_home_screen: d.home,
+			model: d.model,
+			effort: d.effort
 		}),
 		outcome: (d) => d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(", ")}.` : "Nothing is waiting to be built.",
 		lines: (a, b) => [
@@ -18318,12 +18346,24 @@ const rules = {
 				what: "Unfinished apps on the home screen",
 				was: a.home ? "Shown" : "Hidden",
 				now: b.home ? "Shown" : "Hidden"
+			}],
+			...a.model === b.model ? [] : [{
+				what: "Claude that builds",
+				was: a.model,
+				now: b.model
+			}],
+			...a.effort === b.effort ? [] : [{
+				what: "How long it thinks",
+				was: a.effort,
+				now: b.effort
 			}]
 		],
 		restore: (before) => (d) => ({
 			...d,
 			wishes: before.wishes,
-			home: before.home
+			home: before.home,
+			model: before.model,
+			effort: before.effort
 		}),
 		shares: "the names of your unfinished apps, and what you asked for"
 	}

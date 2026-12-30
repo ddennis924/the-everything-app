@@ -4,39 +4,48 @@ import type { Packed } from './run'
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
 
 export interface Card { folder: string; name: string; symbol: SFSymbol; color: string; /** Not finished, or a finished one with changes you're trying. */ draft: boolean }
-export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true }
+export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true; /** What Claude did before it said this. */ steps?: string[]; /** The version this led to. */ made?: string; /** Ideas for what is next, to tap. */ next?: string[]; /** How many photos came with it. */ photos?: number; /** You wanted to hear the plan first. */ plan?: true; /** It went wrong, and may work the next time. */ again?: true }
 export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number; /** The version it was made from. */ from?: string; /** The empty page a new app starts with. */ empty?: true }
 export interface Draft extends Packed { /** The same code always has the same one. */ id: string }
-export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null }
+export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null; /** What Claude did since it last said something. */ steps?: string[]; /** What it is saying right now. */ part?: string; /** When it began. */ since?: number; /** How much of the conversation Claude can hold is used, up to 1. */ full?: number }
 export interface KeptFile { path: string; /** Null takes the file away. */ text: string | null }
 export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[] }
 
 export type Heard =
-  | { type: 'apps'; apps: Card[] }
-  | ({ type: 'app' } & Open)
+  | { type: 'apps'; apps: Card[]; can?: string[] }
+  | ({ type: 'app'; /** How long it has been at work. */ going?: number } & Open)
+  | { type: 'steps'; folder: string; steps: string[] }
+  | { type: 'part'; folder: string; text: string }
+  | { type: 'full'; folder: string; full: number }
+  | { type: 'made'; folder: string; id: number; made: string }
+  | { type: 'photo'; folder: string; id: number; n: number; data: string }
   | { type: 'chat'; folder: string; entry: Entry }
   | { type: 'heard'; folder: string; id: number }
   | { type: 'look'; folder: string; id: string; draft: Draft }
-  | { type: 'busy'; folder: string; busy: string }
+  | { type: 'busy'; folder: string; busy: string; going?: number }
   | { type: 'draft'; folder: string; draft: Draft }
   | { type: 'versions'; folder: string; versions: Version[]; at: string | null }
   | ({ type: 'finished' } & Finished)
   | { type: 'sorry'; folder?: string; about: string; message: string }
 
-export interface Live { apps: Card[] | null; app: Open | null; /** Something that went wrong, in words. */ sorry: string }
-export const nothing: Live = { apps: null, app: null, sorry: '' }
+export interface Live { apps: Card[] | null; app: Open | null; /** Something that went wrong, in words. */ sorry: string; /** What this server understands beyond the first version. The phone shows only what works. */ can: string[] }
+export const nothing: Live = { apps: null, app: null, sorry: '', can: [] }
 
-export function hear(l: Live, m: Heard): Live {
-  if (m.type === 'apps') return { ...l, apps: m.apps }
-  if (m.type === 'app') { const { type: _, ...app } = m; return { ...l, app, sorry: '' } }
+export function hear(l: Live, m: Heard, now = Date.now()): Live {
+  if (m.type === 'apps') return { ...l, apps: m.apps, can: m.can ?? [] }
+  if (m.type === 'app') { const { type: _, going = 0, ...app } = m; return { ...l, app: { ...app, since: now - going }, sorry: '' } }
   if (m.type === 'sorry') return { ...l, sorry: m.message }
   if (!l.app || l.app.folder !== m.folder) return l
   const app = l.app
   switch (m.type) {
-    case 'chat': return { ...l, sorry: '', app: { ...app, chat: app.chat.some((e) => e.id === m.entry.id) ? app.chat : [...app.chat, m.entry] } }
+    case 'chat': return { ...l, sorry: '', app: { ...app, ...(m.entry.who === 'claude' && { steps: [], part: '' }), chat: app.chat.some((e) => e.id === m.entry.id) ? app.chat : [...app.chat, m.entry] } }
     case 'heard': return { ...l, app: { ...app, chat: app.chat.map((e) => (e.id === m.id ? { ...e, waiting: undefined } : e)) } }
     case 'look': return { ...l, sorry: '', app: { ...app, look: { id: m.id, draft: m.draft } } }
-    case 'busy': return { ...l, app: { ...app, busy: m.busy } }
+    case 'busy': return { ...l, app: { ...app, busy: m.busy, ...(m.going !== undefined ? { since: now - m.going } : !app.busy && { since: now }), ...(!m.busy && { steps: [], part: '' }) } }
+    case 'steps': return { ...l, app: { ...app, steps: m.steps } }
+    case 'part': return { ...l, app: { ...app, part: m.text } }
+    case 'full': return { ...l, app: { ...app, full: m.full } }
+    case 'made': return { ...l, app: { ...app, chat: app.chat.map((e) => (e.id === m.id ? { ...e, made: m.made } : e)) } }
     case 'draft': return { ...l, app: { ...app, draft: m.draft } }
     case 'versions': return { ...l, app: { ...app, versions: m.versions, at: m.at } }
     default: return l
@@ -82,7 +91,10 @@ export function listed(file: 'index.ts' | 'rules.ts', text: string, folder: stri
     : next.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${/^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)}: ${folder} }`)
 }
 
+/** Who builds. Automatic leaves it to Claude Code. */
+export const MODELS = ['Automatic', 'Opus', 'Sonnet', 'Haiku'] as const, EFFORTS = ['Automatic', 'Low', 'Medium', 'High'] as const
+
 /** What you asked for in Ask, waiting for the server. */
 export interface Wish { name: string; wish: string }
-export interface Data { wishes: Wish[]; /** Drafts, for the home screen. */ drafts: Pick<Card, 'folder' | 'name' | 'symbol' | 'color'>[]; /** Show unfinished apps on the home screen. */ home: boolean }
-export const empty: Data = { wishes: [], drafts: [], home: true }
+export interface Data { wishes: Wish[]; /** Drafts, for the home screen. */ drafts: Pick<Card, 'folder' | 'name' | 'symbol' | 'color'>[]; /** Show unfinished apps on the home screen. */ home: boolean; model: (typeof MODELS)[number]; /** How long Claude thinks. */ effort: (typeof EFFORTS)[number] }
+export const empty: Data = { wishes: [], drafts: [], home: true, model: 'Automatic', effort: 'Automatic' }

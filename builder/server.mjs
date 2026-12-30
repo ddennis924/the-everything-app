@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { asked, claude, nameFor } from './agent.mjs'
+import { asked, claude, EFFORTS, MODELS, nameFor, PLAN, soFar } from './agent.mjs'
 import { create, folderFor, list, register } from './apps.mjs'
 
 const require = createRequire(import.meta.url)
@@ -19,6 +19,16 @@ const run = promisify(execFile)
 const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest())
 const FOLDER = /^[a-z]{2,24}$/
 const TRIES = 3
+/** What this server understands beyond the first version, so that the phone shows only what works. */
+const CAN = ['photos', 'plan', 'model']
+/** A photo as it comes from the phone. What it is, is read from the photo itself. */
+function photo(data) {
+  const b = Buffer.from(String(data), 'base64'), is = (...n) => n.every((x, i) => b[i] === x)
+  const type = is(0xff, 0xd8, 0xff) ? 'image/jpeg' : is(0x89, 0x50, 0x4e, 0x47) ? 'image/png' : null
+  if (!type) throw new Error("That photo can't be read. Try another one.")
+  if (b.length > 5 * 1024 * 1024) throw new Error('That photo is too big.')
+  return { type, data: b.toString('base64') }
+}
 
 /**
  * `repo` is a checkout with its packages installed. `home` is where the unfinished apps go.
@@ -45,7 +55,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
 
   class App {
     constructor(folder, dir) {
-      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now() })
+      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now(), /** What Claude did since it last said something. */ steps: [], /** What it is saying right now. */ part: '', since: 0 })
       this.saved = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : { chat: [], versions: [], at: null, session: randomUUID(), started: false }
       this.name = JSON.parse(readFileSync(join(dir, 'src/apps', folder, 'app.json'), 'utf8')).name
     }
@@ -54,10 +64,24 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       renameSync(`${this.file}.new`, this.file)
     }
     say(who, words, more) {
-      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, at: Date.now(), ...(who === 'claude' ? asked(words) : { text: words }), ...more }
+      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, at: Date.now(), ...(who === 'claude' ? asked(words) : { text: words }), ...(who === 'claude' && this.steps.length && { steps: this.steps }), ...more }
+      if (who === 'claude') { this.steps = []; this.part = '' }
       this.saved.chat = [...this.saved.chat, entry].slice(-400)
       this.save()
       tell(this.folder, { type: 'chat', folder: this.folder, entry })
+      return entry
+    }
+    /** One more thing Claude does. */
+    step(what) {
+      this.set(what)
+      if (this.steps.at(-1) === what) return
+      this.steps = [...this.steps, what].slice(-60)
+      tell(this.folder, { type: 'steps', folder: this.folder, steps: this.steps })
+    }
+    /** What Claude is saying, a few times a second. */
+    says(text) {
+      this.part = soFar(text)
+      this.saying ??= setTimeout(() => { this.saying = null; if (this.part) tell(this.folder, { type: 'part', folder: this.folder, text: this.part }) }, 120)
     }
     /** What you said while Claude was at work is waiting until Claude reads it. Without `words`, all of it was read. */
     heard(words) {
@@ -72,12 +96,14 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     goesOn() { if (this.over) { this.over = false; this.heard() } }
     set(busy) {
       if (busy === this.busy) return
+      if (!this.busy) this.since = Date.now()
       this.busy = busy
+      if (!busy) { this.steps = []; this.part = '' }
       if (busy) working.add(this.folder); else working.delete(this.folder)
-      tell(this.folder, { type: 'busy', folder: this.folder, busy })
+      tell(this.folder, { type: 'busy', folder: this.folder, busy, ...(busy && { going: Date.now() - this.since }) })
     }
     state() {
-      return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft }
+      return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft, steps: this.steps, part: this.part, going: this.busy ? Date.now() - this.since : 0, full: this.saved.full ?? 0 }
     }
     /** Sends what the files say now. Halfway through a change they may not fit together, and then the last one stays. */
     show() {
@@ -99,11 +125,17 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       clearTimeout(this.waiting)
       this.waiting = setTimeout(() => this.show(), 250)
     }
-    work(text) {
+    work(text, photos = []) {
       this.used = Date.now()
-      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started }, {
-        say: (t) => { this.goesOn(); this.say('claude', t) },
-        doing: (t) => { this.goesOn(); this.set(t) },
+      const { model, effort } = this.saved, how = `${model} ${effort}`
+      // Another model starts with the next thing you say. The conversation goes along.
+      if (this.worker && !this.busy && this.how !== how) { this.worker.stop(); this.worker = null }
+      if (!this.worker) this.how = how
+      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started, model, effort }, {
+        say: (t) => { this.goesOn(); this.began(); this.say('claude', t) },
+        doing: (t) => { this.goesOn(); this.began(); this.step(t) },
+        part: (t) => { this.goesOn(); this.says(t) },
+        full: (share) => { this.saved.full = share; tell(this.folder, { type: 'full', folder: this.folder, full: share }) },
         heard: (t) => this.heard(t),
         saved: () => this.soon(),
         end: ({ ok, text }) => void this.ended(ok, text).catch((e) => this.trouble(e)),
@@ -114,15 +146,17 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       })
       this.set('Thinking')
       this.over = false
-      this.worker.say(text)
+      this.worker.say(text, photos)
     }
+    /** From here on the conversation exists, also when you stop it before it is done. */
+    began() { if (!this.saved.started) { this.saved.started = true; this.save() } }
     trouble(e) {
       this.heard()
       this.set('')
-      this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`)
+      this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`, { again: true })
     }
     async ended(ok, text) {
-      if (!this.saved.started) { this.saved.started = true; this.save() }
+      this.began()
       this.used = Date.now()
       this.over = true
       if (!ok) return this.trouble(new Error(text || 'Claude stopped early.'))
@@ -169,6 +203,12 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       const from = this.saved.at
       this.saved.at = await git(this.dir, 'rev-parse', 'HEAD')
       this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now(), ...(from ? { from } : { empty: true }) }].slice(-100)
+      // The answer it came with leads to it.
+      const last = this.saved.chat.findLast((e) => e.who === 'claude')
+      if (last && !last.made) {
+        last.made = this.saved.at
+        tell(this.folder, { type: 'made', folder: this.folder, id: last.id, made: last.made })
+      }
       this.save()
       tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
       tell(null, apps()) // Its icon may be another one now.
@@ -250,7 +290,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     const work = join(home, 'work'), drafts = existsSync(work) ? readdirSync(work).filter((f) => existsSync(join(work, f, 'src/apps', f, 'app.json'))) : []
     const card = (root, f) => { const { name, symbol, color } = JSON.parse(readFileSync(join(root, 'src/apps', f, 'app.json'), 'utf8')); return { folder: f, name, symbol, color } }
     const done = list(repo)
-    return { type: 'apps', apps: [...drafts.map((f) => ({ ...card(join(work, f), f), draft: true })), ...done.filter((a) => !drafts.includes(a.folder)).map((a) => ({ ...a, draft: false }))] }
+    return { type: 'apps', can: CAN, apps: [...drafts.map((f) => ({ ...card(join(work, f), f), draft: true })), ...done.filter((a) => !drafts.includes(a.folder)).map((a) => ({ ...a, draft: false }))] }
   }
 
   const does = {
@@ -261,7 +301,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       p.send(app.state())
     },
     close(p) { p.folder = null },
-    async new(p, { name, wish }) {
+    async new(p, { name, wish, ...how }) {
       const text = String(name ?? '').trim().slice(0, 40) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
       if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
       if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
@@ -276,21 +316,33 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       p.folder = folder
       p.send(app.state())
       tell(null, apps())
-      if (String(wish ?? '').trim()) await does.say(p, { folder, text: wish })
+      if (String(wish ?? '').trim()) await does.say(p, { ...how, folder, text: wish })
     },
-    async say(_, { folder, text }) {
-      const app = await get(folder), words = String(text).trim().slice(0, 8000)
+    async say(_, { folder, text, photos: sent, plan, model, effort }) {
+      const app = await get(folder), photos = (Array.isArray(sent) ? sent : []).slice(0, 4).map(photo), words = String(text ?? '').trim().slice(0, 8000) || (photos.length ? 'Have a look at this.' : '')
       if (!words) return
-      app.say('you', words, app.busy && { waiting: true })
+      if (model !== undefined) app.saved.model = MODELS.includes(model) ? model : undefined
+      if (effort !== undefined) app.saved.effort = EFFORTS.includes(effort) ? effort : undefined
+      const said = app.say('you', words, { ...(app.busy && { waiting: true }), ...(plan && { plan: true }), ...(photos.length && { photos: photos.length }) })
+      if (photos.length) mkdirSync(join(home, 'photos', folder), { recursive: true })
+      photos.forEach((f, i) => writeFileSync(join(home, 'photos', folder, `${said.id}-${i}`), Buffer.from(f.data, 'base64')))
       app.tries = 0
       const before = app.told ? `${app.told}\n\n` : ''
       app.told = ''
-      app.work(before + words)
+      app.work(before + (plan ? `${PLAN}\n\n` : '') + words, photos)
+    },
+    /** A photo you sent before. */
+    async photo(p, { folder, id, n }) {
+      await get(folder)
+      const file = join(home, 'photos', folder, `${Number(id)}-${Number(n)}`)
+      if (existsSync(file)) p.send({ type: 'photo', folder, id, n, data: readFileSync(file).toString('base64') })
     },
     async stop(_, { folder }) {
-      const app = await get(folder)
+      const app = await get(folder), { part, steps } = app
+      // What it had said and done until then stays in the chat.
+      if (part) app.say('claude', part)
       app.stop()
-      app.say('note', 'Stopped.')
+      app.say('note', 'Stopped.', !part && steps.length > 0 && { steps })
     },
     async look(p, { folder, id }) { p.send({ type: 'look', folder, id, draft: await (await get(folder)).look(id) }) },
     async back(_, { folder, id }) { await (await get(folder)).back(id) },
@@ -331,13 +383,14 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       await git(repo, 'worktree', 'remove', '--force', app.dir)
       await git(repo, 'branch', '-D', `draft/${folder}`)
       rmSync(app.file, { force: true })
+      rmSync(join(home, 'photos', folder), { recursive: true, force: true })
       for (const q of people) if (q.folder === folder) q.folder = null
       tell(null, apps())
     },
   }
 
   const http = createServer((_, res) => res.writeHead(200, { 'content-type': 'text/plain' }).end('The builder is running.\n'))
-  const sockets = new WebSocketServer({ server: http, maxPayload: 1 << 20 })
+  const sockets = new WebSocketServer({ server: http, maxPayload: 32 << 20 })
   sockets.on('connection', (ws) => {
     const p = { folder: null, send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) }
     let known = false, alive = true, line = Promise.resolve()

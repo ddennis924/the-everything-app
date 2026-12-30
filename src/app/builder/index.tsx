@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { Composer } from '../../apps/builder/Chat'
+import { Composer } from '../../apps/builder/Composer'
 import type { Card } from '../../apps/builder/core'
-import { follow, line, live, start, useLine } from '../../apps/builder/link'
+import { follow, line, live, start, useLine, type More } from '../../apps/builder/link'
 import { door, store } from '../../apps/builder/store'
 import { openAsk, TabBar } from '../../kit/nav'
 import { useStore } from '../../kit/store'
@@ -18,13 +18,13 @@ export default function Builder() {
   const way = useStore(door), state = useStore(line), { apps } = useStore(live), { wishes, drafts } = useStore(store)
   const [making, setMaking] = useState(''), [problem, setProblem] = useState(''), busy = useRef(false)
 
-  const make = async (name: string, wish: string) => {
+  const make = async (name: string, wish: string, more?: More) => {
     if (busy.current) return
     busy.current = true
     setProblem('')
     setMaking(name || 'your app')
     try {
-      const app = await start(name, wish)
+      const app = await start(name, wish, more)
       open(app.folder)
     } catch (e) {
       setProblem((e as Error).message)
@@ -45,7 +45,7 @@ export default function Builder() {
   const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? []
   return (
     <>
-      <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={(t) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } void make('', t); return true }} /></View> : undefined}>
+      <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={(t, more) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } void make('', t, more); return true }} /></View> : undefined}>
         {problem !== '' && <Notice warning>{problem}</Notice>}
         {state === 'refused' && <Notice warning action="Connect again" onPress={() => router.push('/builder/connect')}>Your server doesn't accept this iPhone any more.</Notice>}
         {making ? (

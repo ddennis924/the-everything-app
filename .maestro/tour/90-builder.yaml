@@ -76,6 +76,34 @@ appId: app.everything.q7m4x2
 - assertVisible: Tapped 2
 - waitForAnimationToEnd
 - takeScreenshot: pictures/95-builder-chat
+# What it did unfolds. Claude can look at the app with you, and the chat can take the whole screen.
+- tapOn: Changing the screen and 2 more
+- tapOn: Add
+- extendedWaitUntil:
+    visible: This screen
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95a-builder-add
+- tapOn: This screen
+- extendedWaitUntil:
+    visible: Take photo 1 away
+    timeout: 20000
+- takeScreenshot: pictures/95a-builder-photo
+- tapOn: Send
+- extendedWaitUntil:
+    visible: I see 1 photo.
+    timeout: 15000
+- tapOn: Make the chat bigger
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95a-builder-tall
+- tapOn: Model, Automatic
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95a-builder-model
+- tapOn: Opus, the most capable
+- extendedWaitUntil:
+    visible: Model, Opus
+    timeout: 10000
+- tapOn: Make the chat smaller
 # A question comes with answers to tap.
 - tapOn: Say what to change.*
 - inputText: Ask me something
