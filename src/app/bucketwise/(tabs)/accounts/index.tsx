@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
+import { NO_CANADA, banks, connect, disconnect, openSignIn, refresh } from '../../../../apps/bucketwise/banks'
 import { accountName } from '../../../../apps/bucketwise/core/accounts'
 import { connectedTwice } from '../../../../apps/bucketwise/core/sort'
 import { isBucket, savedFor } from '../../../../apps/bucketwise/core/plan'
@@ -47,7 +47,7 @@ export default function AccountsScreen() {
             <ActionRow label="Add your Plaid keys" onPress={() => router.push('/bucketwise/keys')} />
           </Section>
         ) : pending ? (
-          <Section title="Finish signing in" footer="Your accounts appear here by themselves once you finish on Plaid's page.">
+          <Section title="Finish signing in" footer={`Your accounts appear here by themselves once you finish on Plaid's page.${pending.noCanada ? ` ${NO_CANADA}` : ''}`}>
             <ActionRow label="Open Plaid's page" onPress={() => openSignIn(pending.url)} />
             <ActionRow label="Cancel" danger onPress={() => store.set(setPending(null))} />
           </Section>
