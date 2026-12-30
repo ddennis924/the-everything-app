@@ -8,19 +8,26 @@ to=${1:-} mac=${2:-xcode-27} branch=${3:-main}
 case $to in simulator | testflight) ;; *) sed -n '2,5s/^# //p' "$0"; exit 2 ;; esac
 cd "$(dirname "$0")/.."
 api="repos/{owner}/{repo}"
-jobs() { gh api "$api/actions/runs/$run/jobs?per_page=100" -q ".jobs[] | $1"; }
+try=1
+# The measurement at rest goes on after the result is known, so it isn't waited for.
+jobs() { gh api "$api/actions/runs/$run/attempts/$try/jobs?per_page=100" -q ".jobs[] | select(.name != \"rest\") | $1"; }
+finished() {
+  [ "$(gh api "$api/actions/runs/$run/attempts/$try" -q .status 2>/dev/null)" = completed ] && return
+  [ "$to" = simulator ] && [ "$(jobs 'select(.name == "pictures") | .status' 2>/dev/null)" = completed ]
+}
 run=$(gh workflow run iphone.yml -f to="$to" -f mac="$mac" --ref "$branch" 2>&1 | grep -oE '[0-9]+$') || { echo "GitHub didn't start the build."; exit 1; }
-for try in $(seq 25); do
+while :; do
   echo "$(date +%T) run $run on $mac"
-  # After a restart, GitHub needs a moment before the run counts as running again.
-  until [ "$(gh api "$api/actions/runs/$run" -q "select(.run_attempt >= $try) | .status" 2>/dev/null)" = completed ]; do sleep 20; done
+  until finished; do sleep 20; done
   # Without a Mac there are no steps yet. With steps, it was stopped or ran out of time, and would again.
   dropped=$(jobs 'select(.conclusion == "cancelled" and (.steps | length) == 0) | .name')
   failed=$(jobs 'select(.conclusion == "failure" or (.conclusion == "cancelled" and (.steps | length) > 0)) | .name')
   [ -n "$dropped" ] && [ -z "$failed" ] || break
-  [ "$try" -lt 25 ] || { echo 'No Mac was free. Try the other kind.'; exit 1; }
+  [ $try -lt 25 ] || { echo 'No Mac was free. Try the other kind.'; exit 1; }
   echo "$(date +%T) no Mac was free for: $(echo $dropped)"
+  until [ "$(gh api "$api/actions/runs/$run/attempts/$try" -q .status 2>/dev/null)" = completed ]; do sleep 5; done
   gh api -X POST "$api/actions/runs/$run/rerun-failed-jobs" --silent || exit 1
+  try=$((try + 1))
 done
 jobs 'select(.conclusion != "skipped") | "\(.name): \(.conclusion), \(((.completed_at | fromdate) - (.started_at | fromdate)) / 60 | round) min"'
 for id in $(jobs 'select(.conclusion == "failure" or .conclusion == "cancelled") | .id'); do
@@ -32,4 +39,8 @@ if [ "$to" = simulator ]; then
   out=$(mktemp -d)
   git fetch -q --depth 1 origin pictures && git archive FETCH_HEAD | tar -x -C "$out" && git log -1 --format=%s FETCH_HEAD && echo "Pictures and logs: $out"
 fi
-[ "$(gh api "$api/actions/runs/$run" -q .conclusion)" = success ]
+# Good only when what matters ran and nothing went wrong.
+[ -z "$failed$dropped" ] && case $to in
+  simulator) [ "$(jobs 'select((.name == "light" or .name == "dark") and .conclusion == "success") | .name' | wc -l | tr -d ' ')" = 2 ] ;;
+  testflight) [ "$(jobs 'select(.name == "testflight") | .conclusion')" = success ] ;;
+esac

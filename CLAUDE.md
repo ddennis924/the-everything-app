@@ -67,7 +67,10 @@ A simulator run does only what is left to do, and works that out by itself:
 - A part of the tour that passed today on the same app, with the same steps, isn't run again. So after fixing a step in one part, start a new run: it runs that part alone. After a change to the app, every part runs.
 - A run passes only when every part has passed on that exact app, in light and dark. That is the run TestFlight needs.
 - If one part needs what another did, its file says so: `# Needs: 2-sort`.
+- How hard the app works at rest is measured after a tour passed, once for each version of the app. Nothing waits for it. It ends up in `rest/rest.txt` on the `pictures` branch.
 - A new simulator run stops an older one on the same branch and kind of Mac.
+
+And:
 
 - Add `macos-latest` when no Mac with Xcode 27 is free. Apple requires Xcode 27 from April 2027.
 - Look for a run in progress first, and run the script in the background: it can take most of an hour, and longer when no Mac is free.
