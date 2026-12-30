@@ -74,8 +74,8 @@ jobs:
           npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file "$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute | tail -n 1)" \
             --bundle-output "$RUNNER_TEMP/main.js" --assets-dest javascript
           node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -O -w -out javascript/main.jsbundle "$RUNNER_TEMP/main.js"
-        # The tour asks a stand-in for Claude and for news, .maestro/claude.mjs.
-        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600', EXPO_PUBLIC_TEST_FEEDS: 'http://localhost:4600' }
+        # The tour asks a stand-in for Claude, .maestro/claude.mjs.
+        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600' }
       # The list of what is in the app, which the part that takes updates starts from.
       - run: |
           mkdir javascript/EXUpdates.bundle

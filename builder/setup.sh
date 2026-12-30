@@ -62,17 +62,28 @@ sudo systemctl restart everything-builder.service
 for _ in $(seq 120); do curl -fsS "http://127.0.0.1:$PORT" >/dev/null 2>&1 && break; sleep 5; done
 curl -fsS "http://127.0.0.1:$PORT" || { sudo journalctl -u everything-builder -n 30 --no-pager; echo "It didn't start. Send the lines above to Claude."; exit 1; }
 
-NAME=$(hostname -s)
-say "One pass is left to make"
-cat <<TEXT
-exe.dev only lets you in through its front door with a pass. On your iPhone, open https://exe.dev/api and run:
+NAME=${VM:-$(hostname -s)}
+if [ ! -s "$KEEP/pass" ]; then
+  say "One pass is left to make"
+  cat <<TEXT
+exe.dev only lets you in through its front door with a pass. On your iPhone, open
+https://exe.dev/api in another tab and run this there:
 
   ssh-key generate-api-key --vm=$NAME --ports=$PORT --label=everything-builder
 
 Copy the pass it gives you and paste it here. You won't see it while you paste.
 TEXT
-read -rsp "Pass: " PASS </dev/tty; echo
-code() { NAME=$NAME PORT=$PORT PASS=$PASS KEY=$(cat "$KEEP/key") node -e "const e=process.env;console.log('evb1.'+Buffer.from(JSON.stringify({u:'wss://'+e.NAME+'.exe.xyz:'+e.PORT,k:e.KEY,p:e.PASS.trim()})).toString('base64url'))"; }
-if curl -fsS -m 20 -H "X-Exedev-Authorization: Bearer $PASS" "https://$NAME.exe.xyz:$PORT" 2>/dev/null | grep -q 'builder is running'; then say "It works from outside too"; else echo "The pass didn't open the door from here. The code below may still work."; fi
-say "Copy this code and paste it in Everything: Builder, then Connect your server"
-code
+  read -rsp "Pass: " PASS </dev/tty; echo
+  (umask 077; printf '%s' "$PASS" | tr -d '[:space:]' > "$KEEP/pass")
+fi
+CODE=$(NAME=$NAME PORT=$PORT PASS=$(cat "$KEEP/pass") KEY=$(cat "$KEEP/key") node -e "const e=process.env;console.log('evb1.'+Buffer.from(JSON.stringify({u:'wss://'+e.NAME+'.exe.xyz:'+e.PORT,k:e.KEY,p:e.PASS})).toString('base64url'))")
+
+say "Trying it the way your iPhone will, with the real Claude. This takes a minute or two"
+if ! PROVE=$CODE node "$HOME_DIR/code/builder/prove.mjs"; then
+  echo "To enter the pass again: rm $KEEP/pass && bash b.sh"
+  exit 1
+fi
+say "Keep this for the Builder on your iPhone. It is a key, so don't send it to anyone, Claude included"
+echo "$CODE"
+echo
+echo "To see it again later: bash b.sh"
