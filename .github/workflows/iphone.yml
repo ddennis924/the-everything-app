@@ -87,14 +87,13 @@ jobs:
           for look in light dark; do
             xcrun simctl ui "$PHONE" appearance "$look"
             mkdir -p "tour/$look/pictures"
-            # One part stopping doesn't keep the others from running.
+            # One part stopping doesn't keep the others from running. The tool can also hang when the simulator drops it, so each part gets 12 minutes.
             for part in "$GITHUB_WORKSPACE"/.maestro/tour/*.yaml; do
-              (cd "tour/$look" && "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$part" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee -a log.txt) || failed=1
+              (cd "tour/$look" && perl -e 'alarm shift; exec @ARGV' 720 "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$part" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee -a log.txt) || failed=1
               # The first part picks the example. If it never got there, the others can only fail, slowly.
-              [ -n "$(find ~/.maestro/tests -name 02-month.png)" ] || { stuck=1; failed=1; break; }
+              find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
+              [ -f "tour/$look/02-month.png" ] || { failed=1; break 2; }
             done
-            find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
-            [ -z "${stuck:-}" ] || break
           done
           exit "${failed:-0}"
       - uses: actions/upload-artifact@v7
