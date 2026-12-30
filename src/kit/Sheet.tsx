@@ -17,7 +17,7 @@ export function Sheet({ title, onClose, onSave, children }: { title: string; onC
           </GlassTile>
           <Body bold oneLine style={s.title}>{title}</Body>
           {onSave ? (
-            <GlassTile label="Save" onPress={onSave} style={[s.button, { backgroundColor: deep }]}>
+            <GlassTile label="Save" onPress={onSave} tint={deep} style={s.button}>
               <Glyph name="checkmark" size={18} color="#ffffff" />
             </GlassTile>
           ) : <View style={s.button} />}
