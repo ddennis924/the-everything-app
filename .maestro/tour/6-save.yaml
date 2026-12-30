@@ -53,6 +53,11 @@ appId: app.everything.q7m4x2
 - tapOn: Save
 - assertVisible: .*of \$650
 - takeScreenshot: pictures/18-group-saved
+# The sheet has to be where it was. On iOS 27 it once moved down a bit with every number typed on top of it, so "Edit this group" is tapped by its place.
+- tapOn:
+    point: 50%,65%
+- assertVisible: Planned each month
+- tapOn: Cancel
 - tapOn: Close
 - tapOn: Income
 - tapOn: Day job.*

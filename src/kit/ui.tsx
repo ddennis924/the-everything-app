@@ -5,16 +5,36 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { HeaderHeightContext } from 'expo-router/react-navigation'
+import { HeaderHeightContext, useIsFocused } from 'expo-router/react-navigation'
 import { Children, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
-import { createStore } from './store'
+import { createStore, useStore } from './store'
 import { GLOW, Look, SERIF, useColors, useDark, useHexColors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
 // Content stays quiet. Glass belongs to what floats above it (bars, tabs, sheets, menus and a few big choices), and iOS draws that.
+
+/** The pages in view, the one on top last. A sheet leaves the page under it in view. */
+const pages = createStore<object[]>([])
+/** Whether a page makes room for the keyboard: only the one on top. On iOS 27, React Native otherwise also moves the pages under a
+ *  sheet each time a number is typed in it, and doesn't move them all the way back. It never changes while the keyboard is up. */
+function useKeyboardRoom() {
+  const here = useIsFocused(), [me] = useState(() => ({})), all = useStore(pages), [on, setOn] = useState(true)
+  useEffect(() => {
+    if (!here) return
+    pages.set((p) => [...p, me])
+    return () => pages.set((p) => p.filter((x) => x !== me))
+  }, [here, me])
+  const want = here && !(all.includes(me) && all.at(-1) !== me)
+  useEffect(() => {
+    if (!Keyboard.isVisible?.()) return setOn(want)
+    const sub = Keyboard.addListener('keyboardDidHide', () => setOn(want))
+    return () => sub.remove()
+  }, [want])
+  return on
+}
 
 export function Screen({
   children,
@@ -39,6 +59,7 @@ export function Screen({
   const { height } = useWindowDimensions(), { bottom } = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
   const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
+  const room = useKeyboardRoom()
   const page = useRef<ScrollViewInstance>(null), size = useRef({ page: 0, window: 0 })
   const top = -(useContext(HeaderHeightContext) ?? 0)
   // `scrollToOverflowEnabled` stops the keyboard from pushing the top of a page under its title bar: React Native forgets
@@ -76,7 +97,7 @@ export function Screen({
       style={glow ? { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') } : { backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
       contentContainerStyle={[s.screen, footSize > 0 && { paddingBottom: footSize + 24 }]}
       contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
+      automaticallyAdjustKeyboardInsets={room}
       scrollToOverflowEnabled
       maintainVisibleContentPosition={holdFrom === undefined ? undefined : { minIndexForVisible: holdFrom }}
       keyboardDismissMode="interactive"
