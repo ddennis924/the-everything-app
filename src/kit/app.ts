@@ -37,3 +37,5 @@ export const alone = Boolean(process.env.EXPO_PUBLIC_ONLY)
 export const copied = createStore(false)
 /** The folders of the apps with `page`. `src/apps/index.ts` fills this in. */
 export const openable = createStore<string[]>([])
+/** Where an app can be changed while you use it. Whatever can do that fills this in, once it is set up. */
+export const changeIt = createStore<((folder: string) => Href) | null>(null)

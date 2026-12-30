@@ -1,7 +1,8 @@
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
-import { Stack, router, type NativeStackNavigationOptions } from 'expo-router'
-import { alone } from './app'
+import { Stack, router, useSegments, type NativeStackNavigationOptions } from 'expo-router'
+import { alone, changeIt, openable } from './app'
 import { Bar, type BarButton } from './bar'
+import { useStore } from './store'
 
 /** Gives a tab its own title in the glass bar. `large` is for a tab with no big number of its own. */
 export function TabStack({ title, large = false }: { title: string; large?: boolean }) {
@@ -19,7 +20,10 @@ export const openAsk = () => router.push('/ask')
 export const TabBar = ({ right }: { right?: BarButton[] }) => <Bar left={alone ? [] : [{ icon: 'square.grid.2x2', label: 'All apps', onPress: () => router.dismissTo('/') }]} right={right} />
 
 /** The bar of an app that is all in one page. */
-export const AppBar = () => <TabBar right={[{ icon: 'bubble.left', label: 'Ask', onPress: openAsk }]} />
+export function AppBar() {
+  const [folder] = useSegments() as string[], to = useStore(changeIt), can = useStore(openable).includes(folder)
+  return <TabBar right={[...(to && can ? [{ icon: 'wand.and.sparkles' as const, label: 'Change this app', onPress: () => router.push(to(folder)) }] : []), { icon: 'bubble.left', label: 'Ask', onPress: openAsk }]} />
+}
 
 /** For a short sheet that leaves the screen behind it in view. iOS makes it glass until you pull it to full height. */
 export const halfSheet: NativeStackNavigationOptions = {

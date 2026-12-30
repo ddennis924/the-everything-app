@@ -25,7 +25,20 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - When you are done with a step, check it with: npm run -s check:app ${folder}
 - You may be told that a version failed on the phone. Fix the cause.
 - The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.
-- Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists. If something needs a choice only Dennis can make, ask one short question.`
+- Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists.
+- The app fills the whole screen, under the buttons at the top and a bar at the bottom. \`Screen\` keeps its content clear of both. Without it, use the safe area insets.
+- Ask only when the answer changes what you build and only Dennis can know it, one thing at a time. Then stop, and make this the last line of your answer, with two to four answers of a few words each:
+ASK: What should it feel like? | Drawn plants that react to you | A calm list
+  Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.`
+
+/** Takes a question with answers to tap out of what Claude said. */
+export function asked(text) {
+  const found = /(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/.exec(text)
+  if (!found) return { text }
+  const [question, ...options] = found[1].split('|').map((x) => x.trim()).filter(Boolean)
+  const said = [text.slice(0, found.index).trim(), question].filter(Boolean).join('\n\n')
+  return options.length ? { text: said, options: options.slice(0, 4).map((o) => o.slice(0, 80)) } : { text: said }
+}
 
 const signedIn = () => {
   const env = { ...process.env }
@@ -44,10 +57,10 @@ export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => 
   run.stdin.end()
 })
 
-/** Starts Claude for one app. `on` hears: say(text), doing(text), saved(), end({ ok, text }). */
+/** Starts Claude for one app. `on` hears: say(text), doing(text), saved(), heard(text) when it picks up what you said, end({ ok, text }). */
 export function claude({ cwd, folder, name, session, resume, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
-  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
+  const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages',
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
@@ -66,6 +79,7 @@ export function claude({ cwd, folder, name, session, resume, command = 'claude' 
         on.doing(doing(p.name, p.input))
       }
     }
+    if (m.type === 'user' && m.isReplay) return on.heard(typeof m.message?.content === 'string' ? m.message.content : parts.map((p) => p.text ?? '').join(''))
     if (m.type === 'user') for (const p of parts) if (p.type === 'tool_result' && saving.delete(p.tool_use_id) && !p.is_error) on.saved()
     if (m.type === 'result') on.end({ ok: !m.is_error, text: m.is_error ? String(m.result ?? m.subtype) : '' })
   })

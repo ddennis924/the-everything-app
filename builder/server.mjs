@@ -2,13 +2,14 @@
 // It has no key to the repository. Keeping an app is done by the phone, with files from here that this server has checked.
 import { execFile } from 'node:child_process'
 import { randomUUID, timingSafeEqual, createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { claude, nameFor } from './agent.mjs'
+import { asked, claude, nameFor } from './agent.mjs'
 import { create, folderFor, list, register } from './apps.mjs'
 
 const require = createRequire(import.meta.url)
@@ -52,12 +53,23 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       writeFileSync(`${this.file}.new`, JSON.stringify(this.saved))
       renameSync(`${this.file}.new`, this.file)
     }
-    say(who, text) {
-      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, text, at: Date.now() }
+    say(who, words, more) {
+      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, at: Date.now(), ...(who === 'claude' ? asked(words) : { text: words }), ...more }
       this.saved.chat = [...this.saved.chat, entry].slice(-400)
       this.save()
       tell(this.folder, { type: 'chat', folder: this.folder, entry })
     }
+    /** What you said while Claude was at work is waiting until Claude reads it. Without `words`, all of it was read. */
+    heard(words) {
+      for (const e of this.saved.chat) if (e.waiting && (!words || words.endsWith(e.text))) {
+        delete e.waiting
+        this.save()
+        tell(this.folder, { type: 'heard', folder: this.folder, id: e.id })
+        if (words) return
+      }
+    }
+    /** Claude goes on after it was done, so it is on to what was waiting. */
+    goesOn() { if (this.over) { this.over = false; this.heard() } }
     set(busy) {
       if (busy === this.busy) return
       this.busy = busy
@@ -90,8 +102,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     work(text) {
       this.used = Date.now()
       this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started }, {
-        say: (t) => this.say('claude', t),
-        doing: (t) => this.set(t),
+        say: (t) => { this.goesOn(); this.say('claude', t) },
+        doing: (t) => { this.goesOn(); this.set(t) },
+        heard: (t) => this.heard(t),
         saved: () => this.soon(),
         end: ({ ok, text }) => void this.ended(ok, text).catch((e) => this.trouble(e)),
         gone: (why) => {
@@ -100,15 +113,18 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         },
       })
       this.set('Thinking')
+      this.over = false
       this.worker.say(text)
     }
     trouble(e) {
+      this.heard()
       this.set('')
       this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`)
     }
     async ended(ok, text) {
       if (!this.saved.started) { this.saved.started = true; this.save() }
       this.used = Date.now()
+      this.over = true
       if (!ok) return this.trouble(new Error(text || 'Claude stopped early.'))
       this.show()
       // The phone gets a moment to say whether it works there.
@@ -122,15 +138,37 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       }
       this.tries = 0
       await this.keepVersion()
-      this.set('')
+      // What you said in the meantime comes next.
+      if (this.saved.chat.some((e) => e.waiting)) {
+        this.set('Thinking')
+        // If nothing comes, Claude had read it along the way.
+        setTimeout(() => { if (this.over) { this.heard(); this.set('') } }, 20_000).unref()
+      } else if (this.over) this.set('')
+    }
+    /** An earlier version's code, only to look at. */
+    async look(id) {
+      const v = this.saved.versions.find((x) => x.id === id), mine = `src/apps/${this.folder}`
+      if (!v) throw new Error('That version is gone.')
+      const root = mkdtempSync(join(tmpdir(), 'look-'))
+      try {
+        for (const f of (await git(this.dir, 'ls-tree', '-r', '--name-only', id, '--', mine)).split('\n').filter(Boolean)) {
+          mkdirSync(dirname(join(root, f)), { recursive: true })
+          writeFileSync(join(root, f), (await run('git', ['show', `${id}:${f}`], { cwd: this.dir, maxBuffer: 1 << 26 })).stdout)
+        }
+        symlinkSync(join(this.dir, 'src/kit'), join(root, 'src/kit'))
+        symlinkSync(join(repo, 'node_modules'), join(root, 'node_modules'))
+        const packed = pack(root, this.folder)
+        return { id: createHash('sha256').update(JSON.stringify(packed)).digest('hex').slice(0, 16), ...packed }
+      } finally { rmSync(root, { recursive: true, force: true }) }
     }
     async keepVersion() {
       await git(this.dir, 'add', '-A', `src/apps/${this.folder}`, `src/app/${this.folder}`, 'src/apps/index.ts', 'src/apps/rules.ts')
       if (!(await git(this.dir, 'diff', '--cached', '--name-only'))) return
       const wish = this.saved.chat.filter((c) => c.who === 'you').at(-1)?.text ?? 'First version'
       await git(this.dir, 'commit', '-q', '-m', `Draft of ${this.name}`)
+      const from = this.saved.at
       this.saved.at = await git(this.dir, 'rev-parse', 'HEAD')
-      this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now() }].slice(-100)
+      this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now(), ...(from ? { from } : { empty: true }) }].slice(-100)
       this.save()
       tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
       tell(null, apps()) // Its icon may be another one now.
@@ -153,6 +191,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     stop() {
       this.worker?.stop()
       this.worker = null
+      this.heard()
       this.set('')
     }
     /** The files to keep, on top of the newest code, after the same checks GitHub does. */
@@ -192,10 +231,16 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
   const get = async (folder) => {
     // One that was thrown away must not come back because something still asks about it.
     if (!FOLDER.test(folder) || ![join(home, 'work', folder), join(repo, 'src/apps', folder)].some((d) => existsSync(d))) throw new Error('There is no such app.')
-    if (!open.has(folder)) open.set(folder, workplace(folder).then((dir) => {
+    if (!open.has(folder)) open.set(folder, workplace(folder).then(async (dir) => {
       if (!existsSync(join(dir, 'src/apps', folder, 'Page.tsx'))) throw new Error('The builder can only open apps that are all in one page.')
       const app = new App(folder, dir)
       app.show()
+      // A finished app starts with how it is now, so there is a way back.
+      if (!app.saved.versions.length && (await git(dir, 'ls-tree', 'HEAD', `src/apps/${folder}`))) {
+        app.saved.at = await git(dir, 'rev-parse', 'HEAD')
+        app.saved.versions = [{ id: app.saved.at, what: 'The finished app', at: Date.now() }]
+        app.save()
+      }
       return app
     }).catch((e) => { open.delete(folder); throw e }))
     return open.get(folder)
@@ -236,7 +281,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     async say(_, { folder, text }) {
       const app = await get(folder), words = String(text).trim().slice(0, 8000)
       if (!words) return
-      app.say('you', words)
+      app.say('you', words, app.busy && { waiting: true })
       app.tries = 0
       const before = app.told ? `${app.told}\n\n` : ''
       app.told = ''
@@ -247,6 +292,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       app.stop()
       app.say('note', 'Stopped.')
     },
+    async look(p, { folder, id }) { p.send({ type: 'look', folder, id, draft: await (await get(folder)).look(id) }) },
     async back(_, { folder, id }) { await (await get(folder)).back(id) },
     /** The phone found something wrong with a draft. */
     async failed(_, { folder, id, message }) {

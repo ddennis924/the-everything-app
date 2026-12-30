@@ -4,10 +4,10 @@ import type { Packed } from './run'
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
 
 export interface Card { folder: string; name: string; symbol: SFSymbol; color: string; /** Not finished, or a finished one with changes you're trying. */ draft: boolean }
-export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number }
-export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number }
+export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true }
+export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number; /** The version it was made from. */ from?: string; /** The empty page a new app starts with. */ empty?: true }
 export interface Draft extends Packed { /** The same code always has the same one. */ id: string }
-export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null }
+export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null }
 export interface KeptFile { path: string; /** Null takes the file away. */ text: string | null }
 export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[] }
 
@@ -15,6 +15,8 @@ export type Heard =
   | { type: 'apps'; apps: Card[] }
   | ({ type: 'app' } & Open)
   | { type: 'chat'; folder: string; entry: Entry }
+  | { type: 'heard'; folder: string; id: number }
+  | { type: 'look'; folder: string; id: string; draft: Draft }
   | { type: 'busy'; folder: string; busy: string }
   | { type: 'draft'; folder: string; draft: Draft }
   | { type: 'versions'; folder: string; versions: Version[]; at: string | null }
@@ -32,12 +34,22 @@ export function hear(l: Live, m: Heard): Live {
   const app = l.app
   switch (m.type) {
     case 'chat': return { ...l, sorry: '', app: { ...app, chat: app.chat.some((e) => e.id === m.entry.id) ? app.chat : [...app.chat, m.entry] } }
+    case 'heard': return { ...l, app: { ...app, chat: app.chat.map((e) => (e.id === m.id ? { ...e, waiting: undefined } : e)) } }
+    case 'look': return { ...l, sorry: '', app: { ...app, look: { id: m.id, draft: m.draft } } }
     case 'busy': return { ...l, app: { ...app, busy: m.busy } }
     case 'draft': return { ...l, app: { ...app, draft: m.draft } }
     case 'versions': return { ...l, app: { ...app, versions: m.versions, at: m.at } }
     default: return l
   }
 }
+
+/** The version the one you see was made from, for Undo. The empty page an app starts with isn't one. */
+export function before({ versions, at }: Pick<Open, 'versions' | 'at'>): Version | null {
+  const i = versions.findIndex((v) => v.id === at), from = versions.find((v) => v.id === versions[i]?.from) ?? versions[i - 1]
+  return from && !from.empty && from.what !== 'First version' ? from : null
+}
+/** The question that is waiting for you, if there is one. */
+export const question = ({ chat, busy }: Pick<Open, 'chat' | 'busy'>): Entry | null => (!busy && chat.at(-1)?.options ? chat.at(-1)! : null)
 
 /** What the server's setup prints for you to paste: its address, its key and, for exe.dev, a pass for its front door. */
 export interface Door { url: string; key: string; pass?: string }

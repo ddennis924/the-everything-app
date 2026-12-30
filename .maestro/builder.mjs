@@ -27,6 +27,8 @@ export function builder(req, socket) {
     },
     say: ({ text }) => {
       state.say('you', text, send)
+      if (/^ask me/i.test(text)) return state.say('claude', 'Which color?', send, { options: ['Green', 'Blue'] })
+      if (text === 'Green') return state.say('claude', 'Green it is.', send)
       const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : 'words'
       send({ type: 'busy', folder, busy: 'Changing the screen' })
       setTimeout(() => {
@@ -44,6 +46,7 @@ export function builder(req, socket) {
       if (id === 'broken') { state.now = 'counter'; later(1500, { type: 'draft', folder, draft: draft('counter') }) }
       later(1600, { type: 'busy', folder, busy: '' })
     },
+    look: ({ id }) => send({ type: 'look', folder, id, draft: draft(id) }),
     back: ({ id }) => { state.now = id; send({ type: 'draft', folder, draft: draft(id) }); send({ type: 'versions', folder, versions: state.versions, at: id }) },
   }
   let had = Buffer.alloc(0)
@@ -63,5 +66,5 @@ export function builder(req, socket) {
 const state = {
   shown: {}, now: 'new', chat: [], versions: [],
   app() { return { folder: 'plants', name: 'Plants', chat: this.chat, versions: this.versions, at: this.versions.at(-1)?.id ?? null, busy: '' } },
-  say(who, text, send) { const entry = { id: this.chat.length + 1, who, text, at: Date.now() }; this.chat.push(entry); send({ type: 'chat', folder: 'plants', entry }) },
+  say(who, text, send, more) { const entry = { id: this.chat.length + 1, who, text, at: Date.now(), ...more }; this.chat.push(entry); send({ type: 'chat', folder: 'plants', entry }) },
 }

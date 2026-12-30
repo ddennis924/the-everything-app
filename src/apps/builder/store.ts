@@ -1,4 +1,4 @@
-import { openable, type Tile } from '../../kit/app'
+import { changeIt, openable, type Tile } from '../../kit/app'
 import { savedIn } from '../../kit/saved'
 import { secrets } from '../../kit/secrets'
 import { storage } from '../../kit/storage'
@@ -17,6 +17,9 @@ const read = <T>(key: string): T | null => {
 }
 /** The way to your server. It is in the Keychain. */
 export const door = createStore<Door | null>(read('builder.door'), (d) => void (d ? secrets.set('builder.door', JSON.stringify(d)) : secrets.remove('builder.door')))
+const offer = () => changeIt.set(() => (door.get() ? (app) => ({ pathname: '/builder/[app]', params: { app } }) : null))
+offer()
+door.subscribe(offer)
 /** Lets this phone, and only this phone, put a finished app in the repository. */
 export const pen = createStore<string | null>(secrets.get('builder.github'), (t) => void (t ? secrets.set('builder.github', t) : secrets.remove('builder.github')))
 
@@ -36,6 +39,14 @@ export const placeFor = (folder: string) => ({
     storage.set(`builder.draft.${key}`, value)
   },
 })
+/** The same things for an older version you only look at. What it saves is forgotten, so it can't spoil anything for the newer ones. */
+export function placeToLook(folder: string) {
+  const real = placeFor(folder), own = new Map<string, string>()
+  return {
+    get: (key: string) => own.get(key) ?? real.get(key),
+    set: (key: string, value: string) => { real.get(key); own.set(key, value) },
+  }
+}
 /** Throws away what you tried out, so the next draft starts from the finished app's data again. */
 export function forgetDraft(folder: string) {
   for (const key of keysOf(folder)) storage.set(`builder.draft.${key}`, '')

@@ -34,6 +34,8 @@ appId: app.everything.q7m4x2
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/92-builder-app
+# The glass bar shows what was said last, and opens the chat.
+- tapOn: Done. Have a look.
 - tapOn: Say what to change.*
 - inputText: Add a counter
 - extendedWaitUntil:
@@ -41,6 +43,7 @@ appId: app.everything.q7m4x2
     timeout: 10000
 - takeScreenshot: pictures/93-builder-typing
 - tapOn: Send
+- tapOn: Close the chat
 - extendedWaitUntil:
     visible: Tap me.*
     timeout: 20000
@@ -58,6 +61,7 @@ appId: app.everything.q7m4x2
     timeout: 15000
 - assertVisible: Tapped 2
 # Nor may a version that can't be drawn. The one before it stays.
+- tapOn: .*This button is broken.*
 - tapOn: Say what to change.*
 - inputText: Break it
 - extendedWaitUntil:
@@ -68,19 +72,44 @@ appId: app.everything.q7m4x2
     visible: .*oops.*
     timeout: 20000
 - assertVisible: Tapped 2
-- tapOn: Show the whole chat
 - waitForAnimationToEnd
 - takeScreenshot: pictures/95-builder-chat
-- tapOn: Make the chat smaller
+# A question comes with answers to tap.
+- tapOn: Say what to change.*
+- inputText: Ask me something
+- extendedWaitUntil:
+    visible: .*Ask me something.*
+    timeout: 10000
+- tapOn: Send
+- extendedWaitUntil:
+    visible: You choose
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95b-builder-question
+- tapOn: Green
+- extendedWaitUntil:
+    visible: Green it is.
+    timeout: 15000
+- tapOn: Close the chat
 - tapOn: More
 - waitForAnimationToEnd
 - takeScreenshot: pictures/96-builder-menu
-- tapOn: Go back to a version
+- tapOn: Look at a version
 - extendedWaitUntil:
     visible: Help me water my plants.*
     timeout: 15000
 - takeScreenshot: pictures/97-builder-versions
 - tapOn: Help me water my plants.*
+- extendedWaitUntil:
+    visible: Use this one
+    timeout: 15000
+- assertVisible: Water the fern
+- waitForAnimationToEnd
+- takeScreenshot: pictures/97b-builder-look
+- tapOn: Use this one
+- extendedWaitUntil:
+    notVisible: Use this one
+    timeout: 10000
 - extendedWaitUntil:
     visible: Water the fern
     timeout: 15000

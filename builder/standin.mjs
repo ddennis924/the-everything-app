@@ -10,6 +10,10 @@ export function standin({ cwd, folder }, on) {
   return {
     say(text) {
       const at = [], step = (f) => at.push(f)
+      if (/^ask me/i.test(text)) {
+        on.doing('Thinking')
+        return later(100, () => { on.say('Here is a start.\nASK: Which color? | Green | Blue'); on.end({ ok: true, text: '' }) })
+      }
       if (/failed/.test(text)) step(() => { edit(/\{\(null as any\)\.oops\}/, ''); edit(/<Body soft>\{broken/, '<Body soft>{fixed') })
       else if (/break it/i.test(text)) step(() => edit('</Screen>', '{(null as any).oops}</Screen>'))
       else if (/words are/i.test(text)) step(() => edit(/<Body soft>[^<]*<\/Body>/, `<Body soft>${text.replace(/.*words are /i, '').replace(/[{}<>]/g, '')}</Body>`))
@@ -42,6 +46,7 @@ export function Counter() {
 }
 `))
       }
+      on.heard(text)
       on.doing('Looking at the code')
       at.forEach((f, i) => later(120 * (i + 1), () => { on.doing('Changing the screen'); f(); on.saved() }))
       later(120 * (at.length + 1), () => { on.say(at.length ? 'Done. Have a look.' : 'Tell me what to change.'); on.end({ ok: true, text: '' }) })

@@ -98,6 +98,12 @@ export function follow(to: string | null) {
   }
 }
 
+/** Shows an earlier version, or the newest again with null. */
+export function lookAt(id: string | null) {
+  live.set((l) => ({ ...l, app: l.app && { ...l.app, look: null } }))
+  return !id || send({ type: 'look', folder, id })
+}
+
 const ask = <T>(what: 'app' | 'finished', m: { type: string; [key: string]: unknown }) => new Promise<T>((good, bad) => {
   settle(new Error('Something else came first.'))
   waiting = { for: what, good, bad }

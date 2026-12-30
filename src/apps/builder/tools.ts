@@ -6,7 +6,7 @@ import { savedIn } from '../../kit/saved'
 import { lottie } from './lottie'
 import { Overlay } from './Overlay'
 import type { Tools } from './run'
-import { placeFor } from './store'
+import { placeFor, placeToLook } from './store'
 
 // What a draft may import, and what it gets for it. Mostly the real thing, without the parts that reach beyond the draft.
 // `src/kit/toolbox.ts` has the names. A test checks that this list and that one are the same.
@@ -76,7 +76,7 @@ const skia = () => {
 }
 
 /** Everything a draft may import. Each is only loaded when something asks for it. */
-const list = (folder: string): Tools => ({
+const list = (folder: string, look: boolean): Tools => ({
   'react': () => part(React),
   'react/jsx-runtime': () => part(jsx),
   'react-native': native,
@@ -113,7 +113,7 @@ const list = (folder: string): Tools => ({
   'kit/moves': () => part(require('../../kit/moves')),
   'kit/nav': () => ({ TabStack: () => null, TabBar: () => null, AppBar: () => null, SheetHeader: () => null, openAsk() {}, closeSheet() {}, halfSheet: {} }),
   'kit/outside': () => ({ mayRemind: createStore<boolean | null>(true), askToRemind: async () => true }),
-  'kit/saved': () => ({ saved: savedIn(placeFor(folder)) }),
+  'kit/saved': () => ({ saved: savedIn(look ? placeToLook(folder) : placeFor(folder)) }),
   'kit/Sheet': () => part(require('../../kit/Sheet')),
   'kit/sight': () => part(require('../../kit/sight')),
   'kit/store': () => ({ createStore, useStore: (require('../../kit/store') as Any).useStore }),
@@ -124,11 +124,12 @@ const list = (folder: string): Tools => ({
 })
 
 const kept = new Map<string, Tools>()
-export function toolsFor(folder: string): Tools {
-  const had = kept.get(folder)
+/** `look` is for an older version you only look at: it gets tools of its own each time, and saves nothing. */
+export function toolsFor(folder: string, look = false): Tools {
+  const had = look ? undefined : kept.get(folder)
   if (had) return had
   const made = new Map<string, unknown>()
-  const tools = Object.fromEntries(Object.entries(list(folder)).map(([name, load]) => [name, () => {
+  const tools = Object.fromEntries(Object.entries(list(folder, look)).map(([name, load]) => [name, () => {
     if (!made.has(name)) {
       const tool = load() as Any
       if (name.startsWith('kit/')) for (const k of Object.keys(tool)) if (k !== 'default') still(tool[k])
@@ -136,6 +137,6 @@ export function toolsFor(folder: string): Tools {
     }
     return made.get(name)
   }]))
-  kept.set(folder, tools)
+  if (!look) kept.set(folder, tools)
   return tools
 }

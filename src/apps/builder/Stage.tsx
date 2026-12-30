@@ -1,7 +1,7 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation'
-import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
+import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context'
 import { Popup } from '../../kit/Sheet'
 import { createStore } from '../../kit/store'
 import { Body, Held, TextButton } from '../../kit/ui'
@@ -27,7 +27,7 @@ interface Handler { getGlobalHandler: () => (e: unknown, fatal?: boolean) => voi
 const HOLDS = 1500
 
 /** The draft itself. A new version takes the place of the old one once it works, and one that fails leaves the old one there. */
-export function Stage({ folder, draft }: { folder: string; draft: Draft | null }) {
+export function Stage({ folder, draft, room }: { folder: string; draft: Draft | null; room: EdgeInsets }) {
   const [shown, setShown] = useState<Shown | null>(null), [stopped, setStopped] = useState(false)
   const last = useRef<Shown | null>(null), now = useRef<Shown | null>(null), bad = useRef(new Set<string>()), told = useRef(new Set<string>())
   const show = useCallback((s: Shown | null) => { now.current = s; setShown(s); setStopped(!s) }, [])
@@ -94,15 +94,29 @@ export function Stage({ folder, draft }: { folder: string; draft: Draft | null }
       ) : <ActivityIndicator />}
     </View>
   )
-  const { Page, layer, draft: { id } } = shown
+  return <Frame shown={shown} room={room} onFail={(e) => fail(shown.draft.id, e)} />
+}
+
+/** An older version, full screen. It saves nothing, and what goes wrong in it is nobody's problem. */
+export function Look({ folder, id, draft, room }: { folder: string; id: string; draft: Draft; room: EdgeInsets }) {
+  const [failed, setFailed] = useState(false)
+  const shown = useMemo<Shown | null>(() => {
+    try { return { draft, Page: run(draft, toolsFor(folder, true)) as ComponentType, layer: createStore({}) } } catch { return null }
+  }, [folder, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!shown || failed) return <View style={s.middle}><Body soft>This version doesn’t run any more.</Body></View>
+  return <Frame shown={shown} room={room} onFail={() => setFailed(true)} />
+}
+
+/** Gives a draft the whole screen, and tells it what lies over the edges. */
+function Frame({ shown: { Page, layer, draft: { id } }, room, onFail }: { shown: Shown; room: EdgeInsets; onFail: (e: Error) => void }) {
   return (
     <View testID="draft" style={s.stage}>
-      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-        <HeaderHeightContext.Provider value={0}>
+      <SafeAreaInsetsContext.Provider value={room}>
+        <HeaderHeightContext.Provider value={room.top}>
           <LayerContext.Provider value={layer}>
             <Popup.Provider value={Overlay}>
               <Held.Provider value>
-              <Net key={id} onFail={(e) => fail(id, e)}>
+              <Net key={id} onFail={onFail}>
                 <Page />
                 <Overlays of={layer} />
               </Net>

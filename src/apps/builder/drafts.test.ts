@@ -47,3 +47,30 @@ it('runs next to a name the phone keeps for itself', () => {
     delete real.somethingElse
   }
 })
+it('knows what Undo goes back to', async () => {
+  const { before, hear, nothing } = await import('./core'), v = (id: string, more = {}) => ({ id, what: id, at: 0, ...more })
+  const versions = [v('a', { empty: true }), v('b', { from: 'a' }), v('c', { from: 'b' }), v('d', { from: 'b' })]
+  expect(before({ versions, at: 'b' })).toBeNull()
+  // C was undone before D was made, so D came from B.
+  expect(before({ versions, at: 'd' })?.id).toBe('b')
+  expect(before({ versions, at: null })).toBeNull()
+  const said = { id: 1, who: 'you' as const, text: 'Hi', at: 0, waiting: true as const }
+  const l = hear({ ...nothing, app: { folder: 'x', name: 'X', chat: [said], versions, at: 'd', busy: '', draft: null } }, { type: 'heard', folder: 'x', id: 1 })
+  expect(l.app!.chat[0].waiting).toBeUndefined()
+})
+it('takes a question with its answers out of what Claude says', async () => {
+  const { asked } = await import(/* @vite-ignore */ `${process.cwd()}/builder/agent.mjs`) as { asked: (t: string) => { text: string; options?: string[] } }
+  expect(asked('Here it is.\nASK: Which one? | A | B')).toEqual({ text: 'Here it is.\n\nWhich one?', options: ['A', 'B'] })
+  expect(asked('ASK: What is it called?')).toEqual({ text: 'What is it called?' })
+  expect(asked('Just words')).toEqual({ text: 'Just words' })
+})
+it('forgets what you do in an old version', async () => {
+  const { placeFor, placeToLook } = await import('./store')
+  placeFor('looker').set('looker', 'now')
+  const look = placeToLook('looker')
+  expect(look.get('looker')).toBe('now')
+  look.set('looker', 'spoiled')
+  expect(look.get('looker')).toBe('spoiled')
+  expect(placeFor('looker').get('looker')).toBe('now')
+  expect(() => look.set('bucketwise', 'x')).toThrow('its own data')
+})

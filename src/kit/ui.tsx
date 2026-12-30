@@ -7,7 +7,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HeaderHeightContext, useIsFocused } from 'expo-router/react-navigation'
 import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
-import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Keyboard, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ColorValue, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
 import { createStore, useStore } from './store'
@@ -98,7 +98,7 @@ export function Screen({
         toEnd()
       }}
       style={glow ? { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') } : { backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
-      contentContainerStyle={[s.screen, footSize > 0 && { paddingBottom: footSize + 24 }]}
+      contentContainerStyle={[s.screen, held && { paddingBottom: bottom + 24, ...(Platform.OS === 'web' && { paddingTop: -top + 16 }) }, footSize > 0 && { paddingBottom: footSize + (held ? bottom : 0) + 24 }]}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets={room && !held}
       scrollToOverflowEnabled

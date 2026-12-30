@@ -26,12 +26,13 @@ export { AppLayout as default } from '../../kit/AppLayout'
 export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 ```
 
-`AppBar` is the "All apps" button and Ask. The builder has its own, so it stays out of `Page.tsx`. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
+`AppBar` is the "All apps" button, Ask and, once the builder is set up, a button that opens this app there on a copy of its data. The builder has its own, so it stays out of `Page.tsx`. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
 
 ## Rules
 
 - **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage` or `updates`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
 - **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
+- **The page fills the whole screen,** under the buttons at the top and, in the builder, a glass bar at the bottom. `Screen` keeps its content clear of both. Without it, use `useSafeAreaInsets`.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
 - **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.
 - **No knobs only a hand can turn.** Every setting has an action in `ai.ts`.
