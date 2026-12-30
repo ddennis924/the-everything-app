@@ -131,7 +131,7 @@ jobs:
     needs: [check, javascript, native]
     strategy:
       fail-fast: false
-      matrix: { look: [light] }
+      matrix: { look: '${{ fromJSON(needs.javascript.outputs.looks) }}' }
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 90
     permissions:
