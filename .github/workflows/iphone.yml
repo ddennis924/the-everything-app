@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# A newer simulator run of the same branch on the same kind of Mac takes the place of an older one. Pushes and TestFlight are never stopped.
+concurrency:
+  group: ${{ inputs.to == 'simulator' && format('simulator-{0}-{1}', github.ref, inputs.mac) || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -32,12 +37,54 @@ jobs:
       # The packed server has to match its source.
       - run: npm run server && git diff --exit-code supabase
 
-  # Builds the app and takes pictures of it on a simulated iPhone. Needs no Apple account.
-  simulator:
+  # The part of the app that is written in TypeScript. It needs no Mac, and takes a minute instead of twenty.
+  # Also works out what can be reused: the native part from an earlier run, and parts of the tour that already passed.
+  javascript:
     if: inputs.to == 'simulator'
-    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      native: ${{ steps.keys.outputs.native }}
+      passed: ${{ steps.keys.outputs.passed }}
+      built: ${{ steps.native.outputs.cache-hit }}
+      measured: ${{ steps.rest.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: keys
+        run: |
+          # The native part changes with everything Expo makes it from, which Expo's own fingerprint works out, and with how it is built, in .github/native.
+          expo=$(npx fingerprint fingerprint:generate --platform ios | jq -er .hash)
+          native=$( (echo "$expo"; git ls-tree -r HEAD -- package-lock.json app.json app.config.ts assets modules .github/native) | git hash-object --stdin)
+          # The app is everything except what only tests, describes or serves it.
+          app=$( (echo "$native"; git ls-tree -r HEAD | grep -vE $'\t(\\.github/|\\.maestro/|tools/|supabase/|src/server/|vitest\\.config|[^/]*\\.md$)|\\.test\\.ts$') | git hash-object --stdin)
+          echo "native=native-${{ inputs.mac }}-$native" >> "$GITHUB_OUTPUT"
+          # The example follows today's date, so a pass counts for a day.
+          echo "passed=${{ inputs.mac }}-$app-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: native
+        uses: actions/cache/restore@v6
+        with: { path: Everything.app, key: '${{ steps.keys.outputs.native }}', lookup-only: true }
+      - id: rest
+        uses: actions/cache/restore@v6
+        with: { path: tour/rest.txt, key: 'rest-${{ steps.keys.outputs.passed }}', lookup-only: true }
+      # The same two steps Xcode takes for a release.
+      - run: |
+          npx expo export:embed --platform ios --dev false --minify false --reset-cache --entry-file "$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute | tail -n 1)" \
+            --bundle-output "$RUNNER_TEMP/main.js" --assets-dest javascript
+          node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -O -w -out javascript/main.jsbundle "$RUNNER_TEMP/main.js"
+        # The tour asks a stand-in for Claude, .maestro/claude.mjs.
+        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600' }
+      - uses: actions/upload-artifact@v7
+        with: { name: javascript, path: javascript }
+
+  # The native part of the app, for a simulated iPhone. Only when it changed. Needs no Apple account.
+  native:
+    if: needs.javascript.outputs.built != 'true'
+    needs: [check, javascript]
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Use an Xcode that has Liquid Glass
@@ -50,60 +97,48 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform ios
       - name: Build
-        # The tour asks a stand-in for Claude, .maestro/claude.mjs.
-        env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600' }
-        run: >
-          xcodebuild -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) -quiet
-      - name: Start a simulated iPhone
-        run: |
-          phone=$(xcrun simctl list devices available -j | jq -r '
-            # The newest iOS that has an ordinary iPhone. The folding one comes with an iOS of its own.
-            [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))
-              | (.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)").v | split("-") | map(tonumber)) as $ios
-              | .value[] | select(.name | startswith("iPhone") and (contains("Duo") | not)) | { $ios, udid }]
-            | (map(.ios) | max) as $newest | map(select(.ios == $newest)) | first.udid // error("There is no simulated iPhone here.")')
-          echo "PHONE=$phone" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$phone" -b
-          xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/Everything.app
-      - name: Get the tool that taps through the app
-        run: |
-          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
-          unzip -q maestro.zip -d "$RUNNER_TEMP"
+        run: bash .github/native/build.sh
+      - uses: actions/cache/save@v6
+        with: { path: Everything.app, key: '${{ needs.javascript.outputs.native }}' }
+
+  # Taps through the app on a simulated iPhone and takes pictures of it, in light and dark at the same time.
+  tour:
+    name: ${{ matrix.look }}
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    needs: [check, javascript, native]
+    strategy:
+      fail-fast: false
+      matrix: { look: [light, dark] }
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - uses: actions/cache/restore@v6
+        with:
+          path: passed
+          key: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-
       - name: Take pictures
         env:
           MAESTRO_CLI_NO_ANALYTICS: 1
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
         run: |
-          set -o pipefail
-          # A new iPhone explains its keyboard the first time, over the page.
-          xcrun simctl spawn "$PHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           node .maestro/claude.mjs &
-          mkdir -p tour
-          bash .maestro/rest.sh now
-          # What the screen looked like if a step failed. The tour keeps its own pictures below.
-          find ~/.maestro/tests -name '*.png' -exec mv {} tour/ \; || true
-          # The tour runs with Reduce Motion on: the tool that taps waits for the page to stand still before every step.
-          for look in light dark; do
-            xcrun simctl ui "$PHONE" appearance "$look"
-            mkdir -p "tour/$look/pictures"
-            # One part stopping doesn't keep the others from running. The tool can also hang when the simulator drops it, so each part gets 12 minutes.
-            for part in "$GITHUB_WORKSPACE"/.maestro/tour/*.yaml; do
-              (cd "tour/$look" && perl -e 'alarm shift; exec @ARGV' 720 "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test "$part" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee -a log.txt) || failed=1
-              # The first part picks the example. If it never got there, the others can only fail, slowly.
-              find ~/.maestro/tests -name '*.png' -exec mv {} "tour/$look/" \; || true
-              [ -f "tour/$look/02-month.png" ] || { failed=1; break 2; }
-            done
-          done
-          exit "${failed:-0}"
+          bash .maestro/tour.sh "${{ matrix.look }}"
+      # Kept even when a part failed, so the next run only does what is left.
+      - uses: actions/cache/save@v6
+        if: always()
+        with: { path: passed, key: 'passed-${{ matrix.look }}-${{ needs.javascript.outputs.passed }}-${{ github.run_id }}-${{ github.run_attempt }}' }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: pictures, path: tour }
+        with: { name: 'pictures-${{ matrix.look }}', path: tour, overwrite: true }
 
   # Keeps the latest pictures on a branch of their own, so they can be seen without downloading a zip.
   pictures:
-    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.simulator.result != 'skipped' }}
-    needs: simulator
+    if: ${{ !cancelled() && inputs.to == 'simulator' && needs.tour.result != 'skipped' }}
+    needs: tour
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -112,17 +147,32 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
-          name: pictures
+          pattern: pictures-*
+          merge-multiple: true
           path: ${{ runner.temp }}/tour
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git fetch --depth 1 origin pictures; then git checkout -B pictures FETCH_HEAD; else git checkout --orphan pictures; fi
-          git rm -rfq .
-          cp -R "$RUNNER_TEMP"/tour/. .
-          git add -A
-          git commit -m "Pictures of ${GITHUB_SHA::7}" --allow-empty
-          git push origin pictures
+      - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
+
+  # How hard the app works while nobody touches it. Once for each version of the app, after its tour passed. Nothing waits for it, and it can't fail the run.
+  rest:
+    if: needs.javascript.outputs.measured != 'true' && !cancelled() && needs.tour.result == 'success'
+    needs: [javascript, tour, pictures]
+    continue-on-error: true
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 360000
+        run: bash .maestro/rest.sh now
+      - uses: actions/cache/save@v6
+        with: { path: tour/rest.txt, key: 'rest-${{ needs.javascript.outputs.passed }}' }
+      - if: always()
+        run: bash .github/pictures.sh rest tour
 
   # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
   testflight:

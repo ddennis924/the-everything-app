@@ -1,4 +1,5 @@
 # Everything that saves: sorting with Always and Undo, a group, a job, and adding, moving and deleting a goal.
+# Needs: 2-sort
 appId: app.everything.q7m4x2
 ---
 - launchApp

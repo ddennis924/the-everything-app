@@ -1,5 +1,5 @@
-# iOS adds the hint to the name of the question box while it is empty.
 # A conversation with Claude, with a stand-in for Claude so it needs no key. It removes the key again at the end.
+# iOS adds the hint to the name of the question box while it is empty.
 appId: app.everything.q7m4x2
 ---
 - launchApp

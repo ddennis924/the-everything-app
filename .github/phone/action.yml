@@ -1,0 +1,37 @@
+name: A simulated iPhone
+description: Starts a simulated iPhone, puts the app on it, and gets the tool that taps through it. Sets PHONE.
+inputs:
+  native: { description: Where the native part of the app is kept, required: true }
+runs:
+  using: composite
+  steps:
+    - name: Start a simulated iPhone
+      shell: bash
+      run: |
+        phone=$(xcrun simctl list devices available -j | jq -r '
+          # The newest iOS that has an ordinary iPhone. The folding one comes with an iOS of its own.
+          [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))
+            | (.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)").v | split("-") | map(tonumber)) as $ios
+            | .value[] | select(.name | startswith("iPhone") and (contains("Duo") | not)) | { $ios, udid }]
+          | (map(.ios) | max) as $newest | map(select(.ios == $newest)) | first.udid // error("There is no simulated iPhone here.")')
+        echo "PHONE=$phone" >> "$GITHUB_ENV"
+        xcrun simctl boot "$phone"
+    - uses: actions/cache/restore@v6
+      with: { path: Everything.app, key: '${{ inputs.native }}', fail-on-cache-miss: true }
+    - uses: actions/download-artifact@v7
+      with: { name: javascript, path: javascript }
+    - name: Get the tool that taps through the app
+      shell: bash
+      run: |
+        curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+        unzip -q maestro.zip -d "$RUNNER_TEMP"
+    - name: Put the app on it
+      shell: bash
+      run: |
+        cp -R javascript/. Everything.app/
+        xcrun simctl bootstatus "$PHONE" -b
+        xcrun simctl install "$PHONE" Everything.app
+        # A new iPhone explains its keyboard the first time, over the page.
+        xcrun simctl spawn "$PHONE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+        # The tool that taps waits for the page to stand still before every step.
+        xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true

@@ -8,6 +8,7 @@ worked() { ps -o time= -p "$(pid "$1")" | awk '{n=split($1,t,":"); s=0; for(i=1;
 # Runs the steps in a file. If they stop, keeps what the screen showed and what the app was doing.
 tap() {
   "$RUNNER_TEMP/maestro/bin/maestro" --device "$PHONE" test ".maestro/$1.yaml" 2>&1 | while IFS= read -r line; do echo "$(date +%T) $line"; done | tee "tour/$2.txt" && return
+  missed=1
   xcrun simctl io "$PHONE" screenshot "tour/$2-stopped.png"
   sample "$(pid "$app")" 3 -file "tour/$2-doing.txt" || echo "The app isn't running" > "tour/$2-doing.txt"
   xcrun simctl spawn "$PHONE" log show --last 4m --style compact --predicate 'process == "Everything" AND messageType IN {"error","fault"}' | tail -n 200 > "tour/$2-errors.txt"
@@ -15,6 +16,7 @@ tap() {
 }
 
 set -o pipefail
+mkdir -p tour
 motion true
 tap example "open-$1"
 for still in true false; do
@@ -29,3 +31,4 @@ done
 # The very first look at the drawing, with everything moving.
 tap example "open-$1-moving"
 motion true
+[ -z "${missed:-}" ]
