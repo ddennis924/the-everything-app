@@ -7,5 +7,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 last=$(git tag -l 'update-*' 'testflight-*' --sort=-creatordate --merged "${1:-HEAD}" | head -1)
 [ -n "$last" ] || { echo 'everything, because no version on TestFlight takes updates yet'; exit 0; }
-git diff --name-only "$last" "${1:-HEAD}" | grep -vE '^(src/(apps|app)/[a-z]+/|src/apps/(index|rules)\.ts$|supabase/functions/everything/index\.ts$|src/server/|tools/|\.maestro/|\.github/|[^/]*\.md$)|\.test\.ts$' || true
+git diff --name-only "$last" "${1:-HEAD}" | grep -vE '^(src/(apps|app)/[a-z]+/|src/apps/(index|rules)\.ts$|supabase/functions/everything/index\.ts$|src/server/|tools/|builder/|\.maestro/|\.github/|[^/]*\.md$)|\.test\.ts$' || true
 git diff --name-only "$last" "${1:-HEAD}" -- src/apps/bucketwise src/app/bucketwise src/apps/builder src/app/builder src/app/ask | grep -v '\.test\.ts$' || true
