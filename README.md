@@ -95,4 +95,6 @@ npm test
 
 The **simulator** option of the iPhone workflow builds the app, taps through it on a simulated iPhone, keeps pictures in light and dark mode, and measures how hard the app works while nobody touches it. It needs no Apple account.
 
+`tools/iphone.sh` starts a build, waits for it and collects the pictures. `tools/try-changes.sh` tries changes on a copy of an app's data. `CLAUDE.md` has the rest of what an agent needs to work here.
+
 To add a tax year, add its federal figures to `FEDERAL` in `src/apps/bucketwise/core/tax.ts`, then run `tools/build_state_tax.py` and `tools/build_tax_cases.py`, which use [PolicyEngine US](https://policyengine.org).

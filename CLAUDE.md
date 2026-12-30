@@ -1,0 +1,84 @@
+# Everything: guide for agents
+
+One native iPhone app that holds all of its owner's personal apps. Bucketwise, a money app, is the first. The owner is the only user and has no computer: they read, decide and install on an iPhone. `README.md` explains the product and the server. This file says how to work here.
+
+The owner also has a private handoff page with the live setup, project addresses and open tasks. If you weren't given it, ask for it before you touch live data.
+
+@AGENTS.md
+
+`AGENTS.md` is Expo's general guide. Where the two differ, this file wins. In particular, builds run on GitHub, not on Expo's service, and there is no Mac or simulator in a cloud session, so `dev` and `smoke` don't work there.
+
+## This repository is public
+
+- Never commit keys, passwords, `.env` files, `.p8` files, a server's address, or anything from the owner's bank data, spreadsheets, salary or plans. That includes tests, example data, comments and commit messages.
+- Example data is made up, and starter groups are generic.
+- Keep copies of live data outside this folder.
+- Never ask for a secret in chat. Plaid and Claude keys are typed into the app, Apple's keys go in GitHub secrets, and the server's key goes in Supabase secrets.
+
+## What the app has to be
+
+- **Simple.** No setting without a real need, and nothing built for one narrow case. If a choice can be worked out, work it out.
+- **Trustworthy.** Every number can be traced: where a payment came from, why it counts where it does. What the app can't place becomes a question, never a guess.
+- **Native.** Real iOS controls and Apple's own Liquid Glass. No web views.
+- **Quiet on battery.** Nothing moves off screen, in Low Power Mode or with Reduce Motion on. Repeating movement goes through `modules/moving`, so iOS runs it and JavaScript sleeps.
+- **Plain words.** Short everyday sentences in the interface. No hype, no jargon, no em dashes.
+- **Data first.** Every setting is plain data, and every change is a named action in an app's `ai.ts`. A new setting isn't finished until Ask can change it.
+
+The hand-drawn ink style belongs only in the drawing at the top of a month. Everything you read or tap is clean and native. Drawings are original: no copied characters and no likeness of a real person.
+
+## Liquid Glass
+
+- Glass floats above content. Never put glass on glass.
+- Never fade a glass view or anything it sits in, because the glass disappears. Move it or scale it.
+- Glass needs color behind it to look like glass. That is what `GLOW` in `src/kit/theme.ts` is for.
+- The scroll view has to be the first child of a screen, or iOS doesn't connect the bars to it.
+- iOS merges plain wrapper views. One whose `pointerEvents` changes needs `collapsable={false}`.
+- Use what `src/kit/` has before making something new.
+
+## Where things go
+
+- `src/app/`: screens only. `src/apps/<name>/`: everything else about one app. `src/kit/`: what apps share.
+- `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
+- `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
+- `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
+- `src/ask/`: the chat, the Claude API calls and the phone's side of the server. `src/server/`: the server.
+- `supabase/functions/everything/index.ts` is made by `npm run server`. Never edit it by hand.
+- `ios/` is made for each build. Change `app.json` or a module instead.
+
+## Before every commit
+
+```
+npm run typecheck && npm test && npm run server
+```
+
+Commit the packed server if it changed: it holds the apps' rules too, and GitHub fails the check when it is out of date. Work goes straight to `main`, with no pull request unless the owner asks. Run `git fetch --unshallow` before a merge or rebase.
+
+## Building
+
+```
+tools/iphone.sh simulator            # taps through the app, in light and dark
+tools/iphone.sh testflight           # sends it to the owner's phone
+```
+
+- Add `macos-latest` when no Mac with Xcode 27 is free. Apple requires Xcode 27 from April 2027.
+- Look for a run in progress first, and run the script in the background: a build and its tour take about an hour.
+- Look at the pictures yourself. A passing tour can still show an ugly page.
+- **Never send a version to TestFlight before its simulator tour passes.** One sent early had fields you couldn't type amounts in.
+- A step that fails in the tour is often about timing. Look at its picture before you change the app.
+- A browser is good for a quick look with `npx expo start --web`. It doesn't show glass, haptics or real keyboards.
+
+## Changing live data
+
+The phone is the source of truth. The server has a copy (`everything.apps`) and a list of requests (`everything.changes`), which the phone makes in order when the app opens. Never edit the copy.
+
+1. Tell the owner what you will change.
+2. Put `main` and `apart` from `everything.apps` in one JSON file, outside this folder.
+3. Run `tools/try-changes.sh data.json changes.json` until every change fits. If the phone runs an older version than `main`, run it from a worktree of that version, with these two tools copied in.
+4. Add one row per change to `everything.changes`, in order.
+5. After the owner opens the app, check that the copy shows the change. `seen` moves past a skipped request too, so it proves nothing by itself.
+
+Requests from the server need full names, exactly as the app shows them. An account's name includes its last digits, such as `Savings ••1234`.
+
+## Deploying the server
+
+Its function is one line that imports the packed file from a full commit, never from `main` (see `README.md`). Deploy it when the matching app version is on the phone, so both follow the same rules.
