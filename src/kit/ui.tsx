@@ -456,7 +456,7 @@ export function MenuButton({ label, items }: { label: string; items: { label: st
 const s = StyleSheet.create({
   screen: { padding: 16, gap: 32, paddingBottom: 48 },
   foot: { position: 'absolute', left: 12, right: 12, bottom: 0 },
-  opening: { fontFamily: SERIF, fontSize: 38, lineHeight: 44, letterSpacing: -0.8, paddingHorizontal: 4 },
+  opening: { fontFamily: SERIF, fontSize: 38, lineHeight: 44, letterSpacing: -0.8 },
   hero: { gap: 2, paddingTop: 8, paddingHorizontal: 4 },
   heroMore: { gap: 8 },
   // Reaches past the edges and up behind the glass bar, also when you pull the page down.

@@ -14,10 +14,10 @@ createServer(async (req, res) => {
   await new Promise((r) => setTimeout(r, 1200))
   if (last[0].type === 'tool_result') {
     const found = JSON.parse(last[0].content)
-    return answer(200, text(found.found ? `You spent $${Math.round(found.total)} on food, over ${found.found}.` : 'That leaves more a month for your goals.'))
+    return answer(200, text(found.found ? `You spent $${Math.round(found.total).toLocaleString('en-US')} on food, over ${found.found}.` : 'That leaves more a month for your goals.'))
   }
   const asked = last.at(-1).text
-  if (/lower/i.test(asked)) return answer(200, use('set_group_amount', { group: 'Food', amount: 450 }))
+  if (/lower/i.test(asked)) return answer(200, use('set_group_amount', { group: 'Food', amount: Number(asked.match(/\$(\d+)/)[1]) }))
   if (/spend on food/i.test(asked)) return answer(200, use('find_payments', { group: 'Food' }))
   // Fails once, to test trying again.
   if (/busy/i.test(asked) && fails-- > 0) return answer(529, {})

@@ -197,7 +197,7 @@ const Change = ({ line: { what, was, now } }: { line: Line }) => (
 )
 
 const s = StyleSheet.create({
-  intro: { gap: 12, paddingTop: 12, paddingRight: 24 },
+  intro: { gap: 12, paddingTop: 12, paddingLeft: 4, paddingRight: 24 },
   foot: { gap: 10 },
   chip: { alignSelf: 'flex-start', borderRadius: 22 },
   inChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22, paddingHorizontal: 6 },
