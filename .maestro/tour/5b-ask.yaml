@@ -76,6 +76,7 @@ appId: app.everything.q7m4x2
 - assertVisible: Lower Food to .*
 - tapOn: Ask settings
 - tapOn: Remove key
+- waitForAnimationToEnd
 - tapOn: Remove
 - extendedWaitUntil:
     notVisible: Remove key

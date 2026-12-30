@@ -43,7 +43,9 @@ xcrun simctl ui "$PHONE" appearance "$look"
 # The first part picks the example. Without it, something else has to.
 [ "${run[0]}" = "${all[0]}" ] || start="- runFlow: $PWD/.maestro/example.yaml"$'\n'
 while [ ${#run[@]} -gt 0 ]; do
-  tap "${run[@]}"; start=
+  tap "${run[@]}"
+  # A question from iOS that came too late for one part would stand in front of all the others.
+  start="- runFlow: { when: { visible: 'Open in .*' }, commands: [{ tapOn: Cancel }] }"$'\n'
   while [ ${#run[@]} -gt 0 ] && [ -f "$now/pictures/done-${run[0]}.png" ]; do
     p=${run[0]}; run=(${run[@]:1})
     rm -rf "${passed:?}/$p"; mkdir -p "$passed/$p"

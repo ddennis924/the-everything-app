@@ -432,11 +432,11 @@ export function TextButton({ label, onPress, bold, color }: { label: string; onP
  * A button made of the iPhone's own glass, for choices that float on a colored page. It bends and lights up under your finger.
  * Never fade it or anything around it: glass inside something see-through stops being drawn.
  */
-export function GlassTile({ label, onPress, children, style }: { label: string; onPress: () => void; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function GlassTile({ label, onPress, children, style, tint }: { label: string; onPress: () => void; children: ReactNode; style?: StyleProp<ViewStyle>; /** Colors the glass itself, for the one main action. A background color would only show through it. */ tint?: string }) {
   const dark = useDark()
   if (isLiquidGlassAvailable()) {
     return (
-      <GlassView isInteractive style={[s.tile, style]}>
+      <GlassView isInteractive tintColor={tint} style={[s.tile, style]}>
         <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.inTile}>
           {children}
         </Pressable>
@@ -444,7 +444,7 @@ export function GlassTile({ label, onPress, children, style }: { label: string; 
     )
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tile, s.inTile, dark ? s.darkTile : s.lightTile, style, pressed && { transform: [{ scale: 0.96 }] }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tile, s.inTile, dark ? s.darkTile : s.lightTile, style, tint !== undefined && { backgroundColor: tint }, pressed && { transform: [{ scale: 0.96 }] }]}>
       {children}
     </Pressable>
   )
