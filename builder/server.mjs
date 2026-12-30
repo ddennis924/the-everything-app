@@ -26,7 +26,7 @@ const TRIES = 3
 export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent = claude, naming = nameFor, from = 'origin/main', fetchFirst = true, idle = 15 * 60_000 }) {
   mkdirSync(join(home, 'apps'), { recursive: true })
   const git = async (cwd, ...args) => (await run('git', ['-c', 'user.name=Everything builder', '-c', 'user.email=builder@localhost', ...args], { cwd, maxBuffer: 1 << 26 })).stdout.trim()
-  const people = new Set(), open = new Map()
+  const people = new Set(), open = new Map(), working = new Set()
   const tell = (folder, m) => { for (const p of people) if (!folder || p.folder === folder) p.send(m) }
 
   /** A copy of the code for one app, on a branch of its own. */
@@ -61,6 +61,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     set(busy) {
       if (busy === this.busy) return
       this.busy = busy
+      if (busy) working.add(this.folder); else working.delete(this.folder)
       tell(this.folder, { type: 'busy', folder: this.folder, busy })
     }
     state() {
@@ -318,13 +319,20 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
   // Claude is let go when nobody has asked anything for a while. The conversation picks up where it was.
   const rest = setInterval(() => { for (const a of open.values()) void a.then((app) => { if (app.worker && !app.busy && Date.now() - app.used > idle) { app.worker.stop(); app.worker = null } }).catch(() => {}) }, 60_000)
   rest.unref()
-  return new Promise((done) => http.listen(port, host, () => done({ port: http.address().port, close: async () => { clearInterval(rest); for (const a of open.values()) (await a.catch(() => null))?.stop(); for (const c of sockets.clients) c.terminate(); await new Promise((r) => http.close(r)) } })))
+  return new Promise((done) => http.listen(port, host, () => done({ port: http.address().port, busy: () => people.size > 0 || working.size > 0, close: async () => { clearInterval(rest); for (const a of open.values()) (await a.catch(() => null))?.stop(); for (const c of sockets.clients) c.terminate(); await new Promise((r) => http.close(r)) } })))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { BUILDER_KEY: key, BUILDER_HOME: home, BUILDER_PORT: port } = process.env
   if (!key || key.length < 24 || !home) { console.error('BUILDER_KEY and BUILDER_HOME have to be set.'); process.exit(1) }
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-  const { port: at } = await builder({ repo, home, key, port: Number(port ?? 8010) })
+  const { port: at, busy } = await builder({ repo, home, key, port: Number(port ?? 8010) })
   console.log(`The builder is listening on port ${at}.`)
+  // Newer code for the builder itself. When nobody is using it, it stops, and builder/start.sh starts it again with that code.
+  setInterval(() => {
+    if (busy()) return
+    void run('git', ['fetch', '-q', 'origin', 'main'], { cwd: repo })
+      .then(() => run('git', ['diff', '--quiet', 'HEAD', 'origin/main', '--', 'builder', 'package-lock.json'], { cwd: repo }))
+      .catch((e) => { if (e.code === 1 && !e.stderr && !busy()) process.exit(0) })
+  }, 3_600_000)
 }

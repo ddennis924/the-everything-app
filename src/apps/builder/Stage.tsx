@@ -2,11 +2,12 @@ import { HeaderHeightContext } from 'expo-router/react-navigation'
 import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
+import { Popup } from '../../kit/Sheet'
 import { createStore } from '../../kit/store'
 import { Body, TextButton } from '../../kit/ui'
 import type { Draft } from './core'
 import { send } from './link'
-import { LayerContext, Overlays, type Layer } from './Overlay'
+import { LayerContext, Overlay, Overlays, type Layer } from './Overlay'
 import { run } from './run'
 import { good, trying } from './store'
 import { toolsFor } from './tools'
@@ -99,10 +100,12 @@ export function Stage({ folder, draft }: { folder: string; draft: Draft | null }
       <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 0, left: 0 }}>
         <HeaderHeightContext.Provider value={0}>
           <LayerContext.Provider value={layer}>
-            <Net key={id} onFail={(e) => fail(id, e)}>
-              <Page />
-              <Overlays of={layer} />
-            </Net>
+            <Popup.Provider value={Overlay}>
+              <Net key={id} onFail={(e) => fail(id, e)}>
+                <Page />
+                <Overlays of={layer} />
+              </Net>
+            </Popup.Provider>
           </LayerContext.Provider>
         </HeaderHeightContext.Provider>
       </SafeAreaInsetsContext.Provider>

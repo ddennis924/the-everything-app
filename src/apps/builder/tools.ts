@@ -100,6 +100,7 @@ const list = (folder: string): Tools => ({
   'kit/nav': () => ({ TabStack: () => null, TabBar: () => null, AppBar: () => null, SheetHeader: () => null, openAsk() {}, closeSheet() {}, halfSheet: {} }),
   'kit/outside': () => ({ mayRemind: createStore<boolean | null>(true), askToRemind: async () => true }),
   'kit/saved': () => ({ saved: savedIn(placeFor(folder)) }),
+  'kit/Sheet': () => part(require('../../kit/Sheet')),
   'kit/sight': () => part(require('../../kit/sight')),
   'kit/store': () => ({ createStore, useStore: (require('../../kit/store') as Any).useStore }),
   'kit/text': () => part(require('../../kit/text')),

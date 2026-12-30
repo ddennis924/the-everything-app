@@ -1,5 +1,7 @@
 // Claude Code, kept open for one app while it is being built. It may read everything here and change only that app.
 import { execFile, spawn } from 'node:child_process'
+import { realpathSync } from 'node:fs'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
 /** In words for the person, what a tool is doing. */
@@ -45,7 +47,7 @@ export function claude({ cwd, folder, name, session, resume, command = 'claude' 
   const own = `src/apps/${folder}/**`
   const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json',
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
-    '--allowedTools', 'Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
+    '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
   let last = '', trouble = '', over = false
   run.stdin.on('error', () => {})
