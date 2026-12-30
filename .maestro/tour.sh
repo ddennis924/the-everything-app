@@ -43,6 +43,7 @@ xcrun simctl ui "$PHONE" appearance "$look"
 # The first part picks the example. Without it, something else has to.
 [ "${run[0]}" = "${all[0]}" ] || start="- runFlow: $PWD/.maestro/example.yaml"$'\n'
 while [ ${#run[@]} -gt 0 ]; do
+  first=${run[0]} began=${start:-}
   tap "${run[@]}"
   # A question from iOS that came too late for one part would stand in front of all the others.
   start="- runFlow: { when: { visible: 'Open in .*' }, commands: [{ tapOn: Cancel }] }"$'\n'
@@ -58,6 +59,14 @@ while [ ${#run[@]} -gt 0 ]; do
     keep "$passed/$p"
   done
   [ ${#run[@]} -gt 0 ] || break
+  # On a slow Mac the tool itself can die, without a step that failed. That says nothing about the app, so the part gets one more try.
+  if ! grep -q FAILED "$now/log.txt" && [ "${again:-}" != "${run[0]}" ]; then
+    again=${run[0]}
+    echo "$look: the tool stopped during $again, so it starts once more" | tee -a "$out/log.txt"
+    [ "$again" != "$first" ] || start=$began
+    pkill -f 'xcodebuild test-without-building'
+    continue
+  fi
   # This one stopped. The others still run, unless the example never opened: then they can only fail, slowly.
   p=${run[0]}; run=(${run[@]:1}); failed+=("$p")
   echo "::error::$look: $p stopped at: $(grep -m1 'FAILED' "$now/log.txt" | cut -c10- || echo "no step, see $p-tool.txt")"

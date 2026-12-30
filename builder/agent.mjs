@@ -19,6 +19,7 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - Work only in src/apps/${folder}/. Read APPS.md first, and src/kit/ui.tsx and src/kit/theme.ts for what is already there.
 - Work in small steps that each leave the app working, so there is something to see early. Get the first version on the screen before you refine it.
 - Each app has a look of its own. Make it feel considered: type, color, movement and touch. Use Reanimated for movement and react-native-svg for drawings.
+- It has to read well in light and dark mode. Plain React Native text is black in both, so give every text a color from useColors in src/kit/theme.ts, or one of your own for each mode.
 - A new app starts as an empty page. Give it an icon in app.json early: an SF Symbol and a color that fit it. Keep its name and folder.
 - Each thing Dennis can set or add on the screen gets an action in ai.ts as well, with \`about\`, \`examples\` and \`outcome\` that fit the app, so it can be asked for in words. Replace the title from the empty app.
 - Anything that should survive a change goes in the store, because the code is swapped while the app is open.

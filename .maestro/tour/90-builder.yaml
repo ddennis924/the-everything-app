@@ -11,6 +11,7 @@ appId: app.everything.q7m4x2
     visible: Connect your server
     timeout: 30000
 - takeScreenshot: pictures/90-builder-start
+# Reading the page can take the tapping tool a minute while the keyboard opens, so typed words get longer.
 - tapOn: Connect your server
 - tapOn: Code
 - inputText: evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0
@@ -24,7 +25,7 @@ appId: app.everything.q7m4x2
 - inputText: Help me water my plants
 - extendedWaitUntil:
     visible: .*Help me water my plants.*
-    timeout: 10000
+    timeout: 90000
 - tapOn: Send
 - extendedWaitUntil:
     visible: Help me water my plants|Water the fern
@@ -40,7 +41,7 @@ appId: app.everything.q7m4x2
 - inputText: Add a counter
 - extendedWaitUntil:
     visible: .*Add a counter.*
-    timeout: 10000
+    timeout: 90000
 - takeScreenshot: pictures/93-builder-typing
 - tapOn: Send
 - tapOn: Close the chat
@@ -66,7 +67,7 @@ appId: app.everything.q7m4x2
 - inputText: Break it
 - extendedWaitUntil:
     visible: .*Break it.*
-    timeout: 10000
+    timeout: 90000
 - tapOn: Send
 - extendedWaitUntil:
     visible: .*oops.*
