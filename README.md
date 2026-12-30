@@ -119,6 +119,8 @@ To add a tax year, add its federal figures to `FEDERAL` in `src/apps/bucketwise/
 Builder is an app in Everything that makes the others. You say what you want, it opens at once, and you change it by talking while you use it. The app has the whole screen. One glass bar on top of it says what Claude is doing, stops it, undoes the last change and opens the chat. An app you kept can be opened there again from inside it, on a copy of its data.
 
 - Claude Code works on your own server, on your Claude plan (`builder/`). Each unfinished app has a copy of the code to itself, and every finished change is a version you can look at and go back to.
+- The chat has what Claude's own app has: answers that come in as they are written, every step Claude took folded into one line, photos, a picture of the screen as you see it, a plan before the work, and which Claude does it. The server says what it understands, so an older one simply shows less.
+- The same conversation is in the Claude app, under Code, as "Builder:" with the app's name. What you say in one place shows up in the other. It is there once you have said something in the Builder, for the app you used last.
 - After each change the server sends that app's files to the phone. The phone reads them before it runs them (`src/apps/builder/check.ts`), and gives them only their own data and the things in `src/kit/toolbox.ts`. A version that fails is never left on the screen: the one before it stays, and Claude hears what went wrong.
 - Keep puts the app in this repository. The server checks it like GitHub does, and the phone commits it, with a key only the phone has. Then it arrives like any other update.
 

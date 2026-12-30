@@ -1,5 +1,6 @@
 // Claude Code, kept open for one app while it is being built. It may read everything here and change only that app.
 import { execFile, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -82,7 +83,7 @@ export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => 
 
 const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ type, data }) => ({ type: 'image', source: { type: 'base64', media_type: type, data } })), { type: 'text', text }] : text)
 
-/** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, end({ ok, text }). */
+/** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, typed(text) for what you said in the Claude app instead, end({ ok, text }). */
 export function claude({ cwd, folder, name, session, resume, model, effort, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
   const args = ['-p', '--verbose', '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
@@ -91,8 +92,11 @@ export function claude({ cwd, folder, name, session, resume, model, effort, comm
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
   let last = '', trouble = '', over = false, part = '', used = 0
+  const sent = new Set(), tell = (m) => run.stdin.write(`${JSON.stringify(m)}\n`)
   run.stdin.on('error', () => {})
   run.stderr.on('data', (d) => (trouble = (trouble + d).slice(-2000)))
+  // The same conversation is in the Claude app too, under Code. It is still this one, with the same few things it may do. If that isn't possible, the builder works without it.
+  tell({ type: 'control_request', request_id: 'claude-app', request: { subtype: 'remote_control', enabled: true, name: `Builder: ${name}` } })
   const saving = new Set()
   createInterface({ input: run.stdout }).on('line', (line) => {
     let m
@@ -115,7 +119,12 @@ export function claude({ cwd, folder, name, session, resume, model, effort, comm
         on.doing(doing(p.name, p.input))
       }
     }
-    if (m.type === 'user' && m.isReplay) return on.heard(typeof m.message?.content === 'string' ? m.message.content : parts.map((p) => p.text ?? '').join(''))
+    if (m.type === 'control_response' && m.response?.request_id === 'claude-app') return void console.log(m.response.subtype === 'success' ? `${folder} is in the Claude app too.` : `${folder} is not in the Claude app: ${String(m.response.error).slice(0, 300)}`)
+    if (m.type === 'system' && m.subtype === 'bridge_state' && m.state === 'failed') return void console.log(`${folder} lost the Claude app: ${String(m.detail).slice(0, 300)}`)
+    if (m.type === 'user' && m.isReplay) {
+      const text = typeof m.message?.content === 'string' ? m.message.content : parts.map((p) => p.text ?? '').join('')
+      return !sent.delete(m.uuid) && m.origin?.kind === 'human' ? on.typed(text) : on.heard(text)
+    }
     if (m.type === 'user') for (const p of parts) if (p.type === 'tool_result' && saving.delete(p.tool_use_id) && !p.is_error) on.saved()
     if (m.type === 'result') {
       const room = Math.max(0, ...Object.values(m.modelUsage ?? {}).map((x) => x.contextWindow ?? 0))
@@ -127,7 +136,11 @@ export function claude({ cwd, folder, name, session, resume, model, effort, comm
   run.on('error', (e) => gone(e.message))
   run.on('close', (code) => gone(code ? trouble.trim().split('\n').pop() || `Claude stopped (${code})` : ''))
   return {
-    say: (text, photos) => run.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: withPhotos(text, photos) } })}\n`),
+    say(text, photos) {
+      const uuid = randomUUID()
+      sent.add(uuid)
+      tell({ type: 'user', uuid, message: { role: 'user', content: withPhotos(text, photos) } })
+    },
     stop: () => { over = true; run.kill('SIGINT'); setTimeout(() => run.kill('SIGKILL'), 3000).unref() },
   }
 }

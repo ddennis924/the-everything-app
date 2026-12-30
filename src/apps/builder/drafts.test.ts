@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { check } from './check'
 import { run, type Packed } from './run'
@@ -73,4 +75,26 @@ it('forgets what you do in an old version', async () => {
   expect(look.get('looker')).toBe('spoiled')
   expect(placeFor('looker').get('looker')).toBe('now')
   expect(() => look.set('bucketwise', 'x')).toThrow('its own data')
+})
+it('tells what you said in the Claude app from what you said here', async () => {
+  const { claude } = await import(/* @vite-ignore */ `${process.cwd()}/builder/agent.mjs`) as { claude: (a: object, on: object) => { say: (t: string) => void; stop: () => void } }
+  const dir = mkdtempSync(join(tmpdir(), 'agent-')), command = join(dir, 'claude')
+  mkdirSync(join(dir, 'node_modules'))
+  // Plays Claude Code: answers the request for the Claude app, repeats what it reads, and hears something from the phone in between.
+  writeFileSync(command, `#!/usr/bin/env node
+const out = (m) => console.log(JSON.stringify(m))
+require('readline').createInterface({ input: process.stdin }).on('line', (l) => {
+  const m = JSON.parse(l)
+  if (m.type === 'control_request') return out({ type: 'control_response', response: { subtype: 'error', request_id: m.request_id, error: 'Not signed in' } })
+  out({ ...m, isReplay: true, origin: { kind: 'human' } })
+  out({ type: 'user', isReplay: true, uuid: 'other', origin: { kind: 'human' }, message: { content: 'From the Claude app' } })
+  out({ type: 'result', is_error: false })
+})`, { mode: 0o755 })
+  const said: string[] = []
+  await new Promise<void>((good, bad) => {
+    const it = claude({ cwd: dir, folder: 'x', name: 'X', session: 's', command }, { heard: (t: string) => said.push(`heard ${t}`), typed: (t: string) => said.push(`typed ${t}`), end: () => { it.stop(); good() }, gone: (e: string) => bad(new Error(e)) })
+    it.say('From here')
+  })
+  expect(said).toEqual(['heard From here', 'typed From the Claude app'])
+  rmSync(dir, { recursive: true, force: true })
 })
