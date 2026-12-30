@@ -21,7 +21,8 @@ while :; do
   until finished; do sleep 20; done
   # Without a Mac there are no steps yet. With steps, it was stopped or ran out of time, and would again.
   dropped=$(jobs 'select(.conclusion == "cancelled" and (.steps | length) == 0) | .name')
-  failed=$(jobs 'select(.conclusion == "failure" or (.conclusion == "cancelled" and (.steps | length) > 0)) | .name')
+  # Without a tour there are no pictures either, so that job doesn't count here.
+  failed=$(jobs 'select(.name != "pictures") | select(.conclusion == "failure" or (.conclusion == "cancelled" and (.steps | length) > 0)) | .name')
   [ -n "$dropped" ] && [ -z "$failed" ] || break
   [ $try -lt 25 ] || { echo 'No Mac was free. Try the other kind.'; exit 1; }
   echo "$(date +%T) no Mac was free for: $(echo $dropped)"
