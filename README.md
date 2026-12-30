@@ -18,6 +18,8 @@ Apple only lets a phone install apps signed by an Apple developer account, so yo
 
 A TestFlight build works for 90 days. Run step 5 again for a fresh one. Your data stays.
 
+After that, new code can arrive by itself, without TestFlight. Make a free account at expo.dev, make an access token there, and add it as a fifth GitHub secret, `EXPO_TOKEN`. The **Update** workflow uses it. For a copy of this project, run `npx eas-cli init` once, so `app.json` names a project of your own. Only something new from the iPhone itself needs another TestFlight build.
+
 ## Bucketwise and Plaid
 
 Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
