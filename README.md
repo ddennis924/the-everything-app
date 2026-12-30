@@ -46,6 +46,16 @@ Keeps track of people you still have to write back to, as letters that have been
 - **It can't see that you replied,** so you tick people off. After you open someone's messages from here, it asks.
 - **One reminder a day** at most, and only when someone is waiting.
 
+## Newsfeed
+
+The sources you like in one feed, newest first: news sites, blogs, newsletters, YouTube channels. It has an end: two weeks by day, and a little longer for places that seldom post.
+
+- **Sources:** give it a page, a `@channel` or a feed, or ask for it in Ask. The phone finds the feed that the site publishes (`core/feed.ts`). If there is none, the source can be a link.
+- **Reading:** the feed has titles and first lines. A story opens on its own site, over the feed or in the site's app, with your own sign-in there. Paywalls stay as they are.
+- **Reddit** ended its feeds in November 2026, so a subreddit is a link that opens Reddit.
+- **Data and battery:** feeds are fetched only while Newsfeed is open, at most every 30 minutes unless you pull, and a site sends only what is newer (`get.ts`). Without a connection you see what was there.
+- **Your copy:** your own server gets the sources, settings and saved stories. The feed and what you read stay on the phone.
+
 ## Ask
 
 Every setting is data, so an AI can change it. Say what you want in **Ask**: the bar on the home screen, or the round button beside an app's tabs. You see what would be different, and nothing happens until you accept. Undo puts it back.

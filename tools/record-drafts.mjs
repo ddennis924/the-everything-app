@@ -1,0 +1,18 @@
+// Writes .maestro/drafts.json: real drafts, packed the way the builder's server does it, for the iPhone test to show.
+// The Macs that run that test have no packages installed, so they can't pack any. Run it again after a change to the packer.
+import { cpSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { create } from '../builder/apps.mjs'
+import { standin } from '../builder/standin.mjs'
+const { pack } = createRequire(import.meta.url)('../builder/pack.cjs')
+const here = resolve(import.meta.dirname, '..'), root = mkdtempSync(join(tmpdir(), 'drafts-'))
+mkdirSync(join(root, 'src'))
+for (const d of ['src/apps', 'src/kit', 'src/app', 'tsconfig.json', 'package.json']) cpSync(join(here, d), join(root, d), { recursive: true })
+symlinkSync(join(here, 'node_modules'), join(root, 'node_modules'))
+const folder = create(root, 'Plants'), drafts = { new: pack(root, folder) }
+const say = (text) => new Promise((good) => standin({ cwd: root, folder }, { doing() {}, saved() {}, say() {}, end: good }).say(text))
+for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it']]) { await say(text); drafts[name] = pack(root, folder) }
+rmSync(root, { recursive: true, force: true })
+writeFileSync(join(here, '.maestro/drafts.json'), `${JSON.stringify(drafts, null, 1)}\n`)

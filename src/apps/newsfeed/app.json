@@ -1,0 +1,8 @@
+{
+  "name": "Newsfeed",
+  "folder": "newsfeed",
+  "symbol": "newspaper.fill",
+  "color": "#1d6b4f",
+  "open": "/newsfeed",
+  "bundleIdentifier": "app.newsfeed.q7m4x2"
+}

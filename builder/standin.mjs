@@ -17,17 +17,27 @@ export function standin({ cwd, folder }, on) {
         // Two files, one after the other: halfway, they don't fit together.
         step(() => edit("import { store } from './store'", "import { Counter } from './Counter'\nimport { store } from './store'"))
         step(() => edit('</Screen>', '  <Counter />\n    </Screen>'))
-        step(() => writeFileSync(join(cwd, 'src/apps', folder, 'Counter.tsx'), `import { useState } from 'react'
-import { Pressable, Text } from 'react-native'
+        step(() => writeFileSync(join(cwd, 'src/apps', folder, 'Counter.tsx'), `import { Pressable, Text } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+import Svg, { Circle } from 'react-native-svg'
 import { useStore } from '../../kit/store'
 import { store } from './store'
 
 export function Counter() {
-  const [taps, setTaps] = useState(0), { title } = useStore(store)
+  const { title } = useStore(store), size = useSharedValue(1), taps = Number(title.replace(/\\D/g, '')) || 0
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }))
+  const tap = () => {
+    size.value = withSpring(1 + ((taps + 1) % 3) * 0.25)
+    store.set((d) => ({ ...d, title: \`Tapped \${taps + 1}\` }))
+  }
   return (
-    <Pressable accessibilityRole="button" onPress={() => { setTaps(taps + 1); store.set((d) => ({ ...d, title: \`Tapped \${title.replace(/\\D/g, '') === '' ? 1 : Number(title.replace(/\\D/g, '')) + 1}\` })) }}>
-      <Text style={{ fontSize: 20, padding: 16 }}>Tap me</Text>
-    </Pressable>
+    <>
+      <Pressable accessibilityRole="button" onPress={tap} style={{ alignItems: 'center', padding: 24 }}>
+        <Animated.View style={grow}><Svg width={90} height={90}><Circle cx={45} cy={45} r={40} fill="#2f8f5b" /></Svg></Animated.View>
+        <Text style={{ fontSize: 20, padding: 16 }}>Tap me</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => { throw new Error('This button is broken') }}><Text style={{ fontSize: 17, padding: 16 }}>Broken button</Text></Pressable>
+    </>
   )
 }
 `))

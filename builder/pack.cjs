@@ -11,6 +11,10 @@ const BANNED = /\b(globalThis|NativeModules|TurboModuleRegistry|requireNativeMod
 /** Makes every loop give up after a second, because nothing outside can stop one. Only drafts have this. */
 const guard = ({ template, types: t }) => ({
   visitor: {
+    // Settings of a build mean nothing to a draft.
+    MemberExpression(path) {
+      if (path.get('object').matchesPattern('process.env')) path.replaceWith(path.node.property.name === 'NODE_ENV' ? t.stringLiteral('production') : t.identifier('undefined'))
+    },
     Loop(path) {
       if (path.node.guarded) return
       path.node.guarded = true
@@ -39,8 +43,28 @@ const mark = ({ types: t, parseSync, transformFromAstSync }) => {
     else if (t.isAssignmentPattern(n)) write(n.left)
     else if (t.isRestElement(n)) write(n.argument)
   }
+  /** The compiler passes exports along with getters. A draft may not make those, so they become plain values, once everything is loaded. */
+  const passed = (n) => {
+    const call = t.isExpressionStatement(n) && t.isCallExpression(n.expression) ? n.expression : null, says = call && babel.template.ast
+    if (!call || !t.isMemberExpression(call.callee)) return null
+    const { callee, arguments: [to, name, how] } = call
+    if (t.isIdentifier(callee.object, { name: 'Object' }) && t.isIdentifier(callee.property, { name: 'defineProperty' }) && t.isIdentifier(to, { name: 'exports' }) && t.isStringLiteral(name) && t.isObjectExpression(how)) {
+      const get = how.properties.find((x) => x.key?.name === 'get')
+      return get ? t.expressionStatement(t.assignmentExpression('=', t.memberExpression(t.identifier('exports'), t.stringLiteral(name.value), true), get.value.body.body[0].argument)) : null
+    }
+    const from = callee.object
+    if (t.isIdentifier(callee.property, { name: 'forEach' }) && t.isCallExpression(from) && t.isMemberExpression(from.callee) && t.isIdentifier(from.callee.object, { name: 'Object' }) && t.isIdentifier(from.callee.property, { name: 'keys' }) && t.isFunction(to) && babel.transformFromAstSync(t.file(t.program([t.cloneNode(n)])), undefined, { configFile: false, babelrc: false }).code.includes('defineProperty(exports'))
+      return says(`{ const { default: _, ...rest } = ${from.arguments[0].name}; Object.assign(exports, rest) }`)
+    return null
+  }
   return {
     visitor: {
+      Program(p) {
+        const { body } = p.node, along = []
+        p.node.body = body.filter((n) => { const as = passed(n); if (as) along.push(as); return !as })
+        const last = p.node.body.findLastIndex((n) => t.isVariableDeclaration(n) && /\brequire\(/.test(babel.transformFromAstSync(t.file(t.program([t.cloneNode(n)])), undefined, { configFile: false, babelrc: false }).code))
+        p.node.body.splice(last + 1, 0, ...along)
+      },
       ...keys,
       AssignmentExpression(p) { write(p.node.left) },
       UpdateExpression(p) { write(p.node.argument) },

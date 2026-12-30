@@ -1,0 +1,93 @@
+# Making an app by asking, next to that app: live changes, a broken version, going back, and the home screen.
+# The other half is .maestro/builder.mjs. The code below only opens that, on the Mac that runs the test.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Builder
+    timeout: 60000
+- tapOn: Builder
+- extendedWaitUntil:
+    visible: Connect your server
+    timeout: 30000
+- takeScreenshot: pictures/90-builder-start
+- tapOn: Connect your server
+- tapOn: Code
+- inputText: evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0
+- tapOn: Connect
+- extendedWaitUntil:
+    visible: Connected
+    timeout: 20000
+- takeScreenshot: pictures/91-builder-connected
+- tapOn: Close
+- tapOn: What should it do\?.*
+- inputText: Help me water my plants
+- tapOn: Send
+- extendedWaitUntil:
+    visible: Help me water my plants|Water the fern
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Water the fern
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/92-builder-app
+- tapOn: Say what to change.*
+- inputText: Add a counter
+- takeScreenshot: pictures/93-builder-typing
+- tapOn: Send
+- extendedWaitUntil:
+    visible: Tap me.*
+    timeout: 20000
+- tapOn: Tap me.*
+- tapOn: Tap me.*
+- extendedWaitUntil:
+    visible: Tapped 2
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/94-builder-counter
+# A mistake after a tap must not close the app.
+- tapOn: Broken button
+- extendedWaitUntil:
+    visible: .*This button is broken.*
+    timeout: 15000
+- assertVisible: Tapped 2
+# Nor may a version that can't be drawn. The one before it stays.
+- tapOn: Say what to change.*
+- inputText: Break it
+- tapOn: Send
+- extendedWaitUntil:
+    visible: .*oops.*
+    timeout: 20000
+- assertVisible: Tapped 2
+- tapOn: Show the whole chat
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95-builder-chat
+- tapOn: Make the chat smaller
+- tapOn: More
+- waitForAnimationToEnd
+- takeScreenshot: pictures/96-builder-menu
+- tapOn: Go back to a version
+- extendedWaitUntil:
+    visible: Help me water my plants.*
+    timeout: 15000
+- takeScreenshot: pictures/97-builder-versions
+- tapOn: Help me water my plants.*
+- extendedWaitUntil:
+    visible: Water the fern
+    timeout: 15000
+- tapOn: More
+- tapOn: Keep in Everything
+- extendedWaitUntil:
+    visible: Open GitHub
+    timeout: 15000
+- takeScreenshot: pictures/98-builder-keep
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Plants, Unfinished
+    timeout: 60000
+- takeScreenshot: pictures/99-builder-home
+- tapOn: Plants, Unfinished
+- extendedWaitUntil:
+    visible: Tapped 2
+    timeout: 30000
