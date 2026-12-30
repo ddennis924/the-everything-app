@@ -1,0 +1,10 @@
+/**
+ * What an app may import besides its own folder and `src/kit/`. A draft in the builder gets exactly these too, so
+ * whatever works there also works in Everything. A new one needs a native part first, which takes a TestFlight build.
+ */
+export const TOOLBOX = [
+  'react', 'react/jsx-runtime', 'react-native', 'react-native-gesture-handler', 'react-native-reanimated', 'react-native-safe-area-context', 'react-native-svg',
+  'expo-clipboard', 'expo-crypto', 'expo-glass-effect', 'expo-haptics', 'expo-symbols', 'expo-web-browser',
+] as const
+/** Kit files that belong to the wrapper or open a door an app has no business with. */
+export const NOT_FOR_APPS = ['secrets']
