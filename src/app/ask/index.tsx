@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
-import { askable } from '../../ask/apps'
+import { apps } from '../../apps'
 import { accept, again, asking, canUndo, changes, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
 import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
@@ -21,6 +21,11 @@ export default function AskScreen() {
 
   // Ready to type, but only once the sheet has stopped moving. Before that, the keyboard would scroll it to the wrong place.
   const box = useRef<TextInputInstance>(null), sheet = useNavigation().getParent()
+  // What to ask about the app you came from. From the home screen, one thing for each of the first few.
+  const [examples] = useState(() => {
+    const under = sheet?.getState()?.routes.findLast((r) => r.name !== 'ask')?.name, from = apps.find((a) => a.folder === under)
+    return from ? from.examples.slice(0, 3) : apps.slice(0, 3).map((a) => a.examples[0])
+  })
   useEffect(() => sheet?.addListener('transitionEnd' as never, (e: { data?: { closing?: boolean } }) => {
     if (!e.data?.closing && !asking.get().turns.length && !link.do) box.current?.focus()
   }), [sheet, link.do])
@@ -51,7 +56,7 @@ export default function AskScreen() {
                 <Chip label="Copy and paste with the Claude app" icon="doc.on.doc" onPress={() => router.push({ pathname: '/ask/copy', params: { q: text } })} />
               </>
             )}
-            {empty && hasKey && !text && Object.values(askable).flatMap((a) => a.examples).map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
+            {empty && hasKey && !text && examples.map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
             {hasKey && <Composer ref={box} text={text} busy={Boolean(busy)} onChange={setText} onSend={() => void go(text)} />}
           </View>
         }

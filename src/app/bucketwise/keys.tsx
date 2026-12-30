@@ -30,6 +30,14 @@ export default function KeysScreen() {
     }
     setBusy(false)
   }
+  const remove = () => {
+    try {
+      forgetKeys()
+      closeSheet()
+    } catch {
+      setProblem("Your keys couldn't be removed. Try again.")
+    }
+  }
 
   return (
     <>
@@ -61,7 +69,7 @@ export default function KeysScreen() {
         </Section>
         {keys && !connected && (
           <Section>
-            <ActionRow danger label="Remove keys" onPress={() => confirm('Remove your Plaid keys?', 'You can add them again later.', 'Remove', () => void forgetKeys().then(closeSheet))} />
+            <ActionRow danger label="Remove keys" onPress={() => confirm('Remove your Plaid keys?', 'You can add them again later.', 'Remove', remove)} />
           </Section>
         )}
       </Screen>

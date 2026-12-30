@@ -11,10 +11,10 @@ appId: app.everything.q7m4x2
     timeout: 60000
 # A link can only show changes. Nothing happens until you accept.
 - openLink: everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Bucketwise%22%2C%22do%22%3A%22set_group_amount%22%2C%22with%22%3A%7B%22group%22%3A%22Food%22%2C%22amount%22%3A500%7D%7D%5D%7D
-# iOS asks before it opens a link, but not every time. A busy Mac can take 20 seconds to ask, and as long again to pass the link on.
+# iOS asks before it opens a link, but not every time. A busy Mac can take more than a minute to ask, and the question would stay in front of every part after this one.
 - extendedWaitUntil:
     visible: Open|Make this change
-    timeout: 60000
+    timeout: 180000
 - runFlow:
     when:
       visible: Open

@@ -49,8 +49,8 @@ export async function saveKeys(keys: Keys) {
   secrets.set(KEYS, JSON.stringify(keys))
   banks.set((b) => ({ ...b, keys, message: '' }))
 }
-export async function forgetKeys() {
-  await secrets.remove(KEYS)
+export function forgetKeys() {
+  secrets.remove(KEYS)
   banks.set((b) => ({ ...b, keys: null, message: '' }))
 }
 
@@ -91,7 +91,7 @@ export const disconnect = (item: Item) =>
   run(async () => {
     const token = secrets.get(tokenKey(item.id))
     if (token && !store.get().example) await client().remove(token)
-    await secrets.remove(tokenKey(item.id))
+    secrets.remove(tokenKey(item.id))
     store.set(removeItem(item.id))
   })
 

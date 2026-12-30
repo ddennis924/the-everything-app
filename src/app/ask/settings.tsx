@@ -30,6 +30,14 @@ export default function AskSettings() {
     }
     setBusy(false)
   }
+  const remove = () => {
+    setProblem('')
+    try {
+      forgetKey()
+    } catch {
+      setProblem("Your key couldn't be removed. Try again.")
+    }
+  }
   return (
     <>
       <Screen glow>
@@ -50,7 +58,7 @@ export default function AskSettings() {
         </Section>
         {hasKey && (
           <Section>
-            <ActionRow danger label="Remove key" onPress={() => confirm('Remove your Claude key?', 'You can add it again later.', 'Remove', () => void forgetKey())} />
+            <ActionRow danger label="Remove key" onPress={() => confirm('Remove your Claude key?', 'You can add it again later.', 'Remove', remove)} />
           </Section>
         )}
       </Screen>
