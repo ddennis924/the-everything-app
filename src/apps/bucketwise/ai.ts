@@ -306,7 +306,7 @@ function outcome(d: Data): string {
 
 export const rules: AppRules<Data> = {
   about: 'Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings.',
-  examples: ['Can I afford $300 a month for a car?', 'Save $3,000 for a trip by next June', 'Lower Food to $500 a month'],
+  examples: ['Can I afford $300 a month for a car?', 'Lower Food to $500 a month'],
   actions,
   outcome,
   lines,
