@@ -67,7 +67,7 @@ export function check(code: string, moving = false): string {
   }
   const free = new Set(moving ? MOVING : [...NAMES, ...OURS]), edits: [at: number, to: number, text: string][] = []
   const no = (what: string): never => { throw new Refused(`An app may not use ${what}`) }
-  const name = (n: string) => { if (NEVER.has(n)) no(n) }
+  const guards = ['_k', '_w', 'require'], name = (n: string) => { if (NEVER.has(n)) no(n); if (guards.includes(n)) no(`a new meaning for ${n}`) }
   const key = (n: string) => { if (DOORS.has(n) || (n[0] === '_' && !MARKS.has(n))) no(n) }
   const guarded = (n: Node, by: string) => n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === by && n.arguments.length === 1
 
@@ -79,12 +79,14 @@ export function check(code: string, moving = false): string {
     else if (!guarded(k, '_k')) no('a name it works out while it runs')
   }
   /** What a draft writes to. Its own things only: `_w` stops it from changing the tools every app shares. */
-  const written = (n: Node, names: string[][]) => {
+  const written = (n: Node, names: string[][]): void => {
+    if (n.type === 'ChainExpression') return written(n.expression, names)
     for (const t of n.type === 'ObjectPattern' ? n.properties.map((p: Node) => (p.type === 'RestElement' ? p.argument : p.value)) : n.type === 'ArrayPattern' ? n.elements.filter(Boolean) : n.type === 'AssignmentPattern' ? [n.left] : n.type === 'RestElement' ? [n.argument] : []) written(t, names)
-    if (n.type === 'Identifier' && (['_k', '_w', 'require'].includes(n.name) || (!names.some((s) => s.includes(n.name)) && free.has(n.name)))) no(`a new meaning for ${n.name}`)
+    if (n.type === 'Identifier' && (guards.includes(n.name) || (!names.some((s) => s.includes(n.name)) && free.has(n.name)))) no(`a new meaning for ${n.name}`)
     if (n.type !== 'MemberExpression' || moving) return
     const o: Node = n.object
-    if (o.type === 'ThisExpression' || o.type === 'Super' || guarded(o, '_w') || (o.type === 'Identifier' && /^(module|exports)$/.test(o.name) && !names.some((s) => s.includes(o.name)))) return
+    // `this` is no exception: `(function () { this.a = 1 }).call(tool)`.
+    if (guarded(o, '_w') || (o.type === 'Identifier' && /^(module|exports)$/.test(o.name) && !names.some((s) => s.includes(o.name)))) return
     no('a change to something it was not seen making')
   }
 
@@ -93,7 +95,7 @@ export function check(code: string, moving = false): string {
     /** Checks the parts of a pattern that aren't names it makes. */
     const pattern = (p: Node | null, inside: string[][]): void => {
       if (!p) return
-      if (p.type === 'Identifier') { if (['_k', '_w', 'require', ...NEVER].includes(p.name)) no(`a new meaning for ${p.name}`) }
+      if (p.type === 'Identifier') { if ([...guards, ...NEVER].includes(p.name)) no(`a new meaning for ${p.name}`) }
       else if (p.type === 'ObjectPattern') for (const x of p.properties) { if (x.type !== 'RestElement') { keyOf(x.key, x.computed); if (x.computed) walk(x.key, inside) } pattern(x.type === 'RestElement' ? x.argument : x.value, inside) }
       else if (p.type === 'ArrayPattern') for (const x of p.elements) pattern(x, inside)
       else if (p.type === 'AssignmentPattern') { pattern(p.left, inside); walk(p.right, inside) }
@@ -118,7 +120,12 @@ export function check(code: string, moving = false): string {
       }
       case 'CatchClause': pattern(n.param, names); return walk(n.body, [...names, made(n.param)])
       case 'VariableDeclarator': pattern(n.id, names); return all([n.init])
-      case 'ClassDeclaration': case 'ClassExpression': if (n.id) name(n.id.name); return all([n.superClass, n.body], n.id ? [...names, [n.id.name]] : names)
+      case 'ClassDeclaration': case 'ClassExpression': {
+        if (n.id) name(n.id.name)
+        // The class it builds on may hand back something shared, and a field would then be written on that. The server writes these as `_w(this).a = 1`.
+        if (n.superClass && n.body.body.some((m: Node) => m.type === 'PropertyDefinition' && !m.static && m.key.type !== 'PrivateIdentifier')) no('a field in a class that builds on another')
+        return all([n.superClass, n.body], n.id ? [...names, [n.id.name]] : names)
+      }
       case 'MethodDefinition': if (n.kind !== 'constructor') keyOf(n.key, n.computed); return all([n.computed ? n.key : null, n.value])
       case 'PropertyDefinition': case 'Property': keyOf(n.key, n.computed); return all([n.computed ? n.key : null, n.value])
       case 'MemberExpression': keyOf(n.property, n.computed); return all([n.object, n.computed ? n.property : null])

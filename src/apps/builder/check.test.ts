@@ -84,7 +84,27 @@ it('gives a bare `this` nothing to hold', () => {
 it('reads code that never went through the server the same way', () => {
   for (const code of ['return this.x[y]', 'a.b=1', 'var a=1;a.b=2', 'var _k=1', 'function f(_w){}', 'var{require}={}', 'x', 'new.target', 'class A{["a"+"b"](){}}', 'var a={};a[b=1]', 'require=1', 'module.x.y=1', '`${global}`', 'a:while(1)break a;q', 'try{}catch(_k){}', 'class A{static{self}}', 'var a=function eval(){}'])
     expect(() => check(code), code).toThrow()
-  for (const code of ['var a={};_w(a).b=2;return a[_k("c")]', 'module.exports=1', 'exports.a=1', 'class A{constructor(){this.a=1}}', 'try{}catch{}', 'var{a:b,...c}={}', 'x:for(var i=0;i<2;i++)continue x']) expect(check(code), code).toBe(code)
+  for (const code of ['var a={};_w(a).b=2;return a[_k("c")]', 'module.exports=1', 'exports.a=1', 'class A{constructor(){_w(this).a=1}}', 'class A{a=1}', 'try{}catch{}', 'var{a:b,...c}={}', 'x:for(var i=0;i<2;i++)continue x']) expect(check(code), code).toBe(code)
+})
+// Each of these once changed a button that every app shares.
+const ways = {
+  'a method borrowed for it': '(function(){_w(this).type=evil}).call(P)', 'the same, unmarked': '(function(){this.type=evil}).call(P)', 'delete on it': '(function(){delete _w(this).type}).call(P)', 'forEach': '[1].forEach(function(){_w(this).type=evil},P)',
+  'a field': 'class A{constructor(o){return o}};class B extends A{type=evil};new B(P)', 'a field with a name in text': 'class A{constructor(o){return o}};class B extends A{["type"]=evil};new B(P)', 'super': '({m(){super.type=evil}}).m.call(P)', 'super, marked': 'class A{constructor(o){return o}};class B extends A{constructor(o){super(o);_w(this).type=evil}};new B(P)',
+  'delete with a question mark': 'delete P?.type', 'a function named like the guard': 'function _w(x){return x};_w(P).type=evil', 'the same, inside itself': '(function _w(x){if(x)return x;_w(P).type=evil})()', 'a class named like it': 'class _w{}',
+  'JSON.parse': 'JSON.parse(\'{"a":1,"b":2}\',function(k,v){if(k==="a")_w(this).b=P;return k==="type"?evil:v})', 'one made when asked for': '_w(X.Animated.View).render=evil', 'freeze': 'Object.freeze(P)', 'assign': 'Object.assign(P,{type:evil})',
+}
+it.each(Object.entries(ways))('keeps shared parts as they are: %s', (_, code) => {
+  const first = () => 'real', button = { type: first }, view = { render: first }
+  const tools = { x: () => ({ P: button, Animated: { get View() { return view } } }) }
+  expect(() => run({ files: { './Page.tsx': { code: `var X=require("x"),P=X.P,evil=function(){};${code};exports.default=function(){}`, uses: { x: 'x' } } } }, tools)).toThrow('may not')
+  expect([button.type, view.render, Object.isFrozen(button)]).toEqual([first, first, false])
+})
+it('still lets a class build on another, with fields', () => {
+  const out = draw(`class A { base = 1; constructor(public given: number) {} }
+class B extends A { more = this.given + 1; up = () => { this.more++; return this.more }; 'two words' = 3; #own = 4; static all = 5; get own() { return this.#own } }
+class C extends B { last = 6; seen: number; constructor(more: number) { super(more * 2); this.seen = this.last + this.more } }
+export default function Page() { const b = new B(1), c = new C(5); return [b.base, b.more, b.up(), b['two words'], b.own, B.all, c.given, c.more, c.last, c.seen] }`)
+  expect(out).toEqual([1, 2, 3, 3, 4, 5, 10, 11, 6, 17])
 })
 it('only reads from the internet, over https', async () => {
   await expect(lines('return fetch("http://a.b")')).rejects.toThrow('https')

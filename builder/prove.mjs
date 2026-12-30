@@ -1,35 +1,71 @@
 // Goes the same way as the iPhone: to the server from outside, with its key and pass, and has the real Claude make a tiny app.
 // Then it throws that app away. builder/setup.sh runs it. It prints no keys.
 //   PROVE=<the code> node builder/prove.mjs
+import { lookup as here, Resolver } from 'node:dns/promises'
 import { createRequire } from 'node:module'
+import { networkInterfaces } from 'node:os'
 const { WebSocket } = createRequire(import.meta.url)('ws')
 
 const { u, k, p } = JSON.parse(Buffer.from(process.env.PROVE.trim().slice(5), 'base64url').toString())
-const began = Date.now(), at = () => `${((Date.now() - began) / 1000).toFixed(0)} s`, say = (t) => console.log(`${at().padStart(6)}  ${t}`)
-const ws = new WebSocket(u, { headers: p ? { 'X-Exedev-Authorization': `Bearer ${p}` } : {}, handshakeTimeout: 20_000 })
-const send = (m) => ws.send(JSON.stringify(m))
-let folder = '', drafts = 0, asked = 0, over = false
-const end = (good, why) => {
-  if (over) return
-  over = true
-  say(why)
-  console.log(good ? '\nIT WORKS: this server, its front door and Claude.' : '\nNOT YET. Send these lines to Claude.')
-  if (folder && ws.readyState === 1) { send({ type: 'remove', folder }); setTimeout(() => process.exit(good ? 0 : 1), 2000) } else process.exit(good ? 0 : 1)
+const began = Date.now(), say = (t) => console.log(`${`${((Date.now() - began) / 1000).toFixed(0)} s`.padStart(6)}  ${t}`)
+const { hostname, port } = new URL(u)
+
+// On the server itself, its own name can lead straight back to it, past the front door. The iPhone asks the internet, so this does too.
+const own = new Set(Object.values(networkInterfaces()).flat().map((i) => i.address)), isOwn = (a) => own.has(a) || /^127\.|^::1$/.test(a)
+async function outside() {
+  for (const server of [null, '1.1.1.1', '8.8.8.8']) {
+    const r = new Resolver({ timeout: 4000, tries: 1 })
+    if (server) r.setServers([server])
+    const found = (await r.resolve4(hostname).catch(() => [])).filter((a) => !isOwn(a))
+    if (found.length) return found[0]
+  }
+  return null
 }
-setTimeout(() => end(false, 'It took longer than 5 minutes.'), 300_000)
-ws.on('unexpected-response', (_, r) => end(false, `The front door said no (${r.statusCode}).`))
-ws.on('error', (e) => end(false, `No connection: ${e.message}`))
-ws.on('close', (code) => end(false, `The connection closed (${code}).`))
-ws.on('open', () => { say('Through the front door.'); send({ type: 'hello', key: k }) })
-ws.on('message', (d) => {
-  const m = JSON.parse(String(d))
-  if (m.type === 'apps' && !asked++) { say('The builder knows the key.'); send({ type: 'new', name: 'Proof run', wish: 'Just show one big green circle as a tap counter. Keep it as small as you can.' }) }
-  if (m.type === 'app') { folder = m.folder; say('A new app opened.') }
-  if (m.type === 'busy' && m.busy) say(m.busy)
-  if (m.type === 'busy' && !m.busy && folder) end(false, 'Claude stopped without changing the app.')
-  if (m.type === 'draft') say(`The app changed on the screen (${++drafts}).`)
-  if (m.type === 'chat' && m.entry.who === 'claude') say(`Claude: ${m.entry.text}`)
-  if (m.type === 'chat' && m.entry.who === 'note') end(false, m.entry.text)
-  if (m.type === 'sorry') end(false, m.message)
-  if (m.type === 'versions' && m.versions.length > 1) end(true, 'Saved as a version.')
+
+/** Connects and says hello. Gives the open line, or the reason why not. */
+const knock = (url, more) => new Promise((good, bad) => {
+  const ws = new WebSocket(url, { handshakeTimeout: 20_000, ...more })
+  ws.on('unexpected-response', (_, r) => bad(new Error(`the front door said no (${r.statusCode})`)))
+  ws.on('error', bad)
+  ws.on('close', (code) => bad(new Error(code === 4001 ? 'the builder does not know this key' : `it closed (${code})`)))
+  ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', key: k })))
+  ws.once('message', () => good(ws))
 })
+
+/** Has Claude make something small. */
+const make = (ws) => new Promise((good, bad) => {
+  let folder = '', drafts = 0, over = false
+  const send = (m) => ws.send(JSON.stringify(m)), stop = (f) => (v) => { if (over) return; over = true; if (folder) send({ type: 'remove', folder }); setTimeout(() => f(v), 1500) }
+  const no = (why) => stop(bad)(new Error(why))
+  setTimeout(() => no('it took longer than 5 minutes'), 300_000).unref()
+  ws.on('close', () => bad(new Error('the connection closed')))
+  ws.on('message', (d) => {
+    if (over) return
+    const m = JSON.parse(String(d))
+    if (m.type === 'app') { folder = m.folder; say('A new app opened.') }
+    if (m.type === 'busy' && m.busy) say(m.busy)
+    if (m.type === 'busy' && !m.busy && folder) no('Claude stopped without changing the app')
+    if (m.type === 'draft') say(`The app changed on the screen (${++drafts}).`)
+    if (m.type === 'chat' && m.entry.who === 'claude') say(`Claude: ${m.entry.text}`)
+    if (m.type === 'chat' && m.entry.who === 'note') no(m.entry.text)
+    if (m.type === 'sorry') no(m.message)
+    if (m.type === 'versions' && m.versions.length > 1) { say('Saved as a version.'); stop(good)() }
+  })
+  send({ type: 'new', name: 'Proof run', wish: 'Just show one big green circle as a tap counter. Keep it as small as you can.' })
+})
+
+const local = await here(hostname).then((a) => a.address, () => ''), address = await outside()
+say(`On this server, its name leads to ${!local ? 'nothing' : isOwn(local) ? 'the server itself, past the front door' : 'the front door'}. From outside, it leads to ${address ? 'the front door' : 'nothing I could find'}.`)
+let door = '', claude = '', ws = null
+try {
+  ws = await knock(u, { headers: p ? { 'X-Exedev-Authorization': `Bearer ${p}` } : {}, ...(address && { lookup: (_, o, done) => (o.all ? done(null, [{ address, family: 4 }]) : done(null, address, 4)) }) })
+  say('Through the front door, and the builder knows the key.')
+} catch (e) {
+  door = e.message.split(':').filter((x) => !/^error$|^\.\.|^\d*\s*$/.test(x)).join(':').trim()
+  say(`The front door didn't work: ${door}`)
+  say('Trying Claude from inside the server instead.')
+  ws = await knock(`ws://127.0.0.1:${port}`).catch((e) => { claude = `the builder itself doesn't answer: ${e.message}`; return null })
+}
+if (ws) await make(ws).catch((e) => (claude = e.message))
+console.log(`\nFront door: ${door ? `NOT YET (${door})` : 'works'}\nClaude:     ${claude ? `NOT YET (${claude})` : 'works'}\n${door || claude ? '\nNOT YET. Send these lines to Claude.' : '\nIT WORKS'}`)
+process.exit(door || claude ? 1 : 0)
