@@ -56,6 +56,11 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: Calendar
     rightOf: Budget
+# On a big iPhone the switch is in the middle of the screen now, where scrolling starts, and a switch doesn't scroll the page.
+- swipe:
+    start: 50%, 75%
+    end: 50%, 57%
+    duration: 1500
 - scrollUntilVisible:
     element: All of .*
     timeout: 60000
@@ -70,17 +75,19 @@ appId: app.everything.q7m4x2
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/05-calendar-earlier
-# A Friday with spending that isn't under the top bar, where a tap would hit a button or the clock.
+# The second Friday with spending. The first can be half under the top bar, where a tap takes the page back to the top.
 # Its payments take the place of the whole month's, until it's tapped again.
 - tapOn:
     text: Friday, .* out.*
     below: Earlier month
+    index: 1
 - assertNotVisible: All of .*
 - assertVisible: Friday, [A-Za-z]+ [0-9]+
 - takeScreenshot: pictures/05-calendar-day
 - tapOn:
     text: Friday, .* out.*
     below: Earlier month
+    index: 1
 - assertVisible: All of .*
 - takeScreenshot: pictures/06-earlier-month
 - tapOn: Later month

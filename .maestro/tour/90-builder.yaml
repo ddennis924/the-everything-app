@@ -1,5 +1,6 @@
 # Making an app by asking, next to that app: live changes, a broken version, going back, and the home screen.
 # The other half is .maestro/builder.mjs. The code below only opens that, on the Mac that runs the test.
+# Uses: .maestro/builder.mjs .maestro/drafts.json
 appId: app.everything.q7m4x2
 ---
 - launchApp
