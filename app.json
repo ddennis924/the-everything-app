@@ -134,8 +134,14 @@
       "policy": "fingerprint"
     },
     "updates": {
+      "url": "https://u.expo.dev/405d7c20-ec5a-488f-95ba-243fe9881300",
       "requestHeaders": {
         "expo-channel-name": "main"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "405d7c20-ec5a-488f-95ba-243fe9881300"
       }
     }
   }

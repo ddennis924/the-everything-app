@@ -29,6 +29,8 @@ runs:
       shell: bash
       run: |
         cp -R javascript/. Everything.app/
+        # The test is about this version, so the app doesn't look for a newer one.
+        /usr/libexec/PlistBuddy -c 'Set :EXUpdatesCheckOnLaunch NEVER' Everything.app/Expo.plist
         xcrun simctl bootstatus "$PHONE" -b
         xcrun simctl install "$PHONE" Everything.app
         # A new iPhone explains its keyboard the first time, over the page.

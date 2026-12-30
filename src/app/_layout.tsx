@@ -3,11 +3,13 @@ import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { apps } from '../apps'
 import { useServer } from '../ask/server'
 import { useDark, useHexColors } from '../kit/theme'
+import { useUpdates } from '../kit/updates'
 
 export { ErrorBoundary } from 'expo-router'
 
 export default function Layout() {
   useServer()
+  useUpdates()
   const c = useHexColors()
   const base = useDark() ? DarkTheme : DefaultTheme
   return (

@@ -1,28 +1,70 @@
 name: Update
 
+# Sends the newest code to the phone through Expo, without TestFlight and without a Mac. The phone picks it up when Everything opens.
+# By itself for a change to single apps. For anything else, run it by hand once the iPhone test has passed.
 on:
   push:
-    branches: ['claude/project-thread-2e8b7f']
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Which version to send. Empty for the newest. To go back, name an older one
+        default: ''
 
 permissions:
   contents: read
 
+concurrency: { group: update }
+
 jobs:
-  account:
+  # Every version is checked here, on the very commit that is sent.
+  check:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+    outputs:
+      waits: ${{ steps.waits.outputs.files }}
+      native: ${{ steps.native.outputs.name }}
     steps:
-      - run: |
-          [ -n "$EXPO_TOKEN" ] || { echo "::error::EXPO_TOKEN is missing"; exit 1; }
-          npx -y eas-cli@28.5.0 whoami >/dev/null 2>&1 || { echo "::error::Expo does not accept EXPO_TOKEN"; exit 1; }
-          echo "::notice::EXPO_TOKEN works"
       - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.commit }}', fetch-depth: 0 }
+      - id: waits
+        if: github.event_name == 'push'
+        run: |
+          files=$(bash tools/needs-tour.sh | tr '\n' ' ')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          [ -z "$files" ] || echo "::notice::Not sent by itself. The iPhone test comes first, because of: ${files:0:300}"
+      - uses: actions/setup-node@v7
+        if: steps.waits.outputs.files == ''
+        with: { node-version: 22, cache: npm }
+      - if: steps.waits.outputs.files == ''
+        run: npm ci && npm run typecheck && npm test && npm run server && git diff --exit-code supabase
+      - id: native
+        if: steps.waits.outputs.files == ''
+        run: |
+          native=$(bash tools/native.sh)
+          phone=$(git tag -l 'testflight-*' --sort=-creatordate | head -1)
+          [ "${phone##*-}" = "$native" ] || { echo "::error::This version has another native part than the newest one on TestFlight (${phone:-none}), so it can only go there."; exit 1; }
+
+  send:
+    needs: check
+    if: needs.check.outputs.waits == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ inputs.commit }}' }
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
-      - run: npm ci >/dev/null
-      # Logs are public, so only the project's ID is shown.
+      - run: npm ci
+      - name: Send
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: bash tools/send-update.sh main
+      # The next version is compared with this one.
       - run: |
-          rm app.config.ts
-          npx -y eas-cli@28.5.0 init --force --non-interactive --json --no-icon >"$RUNNER_TEMP/out" 2>"$RUNNER_TEMP/err" || { grep -iE 'error|must|cannot' "$RUNNER_TEMP/err" | sed -E 's/@[A-Za-z0-9_-]+/@…/g' | head -5; exit 1; }
-          echo "::notice::project $(jq -r .projectId "$RUNNER_TEMP/out") $(jq -r .status "$RUNNER_TEMP/out")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -am 'Sent to the phone' "update-${{ github.run_number }}-${{ github.run_attempt }}"
+          git push origin "update-${{ github.run_number }}-${{ github.run_attempt }}"

@@ -8,6 +8,7 @@ import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { useStore } from '../../kit/store'
 import { ActionRow, Notice, Row, Screen, Section, SwitchRow, TextRow } from '../../kit/ui'
+import { version } from '../../kit/updates'
 
 export default function AskSettings() {
   const { hasKey } = useStore(asking), { details } = useStore(own)
@@ -43,6 +44,9 @@ export default function AskSettings() {
         )}
         <Section footer="Lets the Claude app see and change your setup without copying and pasting.">
           <Row label="Your server" value={url ? 'On' : 'Off'} onPress={() => router.push('/ask/server')} />
+        </Section>
+        <Section footer={version.wentBack ? "The newest version didn't start, so this is the one before it." : undefined}>
+          <Row label="Version" value={version.at ? version.at.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'From TestFlight'} />
         </Section>
         {hasKey && (
           <Section>
