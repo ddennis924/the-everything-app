@@ -141,3 +141,19 @@ The **simulator** option of the iPhone workflow builds the app, taps through it 
 `tools/iphone.sh` starts a build, waits for it and collects the pictures. `tools/try-changes.sh` tries changes on a copy of an app's data. `CLAUDE.md` has the rest of what an agent needs to work here.
 
 To add a tax year, add its federal figures to `FEDERAL` in `src/apps/bucketwise/core/tax.ts`, then run `tools/build_state_tax.py` and `tools/build_tax_cases.py`, which use [PolicyEngine US](https://policyengine.org).
+
+## The Builder
+
+Builder is an app in Everything that makes the others. You say what you want, it opens at once, and you change it by talking while you use it.
+
+- Claude Code works on your own server, on your Claude plan (`builder/`). Each unfinished app has a copy of the code to itself, and every finished change is a version you can go back to.
+- After each change the server sends that app's files to the phone. The phone reads them before it runs them (`src/apps/builder/check.ts`), and gives them only their own data and the things in `src/kit/toolbox.ts`. A version that fails is never left on the screen: the one before it stays, and Claude hears what went wrong.
+- Keep puts the app in this repository. The server checks it like GitHub does, and the phone commits it, with a key only the phone has. Then it arrives like any other update.
+
+What the check can't stop: an unfinished app that sends out what you type into that same app, one that asks for a password it shouldn't, one that is slow, and a mistake in the check itself. So don't type anything secret into an unfinished app.
+
+To set up the server, run this on it and paste the code it ends with into the Builder:
+
+```
+curl -fsSL https://raw.githubusercontent.com/ddennis924/the-everything-app/main/builder/setup.sh -o b.sh && bash b.sh
+```

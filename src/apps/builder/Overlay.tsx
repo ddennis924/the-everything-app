@@ -8,7 +8,7 @@ export type Layer = Store<Record<string, ReactNode>>
 export const LayerContext = createContext<Layer>(createStore<Record<string, ReactNode>>({}))
 
 /** Takes the place of React Native's `Modal` in a draft. */
-export function Overlay({ visible = true, transparent, children, onShow }: { visible?: boolean; transparent?: boolean; children?: ReactNode; onShow?: () => void }) {
+export function Overlay({ visible = true, transparent, children, onShow }: { visible?: boolean; transparent?: boolean; children?: ReactNode; onShow?: (e: never) => void }) {
   const layer = useContext(LayerContext), id = useId(), c = useColors()
   // Every time the draft draws itself, because what is inside may have changed.
   useEffect(() => {
@@ -16,7 +16,7 @@ export function Overlay({ visible = true, transparent, children, onShow }: { vis
   })
   useEffect(() => {
     if (!visible) return
-    onShow?.()
+    onShow?.(null as never)
     return () => layer.set(({ [id]: _, ...rest }) => rest)
   }, [visible, layer, id]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
