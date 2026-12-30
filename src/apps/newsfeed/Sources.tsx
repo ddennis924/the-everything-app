@@ -137,6 +137,6 @@ const st = StyleSheet.create({
   sheet: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 },
   side: { width: 72 },
-  end: { alignItems: 'flex-end' },
+  end: { flexDirection: 'row', justifyContent: 'flex-end' },
   title: { flex: 1, textAlign: 'center' },
 })

@@ -34,6 +34,16 @@ Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid'
 - **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
 - **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
 
+## Newsfeed
+
+The sources you like in one feed, newest first: news sites, blogs, newsletters, YouTube channels. It has an end: two weeks, by day.
+
+- **Sources:** give it a page, a `@channel` or a feed, or ask for it in Ask. The phone finds the feed that the site publishes (`core/feed.ts`). If there is none, the source can be a link.
+- **Reading:** the feed has titles and first lines. A story opens on its own site, over the feed or in the site's app, with your own sign-in there. Paywalls stay as they are.
+- **Reddit** ended its feeds in November 2026, so a subreddit is a link that opens Reddit.
+- **Data and battery:** feeds are fetched only while Newsfeed is open, at most every 30 minutes unless you pull, and a site sends only what is newer (`get.ts`). Without a connection you see what was there.
+- **Your copy:** your own server gets the sources, settings and saved stories. The feed and what you read stay on the phone.
+
 ## Ask
 
 Every setting is data, so an AI can change it. Say what you want in **Ask**: the bar on the home screen, or the round button beside an app's tabs. You see what would be different, and nothing happens until you accept. Undo puts it back.

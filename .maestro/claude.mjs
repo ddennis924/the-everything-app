@@ -17,7 +17,8 @@ const PAPER = [
 const FILMS = ['How deep is a puddle, really?', 'We built a clock that runs on sand', 'The map with one mistake']
 const feed = (of) => {
   const film = of.includes('youtube'), shift = [...of].reduce((n, c) => n + c.charCodeAt(0), 0) % 5
-  const items = (film ? FILMS : PAPER).map((x, i) => {
+  const items = (film ? FILMS : PAPER).map((_, i, all) => {
+    const x = all[(i + shift) % all.length]
     const at = new Date(Date.now() - (i * (film ? 26 : 7) + shift) * 3600_000 - 900_000).toISOString()
     return film
       ? `<entry><yt:videoId>v${shift}${i}</yt:videoId><title>${x}</title><link rel="alternate" href="https://www.youtube.com/watch?v=v${shift}${i}"/><published>${at}</published></entry>`
