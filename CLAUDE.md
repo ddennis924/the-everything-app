@@ -31,7 +31,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - Glass floats above content. Never put glass on glass.
 - Never fade a glass view or anything it sits in, because the glass disappears. Move it or scale it.
 - Glass needs color behind it to look like glass. That is what `GLOW` in `src/kit/theme.ts` is for.
-- The scroll view has to be the first child of a screen, or iOS doesn't connect the bars to it.
+- The scroll view has to be the very first view of a screen, with no view around it. Otherwise iOS doesn't connect the bars to it, and a large title covers what is under it.
 - iOS merges plain wrapper views. One whose `pointerEvents` changes needs `collapsable={false}`.
 - Use what `src/kit/` has before making something new.
 

@@ -73,7 +73,7 @@ export function Screen({
         follow.current = false
         toEnd()
       }}
-      style={{ backgroundColor: glow || (onGlass && isLiquidGlassAvailable()) ? 'transparent' : (color ?? c.page) }}
+      style={glow ? { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') } : { backgroundColor: onGlass && isLiquidGlassAvailable() ? 'transparent' : (color ?? c.page) }}
       contentContainerStyle={[s.screen, footSize > 0 && { paddingBottom: footSize + 24 }]}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
@@ -88,14 +88,14 @@ export function Screen({
       <Sight.Provider value={band}>{children}</Sight.Provider>
     </ScrollView>
   )
-  if (!foot && !glow) return body
+  // No view around these: iOS leaves room for a large title only when the page is the very first view of its screen.
   const all = (
-    <View style={[s.grow, glow && { backgroundColor: sky, backgroundImage: spots.map(([at, color]) => `radial-gradient(circle at ${at}, ${color} 0%, ${color}00 62%)`).join(', ') }]}>
+    <>
       {body}
       {foot && <KeyboardStickyView offset={{ opened: bottom }} pointerEvents="box-none" style={[s.foot, { paddingBottom: bottom + 8 }]} onLayout={(e) => setFootSize(e.nativeEvent.layout.height - bottom)}>
         {foot}
       </KeyboardStickyView>}
-    </View>
+    </>
   )
   return glow ? <Look.Provider value={look}>{all}</Look.Provider> : all
 }
