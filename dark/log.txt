@@ -1,55 +1,4 @@
-13:45:07 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-13:45:07  > Flow parts
-13:45:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
-13:46:05   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-13:46:27   Assert that "Bucketwise" is visible... COMPLETED
-13:46:28   Take screenshot pictures/01-home... COMPLETED
-13:46:34   Tap on "Ask or change anything"... COMPLETED
-13:46:35   Assert that "Ask anything.*" is visible... COMPLETED
-13:46:37   Take screenshot pictures/01-ask... COMPLETED
-13:46:44   Tap on "Close"... COMPLETED
-13:46:51   Tap on "Bucketwise"... COMPLETED
-13:46:52   Assert that "See an example first" is visible... COMPLETED
-13:46:58   Wait for animation to end... COMPLETED
-13:47:02   Tap on "See an example first"... COMPLETED
-13:47:06   Assert that "Net savings.*" is visible... COMPLETED
-13:47:07   Take screenshot pictures/02-month... COMPLETED
-13:47:13   Tap on "Housing.*"... COMPLETED
-13:47:14   Assert that "Housing.*" is visible... COMPLETED
-13:47:15   Take screenshot pictures/02-month-housing... COMPLETED
-13:47:19   Tap on "Close"... COMPLETED
-13:50:28   Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled...Exception in thread "main" UnknownFailure(errorResponse=Request for viewHierarchy failed, code: 500, body: )
-13:50:28 	at xcuitest.XCTestDriverClient.handleExceptions(XCTestDriverClient.kt:355)
-13:50:28 	at xcuitest.XCTestDriverClient.processResponse(XCTestDriverClient.kt:300)
-13:50:28 	at xcuitest.XCTestDriverClient.executeJsonRequest$lambda$7(XCTestDriverClient.kt:279)
-13:50:28 	at xcuitest.XCTestDriverClient.transportCall(XCTestDriverClient.kt:67)
-13:50:28 	at xcuitest.XCTestDriverClient.executeJsonRequest(XCTestDriverClient.kt:267)
-13:50:28 	at xcuitest.XCTestDriverClient.executeJsonRequest$default(XCTestDriverClient.kt:266)
-13:50:28 	at xcuitest.XCTestDriverClient.viewHierarchy(XCTestDriverClient.kt:83)
-13:50:28 	at ios.xctest.XCTestIOSDevice.viewHierarchy$lambda$1(XCTestIOSDevice.kt:37)
-13:50:28 	at ios.xctest.XCTestIOSDevice.execute(XCTestIOSDevice.kt:233)
-13:50:28 	at ios.xctest.XCTestIOSDevice.viewHierarchy(XCTestIOSDevice.kt:36)
-13:50:28 	at ios.LocalIOSDevice.viewHierarchy(LocalIOSDevice.kt:49)
-13:50:28 	at maestro.drivers.IOSDriver.viewHierarchy(IOSDriver.kt:198)
-13:50:28 	at maestro.drivers.IOSDriver.contentDescriptor$lambda$22$lambda$21(IOSDriver.kt:193)
-13:50:28 	at maestro.drivers.IOSDriver.runDeviceCall(IOSDriver.kt:655)
-13:50:28 	at maestro.drivers.IOSDriver.contentDescriptor$lambda$22(IOSDriver.kt:193)
-13:50:28 	at maestro.utils.Metrics.measured(Metrics.kt:48)
-13:50:28 	at maestro.drivers.IOSDriver.contentDescriptor(IOSDriver.kt:192)
-13:50:28 	at maestro.ViewHierarchy$Companion.from-8JJjmZI(ViewHierarchy.kt:29)
-13:50:28 	at maestro.Maestro$findElementWithTimeout$found$1$1.invoke-prqvCes(Maestro.kt:547)
-13:50:28 	at maestro.Maestro$findElementWithTimeout$found$1$1.invoke(Maestro.kt:546)
-13:50:28 	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
-13:50:28 	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
-13:50:28 	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
-13:50:28 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-13:50:28 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-13:50:28 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
-13:50:28 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-13:50:28 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
-13:50:28 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
-13:50:28 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
-13:50:28 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+dark: 2-sort already passed on this app, run 52759596057
 13:58:43 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
 13:58:43  > Flow parts
 13:58:47 Run flow when "Open in .*" is visible...
@@ -72,6 +21,7 @@
 14:00:14   Tap on "Close"... COMPLETED
 14:00:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml... COMPLETED
 14:00:14 Take screenshot pictures/done-2-sort... COMPLETED
+dark: 3-plan already passed on this app, run 52759596057
 14:00:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml...
 14:00:26   Launch app "app.everything.q7m4x2"... COMPLETED
 14:00:38   Assert that "Bucketwise" is visible... COMPLETED
@@ -89,6 +39,7 @@
 14:01:02   Tap on "Cancel"... COMPLETED
 14:01:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml... COMPLETED
 14:01:02 Take screenshot pictures/done-3-plan... COMPLETED
+dark: 4-accounts already passed on this app, run 52759596057
 14:01:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
 14:01:12   Launch app "app.everything.q7m4x2"... COMPLETED
 14:01:19   Assert that "Bucketwise" is visible... COMPLETED
@@ -110,6 +61,7 @@
 14:01:57   Tap on "Close"... COMPLETED
 14:01:57 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
 14:01:57 Take screenshot pictures/done-4-accounts... COMPLETED
+dark: 5-link already passed on this app, run 52759596057
 14:01:57 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml...
 14:02:11   Launch app "app.everything.q7m4x2"... COMPLETED
 14:02:21   Assert that "Bucketwise" is visible... COMPLETED
@@ -130,6 +82,7 @@
 14:02:53   Assert that "Everything" is visible... COMPLETED
 14:02:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml... COMPLETED
 14:02:53 Take screenshot pictures/done-5-link... COMPLETED
+dark: 5b-ask already passed on this app, run 52759596057
 14:02:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
 14:03:01   Launch app "app.everything.q7m4x2"... COMPLETED
 14:03:06   Assert that "Bucketwise" is visible... COMPLETED
@@ -189,6 +142,7 @@
 14:05:11   Assert that "Connect Claude" is visible... COMPLETED
 14:05:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
 14:05:11 Take screenshot pictures/done-5b-ask... COMPLETED
+dark: 6-save already passed on this app, run 52759596057
 14:05:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml...
 14:05:21   Launch app "app.everything.q7m4x2"... COMPLETED
 14:05:29   Assert that "Bucketwise" is visible... COMPLETED
@@ -271,6 +225,7 @@
 14:08:40   Assert that "More for Bike" is not visible... COMPLETED
 14:08:40 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml... COMPLETED
 14:08:40 Take screenshot pictures/done-6-save... COMPLETED
+dark: 7-mine already passed on this app, run 52759596057
 14:08:40 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml...
 14:08:50   Launch app "app.everything.q7m4x2"... COMPLETED
 14:09:00   Assert that "Bucketwise" is visible... COMPLETED
@@ -319,53 +274,10 @@
 14:10:38   Assert that "Left to save each month" is visible... COMPLETED
 14:10:38 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml... COMPLETED
 14:10:39 Take screenshot pictures/done-7-mine... COMPLETED
-14:10:39 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
-14:10:44   Launch app "app.everything.q7m4x2"... COMPLETED
-14:10:51   Assert that "Builder" is visible... COMPLETED
-14:10:54   Tap on "Builder"... COMPLETED
-14:10:54   Assert that "Connect your server" is visible... COMPLETED
-14:10:54   Take screenshot pictures/90-builder-start... COMPLETED
-14:10:57   Tap on "Connect your server"... COMPLETED
-14:11:00   Tap on "Code"... COMPLETED
-14:11:05   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-14:11:07   Tap on "Connect"... COMPLETED
-14:11:09   Assert that "Connected" is visible... COMPLETED
-14:11:09   Take screenshot pictures/91-builder-connected... COMPLETED
-14:11:12   Tap on "Close"... COMPLETED
-14:11:17   Tap on "What should it do\?.*"... COMPLETED
-14:11:19   Input text Help me water my plants... COMPLETED
-14:11:20   Assert that ".*Help me water my plants.*" is visible... COMPLETED
-14:11:24   Tap on "Send"... COMPLETED
-14:11:25   Assert that "Help me water my plants|Water the fern" is visible... COMPLETED
-14:11:25   Assert that "Water the fern" is visible... COMPLETED
-14:11:26   Wait for animation to end... COMPLETED
-14:11:26   Take screenshot pictures/92-builder-app... COMPLETED
-14:11:28   Tap on "Say what to change.*"... COMPLETED
-14:11:30   Input text Add a counter... COMPLETED
-14:11:30   Assert that ".*Add a counter.*" is visible... COMPLETED
-14:11:31   Take screenshot pictures/93-builder-typing... COMPLETED
-14:11:34   Tap on "Send"... COMPLETED
-14:11:35   Assert that "Tap me.*" is visible... COMPLETED
-14:11:37   Tap on "Tap me.*"... COMPLETED
-14:11:39   Tap on "Tap me.*"... COMPLETED
-14:11:40   Assert that "Tapped 2" is visible... COMPLETED
-14:11:52   Wait for animation to end... COMPLETED
-14:11:52   Take screenshot pictures/94-builder-counter... COMPLETED
-14:11:55   Tap on "Water the fern"... COMPLETED
-14:11:57   Wait for animation to end... COMPLETED
-14:11:59   Tap on "Broken button"... COMPLETED
-14:12:16   Assert that ".*This button is broken.*" is visible... FAILED
-14:12:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... FAILED
-14:12:33 
-14:12:33 Assertion is false: ".*This button is broken.*" is visible
-14:12:33 
-14:12:33 Assertion '".*This button is broken.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-14:12:33 
-14:12:33 Possible causes:
-14:12:33 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-14:12:33 - Element may be temporarily unavailable due to loading state
-14:12:33 - This could be a real regression that needs to be addressed
-14:12:33 
-14:12:33 ==== Debug output (logs & screenshots) ====
-14:12:33 
-14:12:33 /Users/runner/.maestro/tests/2026-12-30_135745
+14:48:51 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+14:48:51  > Flow parts
+14:50:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
+14:51:39   Launch app "app.everything.q7m4x2" with clear state...
+14:51:39 ==== Debug output (logs & screenshots) ====
+14:51:39 
+14:51:39 /Users/runner/.maestro/tests/2026-12-30_144509
