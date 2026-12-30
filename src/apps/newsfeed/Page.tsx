@@ -14,7 +14,7 @@ import { getting, refresh, useFresh } from './get'
 import { usePaper } from './look'
 import { StoryRow } from './Row'
 import { Sources } from './Sources'
-import { KEEP_DAYS, keepStory, markRead, store } from './store'
+import { keepStory, markRead, store } from './store'
 
 export default function Page() {
   return (
@@ -48,7 +48,7 @@ function Paper() {
   for (const story of list) {
     const on = today(new Date(story.at))
     if (only !== 'saved' && on !== last) items.push({ key: on, day: (last = on) })
-    items.push({ key: story.id, story, lead: !items.some((i) => 'story' in i) && only !== 'saved' && d.settings.pictures && story.picture !== '' })
+    items.push({ key: story.id, story, lead: !items.some((i) => 'story' in i) && only !== 'saved' && d.settings.pictures && story.picture !== '' && !story.small })
   }
   const checked = Math.max(0, ...d.sources.map((s) => d.checks[s.address]?.at ?? 0))
   const at = checked && (today(new Date(checked)) === day ? clock(checked) : `${shortDay(today(new Date(checked)))}, ${clock(checked)}`)
@@ -62,7 +62,7 @@ function Paper() {
   }
   const keep = (s: Shown) => {
     tick()
-    store.set(keepStory({ id: s.id, from: s.from, title: s.title, link: s.link, text: s.text, picture: s.picture, at: s.at, ...(s.video && { video: true }) }, !s.isSaved))
+    store.set(keepStory({ id: s.id, from: s.from, title: s.title, link: s.link, text: s.text, picture: s.picture, at: s.at, ...(s.small && { small: true }), ...(s.video && { video: true }) }, !s.isSaved))
   }
   const pick = (s: Source) => (s.onlyLink ? void go(s.address, s.opens, tint).catch(() => setTrouble(`${s.name} couldn't be opened.`)) : setPicked(s.id))
   const pull = () => {
@@ -123,7 +123,7 @@ function Paper() {
           </View>
         }
         ListEmptyComponent={<Text style={[st.empty, { color: c.soft }]}>{only === 'saved' ? 'Tap the bookmark on a story to keep it here.' : busy ? '' : !d.sources.some((s) => !s.onlyLink) ? 'Add a source to begin.' : offline ? 'Stories appear here once you have a connection.' : 'Nothing new here.'}</Text>}
-        ListFooterComponent={items.length > 0 && only !== 'saved' ? <Text style={[st.end, { color: c.faint }]}>{`That's all from the last ${KEEP_DAYS} days`}</Text> : undefined}
+        ListFooterComponent={items.length > 0 && only !== 'saved' ? <Text style={[st.end, { color: c.faint }]}>{"That's everything"}</Text> : undefined}
       />
       <Sources open={open} onClose={() => setOpen(false)} now={now} />
     </>

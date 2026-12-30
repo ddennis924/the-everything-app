@@ -35,12 +35,13 @@ export function when(text: string): number | null {
   return Date.UTC(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), month / 3, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] ?? 0)) - minutes * 60_000
 }
 
-const untracked = (link: string) => link.replace(/#.*$/, '').replace(/([?&])(?:utm_[^=&]*|ftcamp|ref|cmpid)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?').replace(/&{2,}/g, '&')
+const untracked = (link: string) => link.replace(/#.*$/, '').replace(/([?&])(?:(?:utm|at)_[^=&]*|ftcamp|ref|cmpid)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?').replace(/&{2,}/g, '&')
 
-function picture(item: string, body: string, base: string): string {
+function picture(item: string, body: string, base: string): { picture: string; small?: boolean } {
   const image = (a: Record<string, string>) => a.medium === 'image' || /^image\//.test(a.type ?? '') || /\.(jpe?g|png|webp)(\?|$)/i.test(a.url ?? '')
-  const found = tags(item, 'media:thumbnail')[0]?.url ?? [...tags(item, 'media:content'), ...tags(item, 'enclosure')].find(image)?.url ?? tags(item, 'itunes:image')[0]?.href ?? tags(decode(body), 'img')[0]?.src ?? ''
-  return full(found, base).replace(/^http:/i, 'https:') // iOS loads nothing that isn't private.
+  const wide = (a: Record<string, string>) => Number(a.width ?? 0), found = [...tags(item, 'media:thumbnail'), ...[...tags(item, 'media:content'), ...tags(item, 'enclosure')].filter(image)].sort((a, b) => wide(b) - wide(a))[0]
+  const url = found?.url ?? tags(item, 'itunes:image')[0]?.href ?? tags(decode(body), 'img')[0]?.src ?? ''
+  return { picture: full(url, base).replace(/^http:/i, 'https:'), ...(found && wide(found) > 0 && wide(found) < 400 && { small: true }) } // iOS loads only https.
 }
 
 export interface Feed { title: string; stories: Item[] }
@@ -62,7 +63,7 @@ export function readFeed(text: string, base: string, now: number): Feed | null {
       id: untracked(link), title, link, at: Math.min(at ?? now, now), ...(video && { video: true }),
       // A video's description is mostly links and thanks, so only its title counts.
       text: video || text === title ? '' : text.length > 280 ? `${text.slice(0, 280).replace(/\s+\S*$/, '')}…` : text,
-      picture: picture(item, inside(item, 'content:encoded') || body, base),
+      ...picture(item, inside(item, 'content:encoded') || body, base),
     }]
   })
   return { title: plain(inside(head, 'title')), stories }

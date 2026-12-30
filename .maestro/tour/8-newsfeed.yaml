@@ -20,7 +20,7 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/41-feed-saved
 - tapOn: All
 - scrollUntilVisible:
-    element: That's all from .*
+    element: That's everything
     timeout: 120000
 - takeScreenshot: pictures/42-feed-end
 - scrollUntilVisible:

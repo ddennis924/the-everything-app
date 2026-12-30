@@ -41,6 +41,13 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 - **Movement** stops off screen, in Low Power Mode and with Reduce Motion. Use `src/kit/Moving.tsx` for what repeats.
 - **Anything from the internet** can be wrong, slow or missing. Show what you had, and say so.
 
+## From outside the app, and reminders
+
+Two optional parts of `app.ts`, both handled by `src/kit/outside.ts`. Neither needs a new TestFlight build.
+
+- `takes: { skip, add }` lets the Shortcuts action "Send to an App" (`app-intents/SendToApp.swift`) pass on a title, such as who sent a message. It works while the app is closed. The wrapper then calls `add` and sets your store, so the app's data is still only written through its store. `skip` is a pattern for what to leave out, and iOS drops that before anything is kept.
+- `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder. `src/apps/replies/` uses both.
+
 ## When something fails
 
 A failing screen shows `Trouble` in its own place, and the home screen and other apps go on. Loading is shared, so an app must not throw while its files load: read saved data with `saved`, and do nothing else outside a function. The tests load every app before it is sent.

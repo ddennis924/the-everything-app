@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds what is on a branch with the iPhone workflow and waits for it.
-#   tools/iphone.sh simulator|testflight [xcode-27|macos-latest] [branch]     (main, unless you name another)
+#   tools/iphone.sh simulator|updates|testflight [xcode-27|macos-latest] [branch]     (main, unless you name another)
 # GitHub drops a job after about 15 minutes without a free Mac. Those jobs are started again, up to 24 times, and what is done stays done.
 # After a simulator run, its pictures and logs are put in a new folder outside this one.
 set -uo pipefail
 to=${1:-} mac=${2:-xcode-27} branch=${3:-main}
-case $to in simulator | testflight) ;; *) sed -n '2,5s/^# //p' "$0"; exit 2 ;; esac
+case $to in simulator | updates | testflight) ;; *) sed -n '2,5s/^# //p' "$0"; exit 2 ;; esac
 cd "$(dirname "$0")/.."
 api="repos/{owner}/{repo}"
 try=1
@@ -43,5 +43,6 @@ fi
 # Good only when what matters ran and nothing went wrong.
 [ -z "$failed$dropped" ] && case $to in
   simulator) [ "$(jobs 'select((.name == "light" or .name == "dark") and .conclusion == "success") | .name' | wc -l | tr -d ' ')" = 2 ] ;;
+  updates) [ "$(jobs 'select(.name == "updates") | .conclusion')" = success ] ;;
   testflight) [ "$(jobs 'select(.name == "testflight") | .conclusion')" = success ] ;;
 esac

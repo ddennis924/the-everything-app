@@ -6,6 +6,9 @@ import type { Check, Data, Settings, Source, Story } from './types'
 export const DAY = 86_400_000
 /** How long a story stays. Saved ones stay until you let them go. */
 export const KEEP_DAYS = 14
+/** A place that seldom posts keeps its newest few for longer, or a monthly channel would mostly look empty. */
+export const KEEP_LONGER = { days: 60, newest: 4 }
+export const isShort = (s: { link: string }) => s.link.includes('youtube.com/shorts/')
 export const MOST_SOURCES = 60
 
 /** Accepts what people type: ft.com/markets, @channel, r/name. Empty when it is no address. */
@@ -51,7 +54,12 @@ export function arrive(got: Got[], now: number) {
       // The first date stays, or a small correction would bring an old story back to the top.
       known.set(key, { ...s, from: address, at: old?.at ?? s.at })
     }
-    const stories = [...known.values()].filter((s) => mine.has(s.from) && s.at > now - KEEP_DAYS * DAY).sort((a, b) => b.at - a.at)
+    const counts = new Map<string, number>()
+    const stories = [...known.values()].filter((s) => mine.has(s.from)).sort((a, b) => b.at - a.at).filter((s) => {
+      const n = isShort(s) ? KEEP_LONGER.newest : (counts.get(s.from) ?? 0)
+      if (!isShort(s)) counts.set(s.from, n + 1)
+      return s.at > now - (n < KEEP_LONGER.newest ? KEEP_LONGER.days : KEEP_DAYS) * DAY
+    })
     const here = new Set([...stories, ...d.saved].map((s) => s.id))
     return { ...d, checks, stories, read: d.read.filter((id) => here.has(id)) }
   }

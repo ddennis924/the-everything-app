@@ -59,12 +59,23 @@ it('shows each story once, without what you hid', () => {
   expect(shown(few, 'a')).toHaveLength(3)
 })
 it('adds what is new, and drops what is old or no longer yours', () => {
-  const d = data({ stories: [story(1), story(2, { at: NOW - 20 * DAY }), story(3, { from: 'https://gone.example' })], read: ['https://a.example/1', 'https://a.example/2'] })
+  const d = data({ stories: [story(1), story(2, { at: NOW - 70 * DAY }), story(3, { from: 'https://gone.example' })], read: ['https://a.example/1', 'https://a.example/2'] })
   const check = { feed: 'f', at: NOW, tried: NOW, problem: '' }
   const next = arrive([{ address: 'https://a.example', check, feed: { title: '', stories: [story(1, { at: NOW, title: 'Story 1, corrected' }), story(0)] } }, { address: 'https://gone.example', check, feed: null }], NOW)(d)
   expect(next.stories.map((s) => [s.title, s.at])).toEqual([['Story 0', NOW], ['Story 1, corrected', NOW - 60_000]])
   expect(Object.keys(next.checks)).toEqual(['https://a.example'])
   expect(next.read).toEqual(['https://a.example/1'])
+})
+
+it('keeps the last videos of a channel that seldom posts, and does not count Shorts', () => {
+  const v = (n: number, short = false) => story(n, { at: NOW - n * DAY, link: `https://www.youtube.com/${short ? 'shorts/' : 'watch?v='}${n}` })
+  const d = arrive([], NOW)(data({ stories: [v(2, true), v(15, true), v(16), v(20), v(30), v(40), v(50), v(70)] }))
+  expect(d.stories.map((s) => (NOW - s.at) / DAY)).toEqual([2, 16, 20, 30, 40])
+})
+it('knows when a picture is too small to be the big one', () => {
+  const at = (width: string) => readFeed(`<rss><item><title>A</title><link>https://a.example/1?at_medium=RSS&amp;at_campaign=rss</link><media:thumbnail ${width} url="https://i.example/p.jpg"/></item></rss>`, 'https://a.example', NOW)!.stories[0]
+  expect(at('width="240"')).toMatchObject({ id: 'https://a.example/1', small: true })
+  expect(at('').small).toBeUndefined()
 })
 
 it('changes sources by asking, and puts them back without losing stories', () => {

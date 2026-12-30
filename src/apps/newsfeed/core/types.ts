@@ -15,6 +15,7 @@ export interface Item {
   link: string
   /** The first lines, as the source shares them. */ text: string
   /** Empty when there is none. */ picture: string
+  /** The picture is too small to be shown wide. */ small?: boolean
   /** When it came out, in milliseconds. */ at: number
   video?: boolean
 }

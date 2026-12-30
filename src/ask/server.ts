@@ -85,9 +85,8 @@ async function exchangeNow() {
       const got = await call<FromServer>(url, 'sync', 'POST', sending)
       let more = false
       for (const [name, a] of copied) {
-        // An app newer than your server is unknown there. It waits, and goes up once the server is updated.
         const there = got.apps[name]
-        if (!there) continue
+        if (!there) continue // Your server is older than this app. It is sent once the server knows it.
         const { asked } = there
         if (sent.has(name) && !there.has) {
           // The server has lost its copy, so it needs all of it again.

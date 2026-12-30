@@ -6,7 +6,7 @@ The owner also has a private handoff page with the live setup, project addresses
 
 @AGENTS.md
 
-`AGENTS.md` is Expo's general guide. Where the two differ, this file wins. In particular, builds run on GitHub, not on Expo's service, and there is no Mac or simulator in a cloud session, so `dev` and `smoke` don't work there.
+`AGENTS.md` is Expo's general guide. Where the two differ, this file wins. In particular, builds run on GitHub, not on Expo's service, which only passes on updates, and there is no Mac or simulator in a cloud session, so `dev` and `smoke` don't work there.
 
 ## This repository is public
 
@@ -49,6 +49,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/apps/<name>/app.ts`: all the wrapper knows about an app. `app.json` beside it has its name, icon, color and bundle ID.
 - `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
+- `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
 - `src/ask/`: the chat, the Claude API calls, the wrapper's own settings (`own.ts`) and the phone's side of the server. `src/server/`: the server.
 - `supabase/functions/everything/index.ts` is made by `npm run server`. Never edit it by hand.
@@ -87,6 +88,19 @@ And:
 - **Never send a version to TestFlight before its simulator tour passes.** One sent early had fields you couldn't type amounts in.
 - A step that fails in the tour is often about timing. Look at its picture before you change the app.
 - A browser is good for a quick look with `npx expo start --web`. It doesn't show glass, haptics or real keyboards.
+
+## Sending an update
+
+New code reaches the phone without TestFlight, through Expo Updates. `.github/workflows/update.yml` sends it, on Linux.
+
+- **Single apps go by themselves.** When a push to `main` changes only those, the same checks run on that commit and then it is sent. `tools/needs-tour.sh` says what holds a version back.
+- **Bucketwise, the builder and shared code wait.** Pass the simulator tour on that commit first, then run the workflow by hand: `gh workflow run update.yml`.
+- **To go back,** run it with `-f commit=<an older commit>`. It is sent as the newest version.
+- **An update fits only the native part it was made for.** `tools/native.sh` names it, and every TestFlight build leaves a tag with that name. A new package with native code, a permission text or anything else in `app.json` needs a new TestFlight build before the next update. Try to bundle such changes.
+- The phone fetches new code when the app opens and runs it at the next start, or when you come back after half an hour. `fetchNewest` and `startNewest` in `src/kit/updates.ts` do it at once.
+- If new code can't start, the phone goes back to the version before it. That doesn't catch a wrong number.
+- `tools/iphone.sh updates` proves both on a simulated iPhone. Run it when `expo-updates` or its settings change.
+- Logs are public. Keep the Expo account's name out of them.
 
 ## Changing live data
 

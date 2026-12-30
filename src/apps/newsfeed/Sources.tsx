@@ -9,16 +9,16 @@ import { plural } from '../../kit/text'
 import type { Data, Source } from './core/types'
 import { clock } from './core/view'
 import { look } from './get'
-import { newSource, removeSource, saveSource, setSettings, sourceProblem, store, tidyAddress } from './store'
+import { isShort, newSource, removeSource, saveSource, setSettings, sourceProblem, store, tidyAddress } from './store'
 
 /** What a source last gave you, or why it gave nothing. */
-function state({ stories, checks }: Data, s: Source, now: number): string {
+function state({ stories, checks, settings }: Data, s: Source, now: number): string {
   if (s.onlyLink) return 'Opens by itself, without stories here'
-  const c = checks[s.address], own = stories.filter((x) => x.from === s.address)
+  const c = checks[s.address], own = stories.filter((x) => x.from === s.address && (settings.shorts || !isShort(x)))
   const when = (at: number) => (today(new Date(at)) === today(new Date(now)) ? clock(at) : shortDay(today(new Date(at))))
   if (!c) return 'Not read yet'
   if (c.problem) return `${c.problem}${c.at ? ` It last worked ${when(c.at)}.` : ''}`
-  return own.length ? `${plural(own.length, 'story').replace('storys', 'stories')}, newest ${when(own[0].at)}` : 'Nothing in the last two weeks'
+  return own.length ? `${plural(own.length, 'story').replace('storys', 'stories')}, newest ${when(own[0].at)}` : 'Nothing new for a while'
 }
 
 /** Your sources and what the feed shows. Everything here can be asked for as well. */

@@ -7,7 +7,7 @@ on:
       to:
         description: Where the build goes
         type: choice
-        options: [simulator, testflight]
+        options: [simulator, updates, testflight]
         default: simulator
       mac:
         description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
@@ -40,7 +40,7 @@ jobs:
   # The part of the app that is written in TypeScript. It needs no Mac, and takes a minute instead of twenty.
   # Also works out what can be reused: the native part from an earlier run, and parts of the tour that already passed.
   javascript:
-    if: inputs.to == 'simulator'
+    if: inputs.to == 'simulator' || inputs.to == 'updates'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -76,6 +76,10 @@ jobs:
           node_modules/hermes-compiler/hermesc/linux64-bin/hermesc -emit-binary -O -w -out javascript/main.jsbundle "$RUNNER_TEMP/main.js"
         # The tour asks a stand-in for Claude and for news, .maestro/claude.mjs.
         env: { EXPO_PUBLIC_TEST_CLAUDE: 'http://localhost:4600', EXPO_PUBLIC_TEST_FEEDS: 'http://localhost:4600' }
+      # The list of what is in the app, which the part that takes updates starts from.
+      - run: |
+          mkdir javascript/EXUpdates.bundle
+          node node_modules/expo-updates/utils/build/createUpdatesResources.js ios "$PWD" javascript/EXUpdates.bundle all "" production
       - uses: actions/upload-artifact@v7
         with: { name: javascript, path: javascript }
 
@@ -152,6 +156,25 @@ jobs:
           path: ${{ runner.temp }}/tour
       - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
 
+  # Sends a real update to a simulated iPhone, and one that can't start. Only worth it when the part that takes updates changed.
+  updates:
+    if: ${{ !cancelled() && inputs.to == 'updates' && needs.check.result == 'success' && needs.javascript.result == 'success' && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    needs: [check, javascript, native]
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/phone
+        with: { native: '${{ needs.javascript.outputs.native }}' }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        run: bash .maestro/updates.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: updates, path: tour }
+
   # How hard the app works while nobody touches it. Once for each version of the app, after its tour passed. Nothing waits for it, and it can't fail the run.
   rest:
     if: needs.javascript.outputs.measured != 'true' && !cancelled() && needs.tour.result == 'success'
@@ -179,7 +202,9 @@ jobs:
     if: inputs.to == 'testflight'
     needs: check
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 60
+    timeout-minutes: 75
+    outputs:
+      native: ${{ steps.native.outputs.native }}
     env:
       TEAM: ${{ secrets.APPLE_TEAM_ID }}
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -203,6 +228,12 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # An update only reaches an app with the same native part. This names it, before the build adds files of its own.
+      - id: native
+        run: |
+          native=$(bash tools/native.sh)
+          echo "EXPO_UPDATES_FINGERPRINT_OVERRIDE=$native" >> "$GITHUB_ENV"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
       - run: npx expo prebuild --platform ios
       - name: Get the signing key ready
         env:
@@ -218,6 +249,9 @@ jobs:
           auth=(-allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8 -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           xcodebuild archive -workspace ios/Everything.xcworkspace -scheme Everything -configuration Release -destination 'generic/platform=iOS' \
             -archivePath build/Everything.xcarchive DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee build.log
+          app=build/Everything.xcarchive/Products/Applications/Everything.app
+          [ "$(cat "$app/EXUpdates.bundle/fingerprint")" = "$EXPO_UPDATES_FINGERPRINT_OVERRIDE" ] && [ -s "$app/EXUpdates.bundle/app.manifest" ] || { echo 'error: this app could not take updates' | tee -a build.log; exit 1; }
+          echo "::notice::The app is $(du -sh "$app" | cut -f1) on the phone"
           plutil -create xml1 export.plist
           plutil -insert method -string app-store-connect export.plist
           plutil -insert teamID -string "$TEAM" export.plist
@@ -236,3 +270,18 @@ jobs:
       - name: Remove the key
         if: always()
         run: rm -rf ~/.appstoreconnect/private_keys
+
+  # Remembers which native part is on TestFlight, so update.yml knows what an update has to fit.
+  remember:
+    needs: testflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -am 'Sent to TestFlight' "testflight-${{ github.run_number }}-${{ needs.testflight.outputs.native }}"
+          git push origin "testflight-${{ github.run_number }}-${{ needs.testflight.outputs.native }}"

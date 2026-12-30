@@ -18,6 +18,8 @@ Apple only lets a phone install apps signed by an Apple developer account, so yo
 
 A TestFlight build works for 90 days. Run step 5 again for a fresh one. Your data stays.
 
+After that, new code can arrive by itself, without TestFlight. Make a free account at expo.dev, make an access token there, and add it as a fifth GitHub secret, `EXPO_TOKEN`. The **Update** workflow uses it. For a copy of this project, run `npx eas-cli init` once, so `app.json` names a project of your own. Only something new from the iPhone itself needs another TestFlight build.
+
 ## Bucketwise and Plaid
 
 Add your Plaid client ID and secret inside the app, under **Accounts**. They are kept in the iPhone's Keychain and sent only to Plaid. This suits an app that only you use. If you ever share the app with other people, move Plaid to a server first.
@@ -34,9 +36,19 @@ Start with the Sandbox secret and sign in with `user_good` / `pass_good`. Plaid'
 - **Taxes** cover 2026 and 2027: federal income tax, Social Security, Medicare, self-employment tax, and state income and payroll taxes for all states and DC, plus New York City.
 - **Left out:** refundable credits, tax on investment sales, the alternative minimum tax, deductions for tips, overtime, seniors or childcare, working in a different state, married filing separately, and state itemized deductions. These are estimates, not tax advice.
 
+## Replies
+
+Keeps track of people you still have to write back to, as letters that have been lying on your desk. Add someone by hand or in **Ask**, or let the Shortcuts app do it: on iOS 27 an automation can run when a messaging app sends a notification, and pass on who it was from. The app explains the steps under **Add people from messages**.
+
+- **It never gets what someone wrote.** The Shortcuts action has no place for it.
+- **Names stay on the phone.** They are left out of your server's copy, and Claude sees them only if you allow it. Without that, it knows how many people are waiting and learns the name of someone you mention.
+- **Left out by themselves:** group chats, short numbers that send codes, and names you never want.
+- **It can't see that you replied,** so you tick people off. After you open someone's messages from here, it asks.
+- **One reminder a day** at most, and only when someone is waiting.
+
 ## Newsfeed
 
-The sources you like in one feed, newest first: news sites, blogs, newsletters, YouTube channels. It has an end: two weeks, by day.
+The sources you like in one feed, newest first: news sites, blogs, newsletters, YouTube channels. It has an end: two weeks by day, and a little longer for places that seldom post.
 
 - **Sources:** give it a page, a `@channel` or a feed, or ask for it in Ask. The phone finds the feed that the site publishes (`core/feed.ts`). If there is none, the source can be a link.
 - **Reading:** the feed has titles and first lines. A story opens on its own site, over the feed or in the site's app, with your own sign-in there. Paywalls stay as they are.

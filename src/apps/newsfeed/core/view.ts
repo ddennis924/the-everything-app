@@ -1,4 +1,5 @@
 import { today } from '../../../kit/date'
+import { isShort } from './changes'
 import type { Data, Story } from './types'
 
 /** Whole words only, so hiding "AI" doesn't hide "rain". */
@@ -18,7 +19,7 @@ export function shown(d: Data, only?: string): Shown[] {
   return d.stories.filter((s) => {
     const from = by.get(s.from)
     if (!from || from.onlyLink || (only && from.id !== only)) return false
-    if (!d.settings.shorts && /\/shorts\//.test(s.link)) return false
+    if (!d.settings.shorts && isShort(s)) return false
     if (d.settings.hide.some((w) => has(`${s.title} ${s.text}`, w))) return false
     if (seen.has(s.id)) return false
     // One source by itself shows all it has.
