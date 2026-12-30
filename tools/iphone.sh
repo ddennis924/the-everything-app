@@ -9,12 +9,8 @@ case $to in simulator | updates | testflight) ;; *) sed -n '2,5s/^# //p' "$0"; e
 cd "$(dirname "$0")/.."
 api="repos/{owner}/{repo}"
 try=1
-# The measurement at rest goes on after the result is known, so it isn't waited for.
-jobs() { gh api "$api/actions/runs/$run/attempts/$try/jobs?per_page=100" -q ".jobs[] | select(.name != \"rest\") | $1"; }
-finished() {
-  [ "$(gh api "$api/actions/runs/$run/attempts/$try" -q .status 2>/dev/null)" = completed ] && return
-  [ "$to" = simulator ] && [ "$(jobs 'select(.name == "pictures") | .status' 2>/dev/null)" = completed ]
-}
+jobs() { gh api "$api/actions/runs/$run/attempts/$try/jobs?per_page=100" -q ".jobs[] | $1"; }
+finished() { [ "$(gh api "$api/actions/runs/$run/attempts/$try" -q .status 2>/dev/null)" = completed ]; }
 run=$(gh workflow run iphone.yml -f to="$to" -f mac="$mac" --ref "$branch" 2>&1 | grep -oE '[0-9]+$') || { echo "GitHub didn't start the build."; exit 1; }
 while :; do
   echo "$(date +%T) run $run on $mac"
@@ -26,7 +22,6 @@ while :; do
   [ -n "$dropped" ] && [ -z "$failed" ] || break
   [ $try -lt 25 ] || { echo 'No Mac was free. Try the other kind.'; exit 1; }
   echo "$(date +%T) no Mac was free for: $(echo $dropped)"
-  until [ "$(gh api "$api/actions/runs/$run/attempts/$try" -q .status 2>/dev/null)" = completed ]; do sleep 5; done
   gh api -X POST "$api/actions/runs/$run/rerun-failed-jobs" --silent || exit 1
   try=$((try + 1))
 done

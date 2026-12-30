@@ -7,7 +7,7 @@ on:
       to:
         description: Where the build goes
         type: choice
-        options: [simulator, updates, testflight]
+        options: [simulator, updates, testflight, rest]
         default: simulator
       mac:
         description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
@@ -40,7 +40,7 @@ jobs:
   # The part of the app that is written in TypeScript. It needs no Mac, and takes a minute instead of twenty.
   # Also works out what can be reused: the native part from an earlier run, and parts of the tour that already passed.
   javascript:
-    if: inputs.to == 'simulator' || inputs.to == 'updates'
+    if: inputs.to == 'simulator' || inputs.to == 'updates' || inputs.to == 'rest'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -85,7 +85,7 @@ jobs:
 
   # The native part of the app, for a simulated iPhone. Only when it changed. Needs no Apple account.
   native:
-    if: needs.javascript.outputs.built != 'true'
+    if: inputs.to != 'rest' && needs.javascript.outputs.built != 'true'
     needs: [check, javascript]
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
@@ -142,11 +142,12 @@ jobs:
   # Keeps the latest pictures on a branch of their own, so they can be seen without downloading a zip.
   pictures:
     if: ${{ !cancelled() && inputs.to == 'simulator' && needs.tour.result != 'skipped' }}
-    needs: tour
+    needs: [javascript, tour]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -155,6 +156,10 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/tour
       - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
+      - name: Have it measured at rest, once for each version of the app
+        if: needs.tour.result == 'success' && needs.javascript.outputs.measured != 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run iphone.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f to=rest -f mac="${{ inputs.mac }}"
 
   # Sends a real update to a simulated iPhone, and one that can't start. Only worth it when the part that takes updates changed.
   updates:
@@ -198,11 +203,10 @@ jobs:
         with: { name: updates, path: '${{ runner.temp }}/updates' }
       - run: bash .github/pictures.sh updates "$RUNNER_TEMP/updates"
 
-  # How hard the app works while nobody touches it. Once for each version of the app, after its tour passed. Nothing waits for it, and it can't fail the run.
+  # How hard the app works while nobody touches it. The job above starts this as a run of its own, so nothing waits for it and it can't fail a tour.
   rest:
-    if: needs.javascript.outputs.measured != 'true' && !cancelled() && needs.tour.result == 'success'
-    needs: [javascript, tour, pictures]
-    continue-on-error: true
+    if: inputs.to == 'rest' && needs.javascript.outputs.built == 'true'
+    needs: javascript
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     permissions:
