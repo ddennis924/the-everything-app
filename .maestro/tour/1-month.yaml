@@ -59,7 +59,8 @@ appId: app.everything.q7m4x2
 # On a big iPhone the switch is in the middle of the screen now, where scrolling starts, and a switch doesn't scroll the page.
 - swipe:
     start: 50%, 75%
-    end: 50%, 35%
+    end: 50%, 57%
+    duration: 1500
 - scrollUntilVisible:
     element: All of .*
     timeout: 60000
