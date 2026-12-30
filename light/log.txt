@@ -1,0 +1,105 @@
+22:47:23 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+22:47:23  > Flow parts
+22:47:25 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+22:48:06   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+22:48:16   Assert that "Bucketwise" is visible... COMPLETED
+22:48:21   Tap on "Bucketwise"... COMPLETED
+22:48:21   Assert that "See an example first" is visible... COMPLETED
+22:48:23   Wait for animation to end... COMPLETED
+22:48:24   Tap on "See an example first"... COMPLETED
+22:48:35   Assert that "Net savings.*" is visible... COMPLETED
+22:48:35 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+22:48:35 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
+22:48:44   Launch app "app.everything.q7m4x2"... COMPLETED
+22:48:53   Assert that "Builder" is visible... COMPLETED
+22:48:56   Tap on "Builder"... COMPLETED
+22:48:58   Assert that "Connect your server" is visible... COMPLETED
+22:48:58   Take screenshot pictures/90-builder-start... COMPLETED
+22:49:01   Tap on "Connect your server"... COMPLETED
+22:49:02   Tap on "Code"... COMPLETED
+22:49:08   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+22:49:09   Tap on "Connect"... COMPLETED
+22:49:11   Assert that "Connected" is visible... COMPLETED
+22:49:11   Take screenshot pictures/91-builder-connected... COMPLETED
+22:49:13   Tap on "Close"... COMPLETED
+22:49:16   Tap on "What should it do\?.*"... COMPLETED
+22:49:19   Input text Help me water my plants... COMPLETED
+22:49:19   Assert that ".*Help me water my plants.*" is visible... COMPLETED
+22:49:24   Tap on "Send"... COMPLETED
+22:49:24   Assert that "Help me water my plants|Water the fern" is visible... COMPLETED
+22:49:24   Assert that "Water the fern" is visible... COMPLETED
+22:49:26   Wait for animation to end... COMPLETED
+22:49:26   Take screenshot pictures/92-builder-app... COMPLETED
+22:49:27   Tap on "Done. Have a look."... COMPLETED
+22:49:29   Tap on "Say what to change.*"... COMPLETED
+22:49:31   Input text Add a counter... COMPLETED
+22:49:31   Assert that ".*Add a counter.*" is visible... COMPLETED
+22:49:31   Take screenshot pictures/93-builder-typing... COMPLETED
+22:49:34   Tap on "Send"... COMPLETED
+22:49:35   Tap on "Close the chat"... COMPLETED
+22:49:36   Assert that "Tap me.*" is visible... COMPLETED
+22:49:37   Tap on "Tap me.*"... COMPLETED
+22:49:38   Tap on "Tap me.*"... COMPLETED
+22:49:39   Assert that "Tapped 2" is visible... COMPLETED
+22:49:39   Wait for animation to end... COMPLETED
+22:49:40   Take screenshot pictures/94-builder-counter... COMPLETED
+22:49:41   Tap on "Broken button"... COMPLETED
+22:49:41   Assert that ".*This button is broken.*" is visible... COMPLETED
+22:49:41   Assert that "Tapped 2" is visible... COMPLETED
+22:49:43   Tap on ".*This button is broken.*"... COMPLETED
+22:49:45   Tap on "Say what to change.*"... COMPLETED
+22:49:46   Input text Break it... COMPLETED
+22:49:47   Assert that ".*Break it.*" is visible... COMPLETED
+22:49:52   Tap on "Send"... COMPLETED
+22:49:52   Assert that ".*oops.*" is visible... COMPLETED
+22:49:52   Assert that "Tapped 2" is visible... COMPLETED
+22:49:53   Wait for animation to end... COMPLETED
+22:49:53   Take screenshot pictures/95-builder-chat... COMPLETED
+22:49:55   Tap on "Say what to change.*"... COMPLETED
+22:49:57   Input text Ask me something... COMPLETED
+22:49:57   Assert that ".*Ask me something.*" is visible... COMPLETED
+22:49:59   Tap on "Send"... COMPLETED
+22:49:59   Assert that "You choose" is visible... COMPLETED
+22:50:04   Wait for animation to end... COMPLETED
+22:50:04   Take screenshot pictures/95b-builder-question... COMPLETED
+22:50:06   Tap on "Green"... COMPLETED
+22:50:06   Assert that "Green it is." is visible... COMPLETED
+22:50:07   Tap on "Close the chat"... COMPLETED
+22:50:09   Tap on "More"... COMPLETED
+22:50:11   Wait for animation to end... COMPLETED
+22:50:12   Take screenshot pictures/96-builder-menu... COMPLETED
+22:50:15   Tap on "Look at a version"... COMPLETED
+22:50:15   Assert that "Help me water my plants.*" is visible... COMPLETED
+22:50:15   Take screenshot pictures/97-builder-versions... COMPLETED
+22:50:17   Tap on "Help me water my plants.*"... COMPLETED
+22:50:17   Assert that "Use this one" is visible... COMPLETED
+22:50:17   Assert that "Water the fern" is visible... COMPLETED
+22:50:18   Wait for animation to end... COMPLETED
+22:50:18   Take screenshot pictures/97b-builder-look... COMPLETED
+22:50:19   Tap on "Use this one"... COMPLETED
+22:50:20   Assert that "Use this one" is not visible... COMPLETED
+22:50:20   Assert that "Water the fern" is visible... COMPLETED
+22:50:23   Tap on "More"... COMPLETED
+22:50:26   Tap on "Look at a version"... COMPLETED
+22:50:26   Assert that "Add a counter.*" is visible... COMPLETED
+22:50:28   Tap on "Add a counter.*"... COMPLETED
+22:50:28   Assert that "Broken button" is visible... COMPLETED
+22:50:29   Tap on "Broken button"... COMPLETED
+22:50:30   Wait for animation to end... COMPLETED
+22:50:30   Take screenshot pictures/97c-builder-look-broken... COMPLETED
+22:50:31   Tap on "Stay with the newest"... COMPLETED
+22:50:32   Assert that "Stay with the newest" is not visible... COMPLETED
+22:50:32   Wait for animation to end... COMPLETED
+22:50:33   Assert that "Green it is." is visible... COMPLETED
+22:50:35   Tap on "More"... COMPLETED
+22:50:38   Tap on "Keep in Everything"... COMPLETED
+22:50:38   Assert that "Open GitHub" is visible... COMPLETED
+22:50:38   Take screenshot pictures/98-builder-keep... COMPLETED
+22:50:39   Stop app.everything.q7m4x2... COMPLETED
+22:50:44   Launch app "app.everything.q7m4x2"... COMPLETED
+22:50:54   Assert that "Plants, Unfinished" is visible... COMPLETED
+22:50:54   Take screenshot pictures/99-builder-home... COMPLETED
+22:50:57   Tap on "Plants, Unfinished"... COMPLETED
+22:50:57   Assert that "Tapped 2" is visible... COMPLETED
+22:50:57 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... COMPLETED
+22:50:57 Take screenshot pictures/done-90-builder... COMPLETED
