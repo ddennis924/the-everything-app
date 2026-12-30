@@ -1,0 +1,24 @@
+name: What has passed
+description: Gets the parts of the tour that already passed on this app today, as passed/light and passed/dark.
+inputs:
+  app: { description: Which app and day, required: true }
+runs:
+  using: composite
+  steps:
+    # Each look keeps its own list, but what is saved holds both folders. So only the look's own folder is taken from it.
+    - uses: actions/cache/restore@v6
+      with:
+        path: passed
+        key: passed-light-${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: passed-light-${{ inputs.app }}-
+    - shell: bash
+      run: mkdir -p passed/light was && mv passed/light was/light && rm -rf passed
+    - uses: actions/cache/restore@v6
+      with:
+        path: passed
+        key: passed-dark-${{ inputs.app }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: passed-dark-${{ inputs.app }}-
+    - shell: bash
+      run: mkdir -p passed/dark was && mv passed/dark was/dark && rm -rf passed
+    - shell: bash
+      run: mv was passed

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Runs the parts of the tour in one look, light or dark. Needs PHONE and RUNNER_TEMP.
-#   bash .maestro/tour.sh light
+#   bash .maestro/tour.sh light          ONLY="90-builder" runs just that part
+#   bash .maestro/tour.sh light left     only says which parts have not passed yet. Needs no Mac.
 # A part that already passed on this same app, with these same steps, isn't run again. Its pictures and log are kept in passed/<look>/.
 # The workflow empties passed/ when the app or the day changes, because the example follows today's date.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-look=$1 out=$PWD/tour/$1 passed=$PWD/passed/$1 now=$RUNNER_TEMP/now
+look=$1 out=$PWD/tour/$1 passed=$PWD/passed/$1 now=${RUNNER_TEMP:-/tmp}/now
 mkdir -p "$out" "$passed"
 part() { echo "$PWD/.maestro/tour/$1.yaml"; }
 # A part that builds on what another one did says so in its file: "# Needs: 2-sort".
 needs() { sed -n 's/^# Needs: //p' "$(part "$1")"; }
-# What a part's result depends on besides the app: its own steps, and those of the parts it needs.
-steps() { cat .maestro/claude.mjs $(for p in "$1" $(needs "$1"); do part "$p"; done) | shasum | cut -c1-40; }
+# What a part's result depends on besides the app: its own steps, those of the parts it needs, and files it names itself: "# Uses: .maestro/drafts.json".
+steps() { cat .maestro/claude.mjs $(sed -n 's/^# Uses: //p' "$(part "$1")") $(for p in "$1" $(needs "$1"); do part "$p"; done) | shasum | cut -c1-40; }
 has_passed() { [ "$(cat "$passed/$1/steps" 2>/dev/null)" = "$(steps "$1")" ]; }
 # Puts what a finished part left behind with everything else.
 keep() { cat "$1/log.txt" >> "$out/log.txt"; cp "$1"/*.png "$out/" 2>/dev/null; return 0; }
@@ -28,9 +29,13 @@ tap() {
   find ~/.maestro/tests -name '*.png' -exec mv {} "$now/pictures/" \; 2>/dev/null
 }
 
-all=() todo=() run=() failed=()
+all=() wanted=() todo=() run=() failed=()
 for file in .maestro/tour/*.yaml; do all+=("$(basename "$file" .yaml)"); done
-for p in "${all[@]}"; do
+if [ -n "${ONLY:-}" ]; then
+  for p in $ONLY; do [ -f "$(part "$p")" ] || { echo "There is no part called $p. There are: ${all[*]}" >&2; exit 2; }; wanted+=("$p"); done
+else wanted=("${all[@]}"); fi
+if [ "${2:-}" = left ]; then for p in "${wanted[@]}"; do has_passed "$p" || echo "$p"; done; exit 0; fi
+for p in "${wanted[@]}"; do
   if has_passed "$p"; then echo "$look: $p already passed on this app, $(cat "$passed/$p/when")" | tee -a "$out/log.txt"; keep "$passed/$p"; else todo+=("$p"); fi
 done
 [ ${#todo[@]} -gt 0 ] || exit 0
@@ -79,5 +84,5 @@ while [ ${#run[@]} -gt 0 ]; do
   [ "$p" != "${all[0]}" ] || [ -f "$now/pictures/02-month.png" ] || break
 done
 # Whatever happened above, it only passes when every part has.
-for p in "${all[@]}"; do has_passed "$p" || { echo "$look: $p has not passed"; missing=1; }; done
+for p in "${wanted[@]}"; do has_passed "$p" || { echo "$look: $p has not passed"; missing=1; }; done
 [ -z "${missing:-}" ] && [ ${#failed[@]} = 0 ]

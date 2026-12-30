@@ -71,15 +71,17 @@ Commit the packed server if it changed: it holds the apps' rules too, and GitHub
 ```
 tools/iphone.sh simulator            # taps through the app, in light and dark
 tools/iphone.sh testflight           # sends it to the owner's phone
+tools/iphone.sh simulator macos-latest my-branch 90-builder     # tries one part only, in light
 ```
 
 A simulator run does only what is left to do, and works that out by itself:
 
 - The native part is built again only when packages, `app.json`, `app.config.ts`, `assets/`, `modules/`, `.github/native/` or anything else in Expo's fingerprint changed. Everything else in the app takes a minute.
-- Light and dark run at the same time, on a Mac each.
+- Light and dark run at the same time, on a Mac each. When only one of them gets a Mac, that one does the other look too, after its own has passed.
+- **Try a new or changed part alone first**, on your branch, until it passes. That takes one Mac for about ten minutes. The whole test takes two Macs for half an hour, and stops at the same mistake.
 - A part of the tour that passed today on the same app, with the same steps, isn't run again. So after fixing a step in one part, start a new run: it runs that part alone. After a change to the app, every part runs.
-- A run passes only when every part has passed on that exact app, in light and dark. That is the run TestFlight needs.
-- If one part needs what another did, its file says so: `# Needs: 2-sort`.
+- A run passes only when every part has passed on that exact app, in light and dark. The job `passed` says so, and that is what TestFlight needs. A look without a Mac shows as cancelled, and that is fine when `passed` is green.
+- If one part needs what another did, its file says so: `# Needs: 2-sort`. If it uses a file of its own, too: `# Uses: .maestro/drafts.json`.
 - How hard the app works at rest is measured after a tour passed, once for each version of the app. It is a run of its own, so nothing waits for it. It ends up in `rest/rest.txt` on the `pictures` branch.
 - A new simulator run stops an older one on the same branch and kind of Mac.
 
