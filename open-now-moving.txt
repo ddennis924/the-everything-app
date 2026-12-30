@@ -1,9 +1,9 @@
-03:24:01 Running on iPhone 18 Pro Max - iOS 27.2 - 8032D466-0CD8-413E-84DF-4E303703E126
-03:24:02  > Flow example
-03:24:41 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-03:24:55 Assert that "Bucketwise" is visible... COMPLETED
-03:25:00 Tap on "Bucketwise"... COMPLETED
-03:25:01 Assert that "See an example first" is visible... COMPLETED
-03:25:02 Wait for animation to end... COMPLETED
-03:25:07 Tap on "See an example first"... COMPLETED
-03:25:11 Assert that "Net savings.*" is visible... COMPLETED
+04:33:53 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+04:33:53  > Flow example
+04:34:47 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+04:34:56 Assert that "Bucketwise" is visible... COMPLETED
+04:35:02 Tap on "Bucketwise"... COMPLETED
+04:35:02 Assert that "See an example first" is visible... COMPLETED
+04:35:05 Wait for animation to end... COMPLETED
+04:35:07 Tap on "See an example first"... COMPLETED
+04:35:10 Assert that "Net savings.*" is visible... COMPLETED
