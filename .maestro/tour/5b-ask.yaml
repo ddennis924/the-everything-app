@@ -1,3 +1,4 @@
+# iOS adds the hint to the name of the question box while it is empty.
 # A conversation with Claude, with a stand-in for Claude so it needs no key. It removes the key again at the end.
 appId: app.everything.q7m4x2
 ---
@@ -20,11 +21,11 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/33-ask-key
 - tapOn: Save
 - extendedWaitUntil:
-    visible: Your question
+    visible: Your question.*
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/34-ask-empty
-- tapOn: Your question
+- tapOn: Your question.*
 - inputText: How much did I spend on food?
 - takeScreenshot: pictures/35-ask-typing
 - tapOn: Send
@@ -32,7 +33,7 @@ appId: app.everything.q7m4x2
     visible: You spent .* on food.*
     timeout: 20000
 - takeScreenshot: pictures/36-ask-answer
-- tapOn: Your question
+- tapOn: Your question.*
 - inputText: Lower Food to $450 a month
 - tapOn: Send
 - extendedWaitUntil:
@@ -44,7 +45,7 @@ appId: app.everything.q7m4x2
 - assertVisible: Changed
 - tapOn: Undo
 - assertVisible: Undone
-- tapOn: Your question
+- tapOn: Your question.*
 - inputText: Are you busy?
 - tapOn: Send
 # The stand-in fails the first time it is asked this.

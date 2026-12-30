@@ -14,7 +14,8 @@ for _ in $(seq 24); do
   until [ "$(gh api "repos/{owner}/{repo}/actions/runs/$run" -q .status 2>/dev/null)" = completed ]; do sleep 45; done
   result=$(job .conclusion)
   case $result in
-    cancelled | '') continue ;;
+    # Without a Mac there are no steps yet. With steps, it ran out of time, and would again.
+    cancelled | '') [ "$(job '.steps | length')" -gt 0 ] 2>/dev/null || continue ;;
     skipped) echo 'The checks before the build failed.'; exit 1 ;;
   esac
   echo "$(date +%T) $to: $result"

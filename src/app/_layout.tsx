@@ -14,7 +14,7 @@ export default function Layout() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.tint, background: c.page, card: c.page, text: c.ink, border: c.line } }}>
       <KeyboardProvider>
         <Stack>
-          <Stack.Screen name="index" options={{ title: 'Everything', headerLargeTitleEnabled: true }} />
+          <Stack.Screen name="index" options={{ title: 'Everything' }} />
           {apps.map((a) => <Stack.Screen key={a.folder} name={a.folder} options={{ headerShown: false }} />)}
           <Stack.Screen name="ask" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack>
