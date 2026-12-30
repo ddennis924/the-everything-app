@@ -1,32 +1,9 @@
-03:17:46 
-03:17:46 iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
-03:17:46 
-03:17:46 The stack trace was:
-03:17:46 xcuitest.installer.LocalXCTestInstaller$IOSDriverTimeoutException: iOS driver not ready in time, consider increasing timeout by configuring MAESTRO_DRIVER_STARTUP_TIMEOUT env variable
-03:17:46 	at xcuitest.installer.LocalXCTestInstaller.start$lambda$3(LocalXCTestInstaller.kt:134)
-03:17:47 	at maestro.utils.Metrics.measured(Metrics.kt:48)
-03:17:47 	at xcuitest.installer.LocalXCTestInstaller.start(LocalXCTestInstaller.kt:104)
-03:17:47 	at xcuitest.XCTestDriverClient.restartXCTestRunner(XCTestDriverClient.kt:60)
-03:17:47 	at ios.xctest.XCTestIOSDevice.open(XCTestIOSDevice.kt:25)
-03:17:47 	at ios.LocalIOSDevice.open(LocalIOSDevice.kt:27)
-03:17:47 	at maestro.drivers.IOSDriver.open$lambda$3(IOSDriver.kt:96)
-03:17:47 	at maestro.utils.Metrics.measured(Metrics.kt:48)
-03:17:47 	at maestro.utils.Metrics.measured$default(Metrics.kt:42)
-03:17:47 	at maestro.drivers.IOSDriver.open(IOSDriver.kt:95)
-03:17:47 	at maestro.Maestro$Companion.ios(Maestro.kt:806)
-03:17:47 	at maestro.cli.session.MaestroSessionManager.createIOS(MaestroSessionManager.kt:444)
-03:17:47 	at maestro.cli.session.MaestroSessionManager.createMaestro(MaestroSessionManager.kt:216)
-03:17:47 	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:105)
-03:17:47 	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
-03:17:47 	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
-03:17:47 	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
-03:17:47 	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
-03:17:47 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-03:17:47 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-03:17:47 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
-03:17:47 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-03:17:47 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
-03:17:47 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
-03:17:47 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
-03:17:47 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
-03:17:47 
+03:12:47 Running on iPhone 18 Pro Max - iOS 27.2 - 8032D466-0CD8-413E-84DF-4E303703E126
+03:12:47  > Flow example
+03:13:28 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+03:13:41 Assert that "Bucketwise" is visible... COMPLETED
+03:13:46 Tap on "Bucketwise"... COMPLETED
+03:13:47 Assert that "See an example first" is visible... COMPLETED
+03:13:50 Wait for animation to end... COMPLETED
+03:13:52 Tap on "See an example first"... COMPLETED
+03:13:55 Assert that "Net savings.*" is visible... COMPLETED

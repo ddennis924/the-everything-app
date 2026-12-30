@@ -1,19 +1,6 @@
-03:21:57 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-03:21:57  > Flow rest
-03:22:15 Launch app "app.everything.q7m4x2"... COMPLETED
-03:22:29 Assert that "Bucketwise" is visible... COMPLETED
-03:22:38 Tap on "Bucketwise"... COMPLETED
-03:23:43 Assert that "Net savings.*" is visible... FAILED
-03:23:53 
-03:23:53 Assertion is false: "Net savings.*" is visible
-03:23:53 
-03:23:53 Assertion '"Net savings.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-03:23:53 
-03:23:53 Possible causes:
-03:23:53 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-03:23:53 - Element may be temporarily unavailable due to loading state
-03:23:53 - This could be a real regression that needs to be addressed
-03:23:53 
-03:23:53 ==== Debug output (logs & screenshots) ====
-03:23:53 
-03:23:53 /Users/runner/.maestro/tests/2026-12-30_031802
+03:15:31 Running on iPhone 18 Pro Max - iOS 27.2 - 8032D466-0CD8-413E-84DF-4E303703E126
+03:15:31  > Flow rest
+03:15:42 Launch app "app.everything.q7m4x2"... COMPLETED
+03:15:54 Assert that "Bucketwise" is visible... COMPLETED
+03:15:58 Tap on "Bucketwise"... COMPLETED
+03:16:01 Assert that "Net savings.*" is visible... COMPLETED
