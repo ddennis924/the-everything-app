@@ -16,17 +16,17 @@ Two small files make it a screen, the same for every app:
 
 ```tsx
 // src/app/<name>/index.tsx
-export { default } from '../../apps/<name>/Page'
+import Page from '../../apps/<name>/Page'
+import { TabBar } from '../../kit/nav'
+export default () => <><Page /><TabBar /></>
 ```
 ```tsx
 // src/app/<name>/_layout.tsx
-import { Stack } from 'expo-router'
-import { TabBar } from '../../kit/nav'
+export { AppLayout as default } from '../../kit/AppLayout'
 export { Trouble as ErrorBoundary } from '../../kit/Trouble'
-export default () => <Stack screenOptions={{ headerTransparent: true, title: '' }}><Stack.Screen name="index" /></Stack>
 ```
 
-Put `<TabBar />` in the page's route or layout when it needs the "All apps" button in the bar. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
+`TabBar` is the "All apps" button. The builder has its own, so it stays out of `Page.tsx`. Then add one line to `src/apps/index.ts` and one to `src/apps/rules.ts`.
 
 ## Rules
 
