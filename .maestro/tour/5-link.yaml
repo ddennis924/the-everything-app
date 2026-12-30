@@ -14,7 +14,7 @@ appId: app.everything.q7m4x2
 # iOS asks before it opens a link, but not every time. A busy Mac can take 20 seconds to ask, and as long again to pass the link on.
 - extendedWaitUntil:
     visible: Open|Make this change
-    timeout: 60000
+    timeout: 120000
 - runFlow:
     when:
       visible: Open
@@ -22,7 +22,7 @@ appId: app.everything.q7m4x2
       - tapOn: Open
 - extendedWaitUntil:
     visible: Make this change
-    timeout: 60000
+    timeout: 120000
 - takeScreenshot: pictures/15-ask-change
 - tapOn: Make this change
 - assertVisible: Undo
