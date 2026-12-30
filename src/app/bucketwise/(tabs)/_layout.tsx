@@ -5,7 +5,7 @@ import { useColors } from '../../../kit/theme'
 export default function Layout() {
   const c = useColors()
   return (
-    <NativeTabs tintColor={c.tint} minimizeBehavior="onScrollDown">
+    <NativeTabs tintColor={c.tint}>
       <NativeTabs.Trigger name="month">
         <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
         <NativeTabs.Trigger.Label>Month</NativeTabs.Trigger.Label>
