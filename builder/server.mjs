@@ -133,6 +133,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now() }].slice(-100)
       this.save()
       tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
+      tell(null, apps()) // Its icon may be another one now.
     }
     /** Puts an earlier version's files back. The later ones stay in the list. */
     async back(id) {
