@@ -146,7 +146,7 @@ export async function disconnectServer() {
   kept.set(() => nothing)
   await running
   const gone = await call(url, 'copy', 'DELETE').then(() => true, () => false)
-  await secrets.remove(KEY)
+  secrets.remove(KEY)
   kept.set(() => nothing)
   server.set(() => ({ url: '', problem: gone ? '' : "Disconnected, but your server couldn't be reached to delete its copy. Delete the project in Supabase to be sure.", last: null }))
 }

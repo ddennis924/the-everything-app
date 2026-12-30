@@ -127,9 +127,10 @@ export async function saveKey(key: string) {
   secrets.set(KEY, key)
   asking.set((s) => ({ ...s, hasKey: true }))
 }
-export async function forgetKey() {
+/** Throws when iOS couldn't remove it. */
+export function forgetKey() {
   startOver()
-  await secrets.remove(KEY)
+  secrets.remove(KEY)
   asking.set((s) => ({ ...s, hasKey: false }))
 }
 // What Claude already looked up stays in the conversation, so taking the permission away also makes it forget.

@@ -3,5 +3,5 @@ const kept = new Map<string, string>()
 export const secrets = {
   get: (key: string): string | null => kept.get(key) ?? null,
   set: (key: string, value: string) => void kept.set(key, value),
-  remove: async (key: string) => void kept.delete(key),
+  remove: (key: string) => void kept.delete(key),
 }
