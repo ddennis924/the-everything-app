@@ -32,7 +32,8 @@ it('keeps an app made the way of APPS.md to its own folder, the kit and the tool
       const uses = [...code.matchAll(/(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
       expect(uses.filter((u) => !u.startsWith('.') && !(TOOLBOX as readonly string[]).includes(u)), f).toEqual([])
       expect(uses.filter((u) => NOT_FOR_APPS.some((n) => u.endsWith(`kit/${n}`))), f).toEqual([])
-      expect(code, f).not.toMatch(/\b(globalThis|NativeModules|TurboModuleRegistry|requireNativeModule|eval|WebView)\b|\bFunction\s*\(/)
+      expect(code, f).not.toMatch(/\b(globalThis|NativeModules|TurboModuleRegistry|requireNativeModule|eval|WebView)\b|\bFunction\s*\(|\.constructor\b/)
+      for (const [, key] of code.matchAll(/\bsaved(?:<[^(]*>)?\(\s*([^,]*)/g)) expect(key, f).toMatch(new RegExp(`^'${folder}(\\.[a-z.]+)?'$`))
     }
   }
 })
