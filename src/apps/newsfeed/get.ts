@@ -71,7 +71,7 @@ async function bring(all: boolean) {
         got.push({ address, feed, check: { feed: url, at: now, tried: now, problem: '', etag, modified } })
       } catch (e) {
         if (e instanceof NoConnection) unreached++
-        got.push({ address, feed: null, check: { feed: '', at: 0, ...old, tried: now, problem: e instanceof Trouble ? e.message : "Its feed couldn't be read." } })
+        got.push({ address, feed: null, check: { ...(old ?? { feed: '', at: 0 }), tried: now, problem: e instanceof Trouble ? e.message : "Its feed couldn't be read." } })
       }
     }
   }

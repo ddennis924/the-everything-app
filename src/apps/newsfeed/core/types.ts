@@ -8,9 +8,9 @@ export interface Source {
   /** The newest few of each day, for a place that posts a lot. Null shows all. */ mostADay: number | null
 }
 
-export interface Story {
+/** A story as a feed gives it. */
+export interface Item {
   /** Its link without tracking, so the same story from two places is one. */ id: string
-  /** The address of its source. */ from: string
   title: string
   link: string
   /** The first lines, as the source shares them. */ text: string
@@ -18,6 +18,7 @@ export interface Story {
   /** When it came out, in milliseconds. */ at: number
   video?: boolean
 }
+export interface Story extends Item { /** The address of its source. */ from: string }
 
 export interface Settings {
   pictures: boolean

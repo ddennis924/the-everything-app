@@ -1,4 +1,4 @@
-import type { Story } from './types'
+import type { Item } from './types'
 
 // Reads the feeds that sites publish for readers: RSS and Atom. The phone has no XML reader of its own, and this needs only a few tags.
 
@@ -43,7 +43,7 @@ function picture(item: string, body: string, base: string): string {
   return full(found, base).replace(/^http:/i, 'https:') // iOS loads nothing that isn't private.
 }
 
-export interface Feed { title: string; stories: Omit<Story, 'from'>[] }
+export interface Feed { title: string; stories: Item[] }
 /** Null when the text isn't a feed. `now` stands in for a missing date. */
 export function readFeed(text: string, base: string, now: number): Feed | null {
   if (!/<(rss|feed|rdf:rdf)[\s>]/i.test(text.slice(0, 3000))) return null
