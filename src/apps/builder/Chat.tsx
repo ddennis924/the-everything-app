@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, PanResponder, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, FlatList, Keyboard, PanResponder, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native'
 import Animated, { ReduceMotion, SlideInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '../../kit/theme'
@@ -10,7 +10,8 @@ import { before, question, type Entry, type Open } from './core'
 export function Composer({ hint, busy, onSend, onStop, onFocus }: { hint: string; busy?: boolean; /** False keeps what you typed. */ onSend: (text: string) => boolean; onStop?: () => void; onFocus?: () => void }) {
   const c = useColors(), [text, setText] = useState('')
   const stops = Boolean(busy && !text.trim())
-  const go = () => { if (stops) onStop?.(); else if (text.trim() && onSend(text.trim())) setText('') }
+  // The keyboard makes room, so you see your app change.
+  const go = () => { if (stops) onStop?.(); else if (text.trim() && onSend(text.trim())) { setText(''); Keyboard.dismiss() } }
   return (
     <View style={[s.box, { backgroundColor: c.fill }]}>
       <TextInput accessibilityLabel={hint} multiline submitBehavior="blurAndSubmit" returnKeyType="send" placeholder={hint} placeholderTextColor={c.soft} value={text} onChangeText={setText} onFocus={onFocus} onSubmitEditing={go} style={[s.input, { color: c.ink }]} />
