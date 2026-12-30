@@ -25,6 +25,15 @@ appId: app.everything.q7m4x2
     timeout: 60000
     centerElement: true
 - tapOn: Something else
+# Scrolling can go too far and leave it half under the top bar, where a tap takes the page back to the top.
+- runFlow:
+    when:
+      notVisible: Paid from.*
+    commands:
+      - scrollUntilVisible:
+          element: Something else
+          timeout: 60000
+      - tapOn: Something else
 - assertVisible: Paid from.*
 - takeScreenshot: pictures/07-question
 - tapOn: Close

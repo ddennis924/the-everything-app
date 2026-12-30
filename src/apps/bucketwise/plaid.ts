@@ -51,7 +51,7 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`, rates 
     return data
   }
 
-  async function linkToken(extra: object) {
+  async function linkToken(extra: object): Promise<Plaid.LinkTokenCreateResponse & { noCanada?: boolean }> {
     const start = (countries: string[]) =>
       call<Plaid.LinkTokenCreateResponse>('/link/token/create', { client_name: 'Bucketwise', language: 'en', country_codes: countries, user: { client_user_id: 'owner' }, ...extra })
     try {
@@ -59,7 +59,7 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`, rates 
     } catch (e) {
       // A Plaid account without Canada turns the whole request down. American banks should still work.
       if (!(e instanceof PlaidError) || !['INVALID_PRODUCT', 'INVALID_FIELD', 'PRODUCTS_NOT_SUPPORTED', 'UNAUTHORIZED_ROUTE_ACCESS'].includes(e.code)) throw e
-      return start(['US'])
+      return { ...(await start(['US'])), noCanada: true }
     }
   }
 
@@ -78,7 +78,7 @@ export function plaid(keys: Keys, base = `https://${keys.env}.plaid.com`, rates 
     })
     const url = data.hosted_link_url ?? ''
     if (!/^https:\/\/([a-z0-9-]+\.)*plaid\.com\//.test(url)) throw new PlaidError('NO_HOSTED_LINK', 'Plaid did not return a sign-in page.')
-    return { linkToken: data.link_token, url }
+    return { linkToken: data.link_token, url, ...(data.noCanada && !token && { noCanada: true }) }
   }
 
   async function linkResult(token: string): Promise<{ finished: boolean; exited: boolean; items: NewItem[] }> {

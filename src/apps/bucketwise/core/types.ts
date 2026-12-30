@@ -147,6 +147,8 @@ export interface PendingLink {
   kind: Item['kind']
   /** Set when signing in to an existing connection again. */
   itemId?: string
+  /** Set when the owner's Plaid account turned Canada down, so only American banks are listed. */
+  noCanada?: boolean
 }
 
 /** Everything the app remembers. It is kept on the phone. */
