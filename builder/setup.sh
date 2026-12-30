@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts the builder on your own exe.dev server, next to the Claude Code that is already there. Safe to run again.
 #   curl -fsSL https://raw.githubusercontent.com/ddennis924/the-everything-app/main/builder/setup.sh -o b.sh && bash b.sh
-# It ends with a code to paste into the Builder on your iPhone. That code is a key: don't share it.
+# It ends with how to show the code for the Builder on your iPhone. That code is a key: don't share it.
 set -euo pipefail
 PORT=8010 HOME_DIR="$HOME/everything-builder" KEEP="$HOME/.config/everything-builder"
 say() { printf '\n== %s\n' "$*"; }
@@ -32,6 +32,7 @@ PY
 
 say "Getting the code"
 [ -d "$HOME_DIR/code/.git" ] || git clone -q https://github.com/ddennis924/the-everything-app.git "$HOME_DIR/code"
+git -C "$HOME_DIR/code" fetch -q origin main && git -C "$HOME_DIR/code" checkout -q --detach origin/main
 mkdir -p "$KEEP" "$HOME_DIR/apps"; chmod 700 "$KEEP"
 [ -s "$KEEP/key" ] || (umask 077; node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64url'))" > "$KEEP/key")
 (umask 077; printf 'BUILDER_KEY=%s\nBUILDER_HOME=%s\nBUILDER_PORT=%s\n' "$(cat "$KEEP/key")" "$HOME_DIR/apps" "$PORT" > "$KEEP/env")
@@ -67,7 +68,7 @@ if [ ! -s "$KEEP/pass" ]; then
   say "One pass is left to make"
   cat <<TEXT
 exe.dev only lets you in through its front door with a pass. On your iPhone, open
-https://exe.dev/api in another tab and run this there:
+https://exe.dev in another tab, sign in, tap Shell at the top, and run this there:
 
   ssh-key generate-api-key --vm=$NAME --ports=$PORT --label=everything-builder
 
@@ -76,14 +77,13 @@ TEXT
   read -rsp "Pass: " PASS </dev/tty; echo
   (umask 077; printf '%s' "$PASS" | tr -d '[:space:]' > "$KEEP/pass")
 fi
-CODE=$(NAME=$NAME PORT=$PORT PASS=$(cat "$KEEP/pass") KEY=$(cat "$KEEP/key") node -e "const e=process.env;console.log('evb1.'+Buffer.from(JSON.stringify({u:'wss://'+e.NAME+'.exe.xyz:'+e.PORT,k:e.KEY,p:e.PASS})).toString('base64url'))")
+CODE=$(bash "$HOME_DIR/code/builder/code.sh" --quiet)
 
 say "Trying it the way your iPhone will, with the real Claude. This takes a minute or two"
 if ! PROVE=$CODE node "$HOME_DIR/code/builder/prove.mjs"; then
   echo "To enter the pass again: rm $KEEP/pass && bash b.sh"
   exit 1
 fi
-say "Keep this for the Builder on your iPhone. It is a key, so don't send it to anyone, Claude included"
-echo "$CODE"
-echo
-echo "To see it again later: bash b.sh"
+say "Everything works. For the code to paste into the Builder on your iPhone, run"
+echo "  bash $HOME_DIR/code/builder/code.sh"
+echo "It is a key, so don't send it to anyone, Claude included. If someone saw it, replace it with builder/renew.sh."

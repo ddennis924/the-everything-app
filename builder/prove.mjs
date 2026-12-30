@@ -1,6 +1,7 @@
 // Goes the same way as the iPhone: to the server from outside, with its key and pass, and has the real Claude make a tiny app.
 // Then it throws that app away. builder/setup.sh runs it. It prints no keys.
 //   PROVE=<the code> node builder/prove.mjs
+// With ONLY=door it just tries to get in: 0 is in, 3 is stopped at the front door, 4 is stopped by the builder, 1 is something else.
 import { lookup as here, Resolver } from 'node:dns/promises'
 import { createRequire } from 'node:module'
 import { networkInterfaces } from 'node:os'
@@ -25,9 +26,9 @@ async function outside() {
 /** Connects and says hello. Gives the open line, or the reason why not. */
 const knock = (url, more) => new Promise((good, bad) => {
   const ws = new WebSocket(url, { handshakeTimeout: 20_000, ...more })
-  ws.on('unexpected-response', (_, r) => bad(new Error(`the front door said no (${r.statusCode})`)))
+  ws.on('unexpected-response', (_, r) => bad(Object.assign(new Error(`the front door said no (${r.statusCode})`), { stopped: r.statusCode < 500 && r.statusCode !== 429 ? 3 : 1 })))
   ws.on('error', bad)
-  ws.on('close', (code) => bad(new Error(code === 4001 ? 'the builder does not know this key' : `it closed (${code})`)))
+  ws.on('close', (code) => bad(Object.assign(new Error(code === 4001 ? 'the builder does not know this key' : `it closed (${code})`), { stopped: code === 4001 ? 4 : 1 })))
   ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', key: k })))
   ws.once('message', () => good(ws))
 })
@@ -60,9 +61,11 @@ let door = '', claude = '', ws = null
 try {
   ws = await knock(u, { headers: p ? { 'X-Exedev-Authorization': `Bearer ${p}` } : {}, ...(address && { lookup: (_, o, done) => (o.all ? done(null, [{ address, family: 4 }]) : done(null, address, 4)) }) })
   say('Through the front door, and the builder knows the key.')
+  if (process.env.ONLY === 'door') process.exit(0)
 } catch (e) {
   door = e.message.split(':').filter((x) => !/^error$|^\.\.|^\d*\s*$/.test(x)).join(':').trim()
   say(`The front door didn't work: ${door}`)
+  if (process.env.ONLY === 'door') process.exit(e.stopped ?? 1)
   say('Trying Claude from inside the server instead.')
   ws = await knock(`ws://127.0.0.1:${port}`).catch((e) => { claude = `the builder itself doesn't answer: ${e.message}`; return null })
 }
