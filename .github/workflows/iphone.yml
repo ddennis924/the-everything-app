@@ -10,10 +10,10 @@ on:
         options: [simulator, testflight]
         default: simulator
       mac:
-        description: Which kind of Mac. Try Intel when the others are all busy
+        description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
         type: choice
-        options: [macos-latest, macos-26-intel]
-        default: macos-latest
+        options: [xcode-27, macos-latest]
+        default: xcode-27
 
 permissions:
   contents: read
@@ -60,7 +60,7 @@ jobs:
           phone=$(xcrun simctl list devices available -j | jq -r '
             [.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-"))]
             | sort_by(.key | capture("iOS-(?<v>[0-9-]+)").v | split("-") | map(tonumber)) | last
-            | [.value[] | select(.name | startswith("iPhone"))] | first | .udid')
+            | [.value[] | select(.name | startswith("iPhone") and (contains("Duo") | not))] | first | .udid')
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/Everything.app
