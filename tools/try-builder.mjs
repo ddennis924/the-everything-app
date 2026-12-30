@@ -88,6 +88,10 @@ if (stay) {
     ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts'))
     p.send({ type: 'remove', folder: 'plantcare' })
     ok('thrown away is gone', !(await p.next('apps', (m) => m.type === 'apps')).apps.some((a) => a.folder === 'plantcare'))
+    p.send({ type: 'open', folder: 'plantcare' })
+    await p.next('sorry', (m) => m.type === 'sorry')
+    p.send({ type: 'new', name: 'Plant care' })
+    ok('and its name is free again', (await p.next('app', (m) => m.type === 'app' || m.type === 'sorry')).type === 'app')
     p.close()
     console.log('All good.')
   } catch (e) { console.error(e.message); process.exitCode = 1 }

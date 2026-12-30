@@ -190,7 +190,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
   }
 
   const get = async (folder) => {
-    if (!FOLDER.test(folder)) throw new Error('There is no such app.')
+    // One that was thrown away must not come back because something still asks about it.
+    if (!FOLDER.test(folder) || ![join(home, 'work', folder), join(repo, 'src/apps', folder)].some((d) => existsSync(d))) throw new Error('There is no such app.')
     if (!open.has(folder)) open.set(folder, workplace(folder).then((dir) => {
       if (!existsSync(join(dir, 'src/apps', folder, 'Page.tsx'))) throw new Error('The builder can only open apps that are all in one page.')
       const app = new App(folder, dir)
