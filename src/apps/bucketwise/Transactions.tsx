@@ -14,7 +14,7 @@ export const ASK: Record<Question, (out: boolean) => string> = {
   person: (out) => (out ? 'What did you pay for?' : 'What was this for?'),
   out: () => 'Where did this go?',
   in: () => 'Where did this come from?',
-  card: () => "This card isn't connected, so its purchases are missing",
+  card: () => "What you bought with this card isn't here",
   unsure: () => 'What was this?',
 }
 

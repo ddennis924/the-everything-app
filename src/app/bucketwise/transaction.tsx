@@ -71,7 +71,7 @@ export default function TransactionScreen() {
             {name}
           </Body>
           <Body>{`${cents(-t.amount)} on ${longDay(t.date)}`}</Body>
-          {t.question === 'card' && <Body style={{ paddingTop: 8 }}>This card isn't connected, so the app can't see what you bought with it. Connect it, or choose a group to count this payment as spending.</Body>}
+          {t.question === 'card' && <Body style={{ paddingTop: 8 }}>What you bought with this card isn't here. Either the card isn't connected, or its bank doesn't go back this far. Connect it, or choose a group to count this payment as spending.</Body>}
         </View>
         <Section>
           <Row label={incoming ? 'Paid into' : 'Paid from'} hint={bank} value={accountName(account)} />
