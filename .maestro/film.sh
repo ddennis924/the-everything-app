@@ -10,6 +10,13 @@ xcrun simctl ui "$PHONE" appearance light
 tap $start || tap $start || { find ~/.maestro/tests -name '*.png' -exec cp {} "$out/" \;; exit 1; }
 xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false
 xcrun simctl terminate "$PHONE" app.everything.q7m4x2
+if [ $what = film-touch ]; then
+  xcrun simctl spawn "$PHONE" log stream --level debug --style compact --predicate 'process == "Everything" AND (eventMessage CONTAINS "TOUCH" OR category == "EventDispatch")' > "$out/touches.txt" & logs=$!
+  tap .maestro/film-touch.yaml; echo BUSY >> "$out/touches.txt"; echo BUSY >> "$out/log.txt"
+  busy=(); for i in $(seq $(( $(sysctl -n hw.ncpu) * 2 ))); do yes > /dev/null & busy+=($!); done
+  tap .maestro/film-touch.yaml
+  kill "${busy[@]}" $logs; exit 0
+fi
 xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$out/$what.mp4" & film=$!
 tap .maestro/$what.yaml; ended=$?
 kill -INT $film; wait $film
