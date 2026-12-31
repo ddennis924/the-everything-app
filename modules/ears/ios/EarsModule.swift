@@ -59,6 +59,55 @@ private final class NoEars: GenericException<String>, @unchecked Sendable {
   override var reason: String { param }
 }
 
+/// The sound on its way to the speech model, in the format that one wants. Until the model is ready it waits here.
+@available(iOS 26.0, *)
+private final class Queue: @unchecked Sendable {
+  private let lock = NSLock()
+  private var waiting: [AVAudioPCMBuffer] = [], closed = false
+  private var wanted: AVAudioFormat?, input: AsyncStream<AnalyzerInput>.Continuation?, change: AVAudioConverter?
+
+  /// While the model is being fetched, nothing is kept: that can take minutes.
+  func close() { lock.withLock { closed = true; waiting = [] } }
+  func open(_ format: AVAudioFormat, _ to: AsyncStream<AnalyzerInput>.Continuation) {
+    lock.withLock {
+      closed = false
+      wanted = format
+      input = to
+      waiting.forEach(pass)
+      waiting = []
+    }
+  }
+  func add(_ sound: AVAudioPCMBuffer) {
+    lock.withLock {
+      if closed { return }
+      if input != nil { return pass(sound) }
+      // iOS may use its own buffer again, so what waits is a copy.
+      guard let copy = AVAudioPCMBuffer(pcmFormat: sound.format, frameCapacity: sound.frameLength), let from = sound.floatChannelData, let to = copy.floatChannelData else { return }
+      copy.frameLength = sound.frameLength
+      for c in 0..<Int(sound.format.isInterleaved ? 1 : sound.format.channelCount) {
+        to[c].update(from: from[c], count: Int(sound.frameLength) * sound.stride)
+      }
+      waiting.append(copy)
+    }
+  }
+  private func pass(_ sound: AVAudioPCMBuffer) {
+    guard let wanted, let input else { return }
+    if change == nil || change?.inputFormat != sound.format {
+      change = AVAudioConverter(from: sound.format, to: wanted)
+      change?.primeMethod = .none
+    }
+    let room = AVAudioFrameCount((Double(sound.frameLength) * wanted.sampleRate / sound.format.sampleRate).rounded(.up)) + 16
+    guard let change, let out = AVAudioPCMBuffer(pcmFormat: wanted, frameCapacity: room) else { return }
+    var given = false
+    change.convert(to: out, error: nil) { _, status in
+      status.pointee = given ? .noDataNow : .haveData
+      defer { given = true }
+      return given ? nil : sound
+    }
+    if out.frameLength > 0 { input.yield(AnalyzerInput(buffer: out)) }
+  }
+}
+
 @available(iOS 26.0, *)
 @MainActor
 private final class Listening {
@@ -67,7 +116,7 @@ private final class Listening {
   private var analyzer: SpeechAnalyzer?
   private var reading: Task<Void, Never>?
   private var input: AsyncStream<AnalyzerInput>.Continuation?
-  private var wanted: AVAudioFormat?
+  private let queue = Queue()
   private var watching: [NSObjectProtocol] = []
   private var tapped = false, stopped = false
 
@@ -75,10 +124,12 @@ private final class Listening {
 
   func start(_ language: String) async throws {
     let asked = Locale(identifier: language)
-    // The newest model. An iPhone too old for it has the one the keyboard uses.
+    // Listens from the first moment. What you say while the speech model gets ready waits in line.
+    try microphone()
+    // The newest model, asked for words as soon as it can. Without `fastResults` the first ones take four seconds. An iPhone too old for it has the one the keyboard uses.
     let module: any SpeechModule
     if SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: asked) {
-      let new = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+      let new = SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
       module = new
       reading = Task { [weak self] in
         do { for try await r in new.results { self?.heard(String(r.text.characters), r.isFinal) } } catch { self?.failed() }
@@ -95,20 +146,23 @@ private final class Listening {
 
     if let get = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
       say("getting", [:])
+      queue.close()
       do { try await get.downloadAndInstall() } catch { throw NoEars("Your iPhone couldn't fetch what it needs to understand speech. Try again on Wi-Fi.") }
     }
     guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else { throw NoEars("Speech isn't ready on this iPhone yet. Try again in a minute.") }
     if stopped { return }
-    wanted = format
-
     let (sound, input) = AsyncStream.makeStream(of: AnalyzerInput.self)
     self.input = input
-    let analyzer = SpeechAnalyzer(modules: [module])
+    let analyzer = SpeechAnalyzer(modules: [module], options: .init(priority: .userInitiated, modelRetention: .lingering))
     self.analyzer = analyzer
     try await analyzer.prepareToAnalyze(in: format)
     try await analyzer.start(inputSequence: sound)
     if stopped { await analyzer.cancelAndFinishNow(); return }
 
+    queue.open(format, input)
+  }
+
+  private func microphone() throws {
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
     try session.setActive(true)
@@ -132,28 +186,20 @@ private final class Listening {
     let microphone = engine.inputNode
     if tapped { microphone.removeTap(onBus: 0); tapped = false }
     let format = microphone.outputFormat(forBus: 0)
-    guard let wanted, let input, AVAudioSession.sharedInstance().isInputAvailable, format.sampleRate > 0, format.channelCount > 0, let change = AVAudioConverter(from: format, to: wanted) else {
+    guard AVAudioSession.sharedInstance().isInputAvailable, format.sampleRate > 0, format.channelCount > 0 else {
       throw NoEars("The microphone isn't free. Another app or a call may be using it.")
     }
-    change.primeMethod = .none
     // Runs on the sound's own thread, so it takes along what it needs and nothing of this object.
-    microphone.installTap(onBus: 0, bufferSize: 4096, format: format, block: Self.tap(change, wanted, input, say))
+    microphone.installTap(onBus: 0, bufferSize: 2048, format: format, block: Self.tap(queue, say))
     tapped = true
     engine.prepare()
     try engine.start()
   }
 
-  private nonisolated static func tap(_ change: AVAudioConverter, _ wanted: AVAudioFormat, _ input: AsyncStream<AnalyzerInput>.Continuation, _ say: @escaping (String, [String: Any]) -> Void) -> AVAudioNodeTapBlock {
+  private nonisolated static func tap(_ queue: Queue, _ say: @escaping (String, [String: Any]) -> Void) -> AVAudioNodeTapBlock {
     { sound, _ in
-      let room = AVAudioFrameCount((Double(sound.frameLength) * wanted.sampleRate / sound.format.sampleRate).rounded(.up)) + 16
-      guard sound.frameLength > 0, let out = AVAudioPCMBuffer(pcmFormat: wanted, frameCapacity: room) else { return }
-      var given = false
-      change.convert(to: out, error: nil) { _, status in
-        status.pointee = given ? .noDataNow : .haveData
-        defer { given = true }
-        return given ? nil : sound
-      }
-      if out.frameLength > 0 { input.yield(AnalyzerInput(buffer: out)) }
+      guard sound.frameLength > 0 else { return }
+      queue.add(sound)
       if let all = sound.floatChannelData {
         var sum: Float = 0
         for i in 0..<Int(sound.frameLength) { sum += all[0][i] * all[0][i] }

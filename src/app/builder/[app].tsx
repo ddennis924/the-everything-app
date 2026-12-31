@@ -17,6 +17,7 @@ import { plain } from '../../apps/builder/words'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { done, tick } from '../../kit/feel'
+import { calm } from '../../kit/listen'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, TextButton } from '../../kit/ui'
@@ -42,9 +43,11 @@ export default function Build() {
   const busy = Boolean(app?.busy), was = useRef(false), last = app?.chat.at(-1)
   useEffect(() => {
     if (was.current && !busy && last?.who === 'claude') { done(); AccessibilityInfo.announceForAccessibility(plain(last.text)) }
+    // And when it begins, so you know it has what you said.
+    if (!was.current && busy) tick()
     was.current = busy
   }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
-  const speak = (text: string, more: More) => say(folder, text, more), pen = async () => {
+  const speak = (text: string, more: More) => { const sent = say(folder, text, more); if (sent) calm(); return sent }, pen = async () => {
     stopTalking(folder)
     setTrouble('')
     try { setPaper({ picture: await screenOf(stage) }) } catch (e) { setTrouble((e as Error).message) }

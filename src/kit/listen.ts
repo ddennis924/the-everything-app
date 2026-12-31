@@ -3,22 +3,20 @@ import { ears as phone, type Ears } from './ears'
 import { tick } from './feel'
 import { createStore } from './store'
 
-// Talking instead of typing. You talk as you would to a person, pauses and all. When you're done it goes by itself, and it keeps listening for what comes next.
+// Talking instead of typing. You talk as you would to a person, pauses and all. Nothing goes until you press send, and then it stops listening.
 
-export interface Listening { on: 'off' | 'starting' | 'getting' | 'on'; /** Who it listens for: the box your words go to. */ for: string; /** What was said and not sent yet. */ text: string; /** How many things you said went. */ sent: number; problem: string }
-export const deaf: Listening = { on: 'off', for: '', text: '', sent: 0, problem: '' }
+export interface Listening { on: 'off' | 'starting' | 'getting' | 'on' | 'sending'; /** Who it listens for: the box your words go to. */ for: string; /** What was said and not sent yet. */ text: string; problem: string }
+export const deaf: Listening = { on: 'off', for: '', text: '', problem: '' }
 export const listening = createStore<Listening>(deaf)
 /** How loud you are, 0 to 1. Apart from the rest, because it changes ten times a second. */
 export const loud = createStore(0)
-/** How long you can think before it counts as done. */
-export const PAUSE = 3000
 /** Nobody has said anything for so long that it was forgotten. */
 export const FORGOTTEN = 120_000
 
 /** Takes what you said. True when it went, otherwise why not. */
 export type Take = (text: string) => true | string
 
-let now = 0, sure = '', maybe = '', early = 0, heard = 0, send: Take = () => '', lose: (text: string) => void = () => {}, timer: ReturnType<typeof setTimeout> | undefined, sound: Ears = phone, sub: { remove(): void } | null = null, going = false
+let now = 0, sure = '', maybe = '', send: Take = () => '', lose: (text: string) => void = () => {}, timer: ReturnType<typeof setTimeout> | undefined, sound: Ears = phone, sub: { remove(): void } | null = null
 const join = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join(' ')
 const change = (c: Partial<Listening>) => listening.set((l) => ({ ...l, ...c }))
 
@@ -32,51 +30,41 @@ export function stopListening(problem = ''): string {
   sub = null
   sound.stop()
   sure = maybe = ''
-  early = 0
-  going = false
   loud.set(() => 0)
   listening.set(({ for: whose }) => ({ ...deaf, for: whose, problem }))
   return left
 }
 
-/** Sends what you said now, without waiting for the pause. */
+/** Sends what you said, and stops listening. */
 export async function sendSaid() {
   const mine = now
-  if (going || !join(sure, maybe)) return
-  going = true
+  if (listening.get().on === 'sending' || !join(sure, maybe)) return
+  // You see and feel at once that it was pressed.
+  tick()
   clearTimeout(timer)
+  change({ on: 'sending' })
+  loud.set(() => 0)
   // The last words get their final form first, but never at the price of losing them.
-  await Promise.race([sound.settle().catch(() => {}), new Promise((r) => setTimeout(r, 1500))])
-  await new Promise((r) => setTimeout(r, 120))
+  await Promise.race([sound.settle().catch(() => {}), new Promise((r) => setTimeout(r, 1000))])
+  await new Promise((r) => setTimeout(r, 100))
   if (mine !== now) return
-  going = false
-  // What is still not sure belongs to the next thing you say, unless it is all there is. Its final form comes later, and by then it was said.
-  const text = sure.trim() || maybe.trim()
-  if (sure.trim()) sure = ''
-  else { early += words(text).length; maybe = '' }
-  const went = send(text)
-  if (mine !== now) return
-  if (went !== true) {
-    sure = join(text, sure)
-    // It tries again by itself, but not all day.
-    if (Date.now() - heard > FORGOTTEN) return giveUp(went)
-  } else tick()
-  listening.set((l) => ({ ...l, text: join(sure, maybe), sent: l.sent + (went === true ? 1 : 0), problem: went === true ? '' : went }))
-  wait()
+  const text = stopListening(), went = send(text)
+  if (went === true) return
+  lose(text)
+  change({ problem: went })
 }
-const words = (t: string) => t.trim().split(/\s+/).filter(Boolean)
-/** Without the words that were already sent. */
-const fresh = (t: string) => words(t).slice(early).join(' ')
+/** What went wrong is over once something went. */
+export const calm = () => { if (listening.get().problem) change({ problem: '' }) }
 function giveUp(problem = '') {
   const left = stopListening(problem)
   if (left) lose(left)
 }
 function wait() {
   clearTimeout(timer)
-  timer = join(sure, maybe) ? setTimeout(() => void sendSaid(), PAUSE) : setTimeout(() => giveUp(), FORGOTTEN)
+  timer = setTimeout(() => giveUp(), FORGOTTEN)
 }
 
-/** Starts listening. `take` gets each thing you say. `lost` gets what was said and not sent when it stops by itself. */
+/** Starts listening. `take` gets what you said when you send it. `lost` gets it when it couldn't go, or when listening stops by itself. */
 export async function listen(whose: string, take: Take, lost: (text: string) => void, with_: Ears = phone) {
   giveUp()
   const mine = ++now, gone = () => mine !== now, end = (problem?: string) => { if (!gone()) giveUp(problem) }
@@ -92,19 +80,22 @@ export async function listen(whose: string, take: Take, lost: (text: string) => 
     await sound.start({
       words: (text, final) => {
         if (gone()) return
-        if (final) { sure = join(sure, fresh(text)); maybe = ''; early = 0 } else maybe = fresh(text)
-        const all = join(sure, maybe)
-        if (all === listening.get().text) return
-        heard = Date.now()
-        change({ text: all, problem: '' })
-        if (!going) wait()
+        if (final) { sure = join(sure, text); maybe = '' } else maybe = text
+        change({ text: join(sure, maybe) })
+        if (listening.get().on !== 'sending') wait()
       },
-      loud: (n) => { if (!gone()) loud.set(() => n) },
+      loud: (n) => {
+        if (gone() || listening.get().on === 'sending') return
+        // Sound comes in before the speech model is ready, and none of it is lost. So you can talk from here on.
+        if (listening.get().on === 'starting') change({ on: 'on' })
+        // A quiet voice shows too.
+        loud.set(() => Math.sqrt(n))
+      },
       getting: () => { if (!gone()) change({ on: 'getting' }) },
       ended: end,
     })
     if (gone()) return
-    change({ on: 'on' })
+    if (listening.get().on !== 'sending') change({ on: 'on' })
     if (!listening.get().text) wait()
   } catch (e) {
     end((e as Error).message.replace(/^.*?→ Caused by: /s, ''))

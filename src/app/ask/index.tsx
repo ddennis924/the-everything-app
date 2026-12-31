@@ -8,7 +8,7 @@ import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
 import { tick } from '../../kit/feel'
 import { Hearing } from '../../kit/Hearing'
-import { listen, listening, sendSaid, stopListening } from '../../kit/listen'
+import { calm, listen, listening, sendSaid, stopListening } from '../../kit/listen'
 import { closeSheet } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
@@ -44,12 +44,13 @@ export default function AskScreen() {
   const go = async (question: string) => {
     if (!question.trim()) return
     Keyboard.dismiss()
+    calm()
     setText('')
     // What you typed comes back if you stop it.
     if (!(await send(question))) setText((t) => t || question)
   }
 
-  // What you typed goes along with the first thing you say.
+  // What you typed goes along with what you say.
   const l = useStore(listening), talks = l.for === EAR && l.on !== 'off', typed = useRef(text)
   useEffect(() => { typed.current = text }, [text])
   const keep = (left: string) => { if (left) setText((t) => [t.trim(), left].filter(Boolean).join(' ')) }
@@ -58,7 +59,7 @@ export default function AskScreen() {
     tick()
     Keyboard.dismiss()
     void listen(EAR, (said) => {
-      if (asking.get().busy) return 'This goes once Claude has answered.'
+      if (asking.get().busy) return 'Claude is still answering. Your words are in the box.'
       void go([typed.current.trim(), said].filter(Boolean).join(' '))
       return true
     }, keep)
@@ -80,7 +81,7 @@ export default function AskScreen() {
             )}
             {empty && hasKey && !text && !talks && examples.map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
             {l.for === EAR && l.problem !== '' && <Body small soft style={s.why}>{l.problem}</Body>}
-            {hasKey && <Composer ref={box} text={text} said={talks ? l.text : null} busy={Boolean(busy)} onChange={setText} onSend={() => void (talks && l.text ? sendSaid() : go(text))} onTalk={talk} onHush={hush} />}
+            {hasKey && <Composer ref={box} text={text} said={talks ? l.text : null} going={talks && l.on === 'sending'} busy={Boolean(busy)} onChange={setText} onSend={() => void (talks && l.text ? sendSaid() : go(text))} onTalk={talk} onHush={hush} />}
           </View>
         }
       >
@@ -126,8 +127,8 @@ function Chip({ label, icon, onPress }: { label: string; icon?: 'key' | 'doc.on.
   )
 }
 
-function Composer({ ref, text, said, busy, onChange, onSend, onTalk, onHush }: { ref: React.Ref<TextInputInstance>; text: string; /** What you said so far. Null when it isn't listening. */ said: string | null; busy: boolean; onChange: (t: string) => void; onSend: () => void; onTalk: () => void; onHush: () => void }) {
-  const c = useColors(), talks = said !== null, some = Boolean(text.trim() || said)
+function Composer({ ref, text, said, going, busy, onChange, onSend, onTalk, onHush }: { ref: React.Ref<TextInputInstance>; text: string; /** What you said so far. Null when it isn't listening. */ said: string | null; /** It is on its way. */ going: boolean; busy: boolean; onChange: (t: string) => void; onSend: () => void; onTalk: () => void; onHush: () => void }) {
+  const c = useColors(), talks = said !== null, some = Boolean(text.trim() || said), stops = busy && !said
   return (
     <GlassBox style={s.box}>
       {talks ? <Hearing before={text} /> : <TextInput
@@ -145,14 +146,15 @@ function Composer({ ref, text, said, busy, onChange, onSend, onTalk, onHush }: {
       />}
       {talks && <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" hitSlop={4} onPress={() => { tick(); onHush() }} style={({ pressed }) => [s.send, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}><Glyph name="xmark" size={16} color={c.ink} /></Pressable>}
       {!talks && !some && <Pressable accessibilityRole="button" accessibilityLabel="Talk to Claude" hitSlop={4} onPress={onTalk} style={({ pressed }) => [s.send, { backgroundColor: busy ? c.pale : c.tint }, pressed && { opacity: 0.6 }]}><Glyph name="waveform" size={17} color={busy ? c.ink : c.page} /></Pressable>}
-      {(busy || some) && <Pressable
+      {(busy || some || talks) && <Pressable
         accessibilityRole="button"
-        accessibilityLabel={busy ? 'Stop' : 'Send'}
+        accessibilityLabel={stops ? 'Stop' : 'Send'}
         hitSlop={8}
-        onPress={() => (busy ? stop() : onSend())}
-        style={({ pressed }) => [s.send, { backgroundColor: c.tint }, pressed && { opacity: 0.6 }]}
+        disabled={going || (!stops && !some)}
+        onPress={() => (stops ? stop() : onSend())}
+        style={({ pressed }) => [s.send, { backgroundColor: stops || some ? c.tint : c.faint }, pressed && { opacity: 0.6 }]}
       >
-        <Glyph name={busy ? 'stop.fill' : 'arrow.up'} size={16} color={c.page} />
+        {going ? <ActivityIndicator size="small" color={c.page} /> : <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={c.page} />}
       </Pressable>}
     </GlassBox>
   )

@@ -2,7 +2,7 @@ import type { Ears, On } from './ears'
 
 let on: On | null = null, timers: ReturnType<typeof setTimeout>[] = []
 const later = (ms: number, f: (on: On) => void) => timers.push(setTimeout(() => { if (on) f(on) }, ms))
-/** Hears one wish, said with a pause in the middle, and then silence. */
+/** Hears one wish, said with a pause in the middle, and then silence. Nothing goes until send is pressed. */
 export const standIn: Ears = {
   allowed: async () => true,
   async start(o) {

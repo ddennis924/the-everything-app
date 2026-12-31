@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { tick } from '../../kit/feel'
-import { Ear, hears } from '../../kit/Hearing'
-import { listening, sendSaid } from '../../kit/listen'
+import { Hearing } from '../../kit/Hearing'
+import { calm, listening, sendSaid } from '../../kit/listen'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, GlassBox, Glyph } from '../../kit/ui'
@@ -94,7 +94,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
     <View style={s.mine}>
       {sent > 0 && <View style={s.sent}>{Array.from({ length: sent }, (_, n) => <Sent key={n} folder={app.folder} id={id} n={n} />)}</View>}
       <Pressable accessibilityHint={waiting ? "Claude hasn't read this yet" : 'Hold it to copy or change it'} onLongPress={hold} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></Pressable>
-      {(waiting || plan) && <Body small soft>{waiting ? 'Claude reads this next' : 'Plan first'}</Body>}
+      {(waiting || plan) && <Body small soft>{id < 0 ? 'Sending' : waiting ? 'Claude reads this next' : 'Plan first'}</Body>}
     </View>
   )
   if (who === 'note') return (
@@ -123,27 +123,36 @@ export function Pill({ folder, app, problem, covered, onSend, onOpen, onStop, on
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -10 && -dy > Math.abs(dx), onPanResponderGrant: onOpen }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
-  // While it listens it shows your words, and then what Claude does with them.
-  const l = useStore(listening), mine = l.for === earFor(folder), talks = mine && l.on !== 'off'
-  const says = (mine && (l.text || l.problem)) || problem || (talks && !app?.busy && !l.sent && hears(l.on)) || app?.busy || (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting')
+  const l = useStore(listening), mine = l.for === earFor(folder), talks = mine && l.on !== 'off', going = talks && l.on === 'sending'
+  // After you send something, it shows where that is: on its way, with Claude, and what Claude made of it.
+  const leaving = useStore(pending).findLast((p) => p.folder === folder), open = useStore(line) === 'open'
+  const asked = app?.chat.findLast((e) => e.who === 'you'), heard = app?.part || (last && last.who === 'claude' && last.id > (asked?.id ?? 0) ? last.text : '')
+  const quote = (t: string) => `“${t || 'A picture'}”`
+  const under = problem ? '' : leaving ? (open ? 'Sending' : 'Waiting for the connection') : !app?.busy ? '' : asked?.waiting ? 'Claude reads this next' : heard ? app.busy : app.busy === 'Thinking' ? 'Claude has it' : app.busy
+  const says = (mine && l.problem) || problem || (leaving ? quote(leaving.text) : app?.busy ? (heard && !asked?.waiting ? plain(heard) : asked ? quote(asked.text) : app.busy) : (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting'))
   const buttons: { label: string; icon: SFSymbol; onPress: () => void; strong?: boolean }[] = talks
-    ? [...(l.text ? [{ label: 'Send', icon: 'arrow.up' as const, onPress: () => void sendSaid(), strong: true }] : []), { label: 'Stop listening', icon: 'xmark', onPress: () => { tick(); stopTalking(folder) } }]
+    // Send is where you tapped to talk.
+    ? [{ label: 'Stop listening', icon: 'xmark', onPress: () => { tick(); stopTalking(folder) } }, { label: 'Send', icon: 'arrow.up', onPress: () => void sendSaid(), strong: Boolean(l.text) }]
     : app ? [
-      ...(onDraw ? [{ label: 'Draw on the app', icon: 'pencil' as const, onPress: onDraw }] : []),
+      ...(onDraw && !under ? [{ label: 'Draw on the app', icon: 'pencil' as const, onPress: onDraw }] : []),
       ...(app.busy ? [{ label: 'Stop', icon: 'stop.fill' as const, onPress: onStop }] : old ? [{ label: 'Undo', icon: 'arrow.uturn.backward' as const, onPress: () => onUndo(old.id) }] : []),
       { label: 'Talk to Claude', icon: 'waveform', onPress: () => { tick(); talk(folder, onSend) }, strong: true },
     ] : []
   return (
     <GlassBox style={s.pill}>
-      <View {...pull} style={s.pull}>
-        <Pressable accessibilityRole="button" accessibilityLabel={says} accessibilityHint="Opens the chat" onPress={onOpen} style={s.open}>
-          {talks && !(app?.busy && !l.text) ? <Ear size={22} still={covered} /> : app?.busy ? <ActivityIndicator size="small" animating={!covered} hidesWhenStopped={false} /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
-          <Body oneLine={!(talks && l.text)} style={s.says}>{says}</Body>
+      {talks ? <Hearing still={covered} style={s.hearing} /> : <View {...pull} style={s.pull}>
+        <Pressable accessibilityRole="button" accessibilityLabel={under ? `${says} ${under}` : says} accessibilityHint="Opens the chat" onPress={onOpen} style={s.open}>
+          {app?.busy || leaving ? <ActivityIndicator size="small" animating={!covered} hidesWhenStopped={false} /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
+          <View style={s.says}>
+            {/* What Claude understood is the thing to read here, so it gets the room. */}
+            <Body lines={under ? 3 : 1}>{says}</Body>
+            {under !== '' && <Body small soft oneLine>{under}</Body>}
+          </View>
         </Pressable>
-      </View>
+      </View>}
       {buttons.map(({ label, icon, onPress, strong }) => (
         <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress} style={({ pressed }) => [s.pen, { backgroundColor: strong ? c.tint : c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
-          <Glyph name={icon} size={18} color={strong ? c.page : c.tint} />
+          {going && strong ? <ActivityIndicator size="small" color={c.page} /> : <Glyph name={icon} size={18} color={strong ? c.page : c.tint} />}
         </Pressable>
       ))}
     </GlassBox>
@@ -209,7 +218,7 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
   // At its lower height it is as tall as what is in it, and a keyboard still fits.
   const tallness = useAnimatedStyle(() => ({ height: grow.value === 0 ? 'auto' : now() })), room = useAnimatedStyle(() => ({ maxHeight: grow.value === 0 ? half : height }))
   const down = () => list.current?.scrollToOffset({ offset: 0, animated: true })
-  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) { setAway(false); follows.current = true; down() } return sent }
+  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) { calm(); setAway(false); follows.current = true; down() } return sent }
   // Your own words are always in sight.
   const newest = chat[0]?.id, follows = useRef(false)
   useEffect(() => { if (follows.current) { follows.current = false; list.current?.scrollToOffset({ offset: 0, animated: true }) } }, [newest])
@@ -277,7 +286,8 @@ const s = StyleSheet.create({
   pill: { minHeight: 58, borderRadius: 29, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 18, paddingRight: 8 },
   pull: { flex: 1 },
   open: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  says: { flex: 1 },
+  says: { flex: 1, paddingVertical: 8 },
+  hearing: { alignSelf: 'center', paddingHorizontal: 0, paddingTop: 12, paddingBottom: 6 },
   pen: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   panel: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12 },
   all: { flex: 1, justifyContent: 'flex-end' },

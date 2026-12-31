@@ -132,10 +132,10 @@ export function GlassBox({ children, style }: { children: ReactNode; style?: Sty
   return <View style={[style, { backgroundColor: c.card }]}>{children}</View>
 }
 
-export function Body({ children, soft, small, bold, oneLine, style }: { children: ReactNode; soft?: boolean; small?: boolean; bold?: boolean; oneLine?: boolean; style?: StyleProp<TextStyle> }) {
+export function Body({ children, soft, small, bold, oneLine, lines, style }: { children: ReactNode; soft?: boolean; small?: boolean; bold?: boolean; oneLine?: boolean; /** The most lines it takes. */ lines?: number; style?: StyleProp<TextStyle> }) {
   const c = useColors()
   return (
-    <Text numberOfLines={oneLine ? 1 : undefined} style={[small ? s.small : s.body, { color: soft ? c.soft : c.ink }, bold && s.bold, style]}>
+    <Text numberOfLines={oneLine ? 1 : lines} style={[small ? s.small : s.body, { color: soft ? c.soft : c.ink }, bold && s.bold, style]}>
       {children}
     </Text>
   )

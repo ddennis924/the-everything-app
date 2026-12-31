@@ -31,10 +31,13 @@ export function builder(req, socket) {
       if (/^ask me/i.test(text)) return state.say('claude', 'Which color?', send, { options: ['Green', 'Blue'] })
       if (text === 'Green') return state.say('claude', 'Green it is.', send)
       const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : 'words'
-      send({ type: 'busy', folder, busy: 'Changing the screen' })
+      send({ type: 'busy', folder, busy: text === 'Add a counter.' ? 'Thinking' : 'Changing the screen' })
+      // What was said out loud goes slower, so the pictures show each moment of it.
+      const slow = text === 'Add a counter.' ? 4 : 1
       const steps = ['Looking at the code', 'Changing how it works', 'Changing the screen']
-      steps.forEach((_, i) => later(200 * (i + 1), { type: 'steps', folder, steps: steps.slice(0, i + 1) }))
-      later(1200, { type: 'part', folder, text: 'Done.' })
+      steps.forEach((_, i) => later(200 * slow * (i + 1) + (slow > 1 ? 2500 : 0), { type: 'steps', folder, steps: steps.slice(0, i + 1) }))
+      if (slow > 1) setTimeout(() => state.say('claude', 'You want something to count with. I put it in the middle.', send), 2500)
+      later(slow > 1 ? 8000 : 1200, { type: 'part', folder, text: 'Done.' })
       setTimeout(() => {
         state.now = next
         send({ type: 'draft', folder, draft: draft(next) })
@@ -44,7 +47,7 @@ export function builder(req, socket) {
         state.say('claude', 'Done. Have a look.', send, { steps, made: next, next: ['Make the words bigger', 'Add a picture'] })
         send({ type: 'full', folder, full: 0.12 })
         later(100, { type: 'busy', folder, busy: '' })
-      }, 1500)
+      }, slow > 1 ? 8300 : 1500)
     },
     failed: ({ id, message }) => {
       state.say('claude', `The iPhone said: ${message}`, send)

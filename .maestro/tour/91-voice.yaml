@@ -39,20 +39,27 @@ appId: app.everything.q7m4x2
     visible: Water the fern
     timeout: 40000
 - waitForAnimationToEnd
-# From the glass bar, with the app in sight. Nothing is typed or sent by hand.
+# From the glass bar, with the app in sight.
 - takeScreenshot: pictures/91a-voice-bar
 - tapOn: Talk to Claude
 - extendedWaitUntil:
     visible: Add a counter.*
     timeout: 20000
 - takeScreenshot: pictures/91b-voice-heard
+# Nothing goes until send is pressed.
+- waitForAnimationToEnd:
+    timeout: 6000
+- assertVisible: Stop listening
+- assertNotVisible: Tap me.*
+- tapOn: Send
+- takeScreenshot: pictures/91c-voice-sent
+- extendedWaitUntil:
+    visible: You want something to count with.*
+    timeout: 20000
+- takeScreenshot: pictures/91c-voice-understood
 - extendedWaitUntil:
     visible: Tap me.*
-    timeout: 30000
-# It still listens for the next thing.
-- assertVisible: Stop listening
-- takeScreenshot: pictures/91c-voice-made
-- tapOn: Stop listening
+    timeout: 40000
 - extendedWaitUntil:
     visible: Talk to Claude
     timeout: 10000
@@ -62,20 +69,18 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/91d-voice-chat
 - tapOn: Talk to Claude
 - extendedWaitUntil:
-    visible: Stop listening
+    visible: Listening
     timeout: 10000
 - takeScreenshot: pictures/91e-voice-chat-listens
 - extendedWaitUntil:
-    notVisible: Listening. Take your time.
+    notVisible: Listening
     timeout: 20000
-- extendedWaitUntil:
-    visible: Listening. Take your time.
-    timeout: 30000
-- takeScreenshot: pictures/91f-voice-chat-sent
 - tapOn: Stop listening
 - extendedWaitUntil:
-    visible: Say what to change.*
+    visible: Model, .*
     timeout: 10000
+- takeScreenshot: pictures/91f-voice-chat-stopped
+- assertVisible: Add a.*
 # In Ask.
 - stopApp
 - launchApp
@@ -110,11 +115,9 @@ appId: app.everything.q7m4x2
     visible: Add a counter.*
     timeout: 20000
 - takeScreenshot: pictures/91g-voice-ask
+- tapOn: Send
 - extendedWaitUntil:
     visible: Hello from the test.
     timeout: 30000
 - takeScreenshot: pictures/91h-voice-ask-answer
-- tapOn: Stop listening
-- extendedWaitUntil:
-    visible: Talk to Claude
-    timeout: 10000
+- assertVisible: Talk to Claude

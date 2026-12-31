@@ -58,7 +58,7 @@ function Tile({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress
 export function Composer({ of = '', hint, busy, still, full, onSend, onStop, onScreen, onDraw, onVersions }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** Out of sight, so nothing moves. */ still?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onDraw: (on: Paper) => void; onVersions?: () => void }) {
   const c = useColors(), { can } = useStore(live), { text, photos, plan } = unsentFor(useStore(unsent), of)
   const [more, setMore] = useState(false), [wait, setWait] = useState(false), [problem, setProblem] = useState('')
-  const l = useStore(listening), mine = l.for === earFor(of), talks = mine && l.on !== 'off'
+  const l = useStore(listening), mine = l.for === earFor(of), talks = mine && l.on !== 'off', going = talks && l.on === 'sending'
   const some = Boolean(text.trim() || photos.length || (talks && l.text)), stops = Boolean(busy && !some)
   const go = () => {
     if (stops) return onStop?.()
@@ -130,8 +130,8 @@ export function Composer({ of = '', hint, busy, still, full, onSend, onStop, onS
               <Glyph name="waveform" size={17} color={some || stops ? c.ink : c.page} />
             </Pressable>
           )}
-          {(some || stops || talks) && <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: !stops && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
-            <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={some || stops ? c.page : c.faint} />
+          {(some || stops || talks) && <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: going || (!stops && !some) }} disabled={going} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
+            {going ? <ActivityIndicator size="small" color={c.page} /> : <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={some || stops ? c.page : c.faint} />}
           </Pressable>}
         </View>
       </View>
