@@ -56,3 +56,8 @@ appId: app.everything.q7m4x2
     timeout: 60000
 - tapOn: Close
 - assertVisible: Net savings.*
+# Home and in again.
+- tapOn: All apps
+- assertVisible: Ask or change anything
+- tapOn: Bucketwise
+- assertVisible: Net savings.*

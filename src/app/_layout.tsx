@@ -17,10 +17,10 @@ export default function Layout() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.tint, background: c.page, card: c.page, text: c.ink, border: c.line } }}>
       <KeyboardProvider>
-        <Stack>
-          <Stack.Screen name="index" options={{ title: 'Everything' }} />
-          {apps.map((a) => <Stack.Screen key={a.folder} name={a.folder} options={{ headerShown: false }} />)}
-          <Stack.Screen name="ask" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(home)" />
+          {apps.map((a) => <Stack.Screen key={a.folder} name={a.folder} />)}
+          <Stack.Screen name="ask" options={{ presentation: 'modal' }} />
         </Stack>
       </KeyboardProvider>
     </ThemeProvider>
