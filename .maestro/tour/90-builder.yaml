@@ -86,8 +86,23 @@ appId: app.everything.q7m4x2
 - takeScreenshot: pictures/95a-builder-add
 - tapOn: This screen
 - extendedWaitUntil:
+    visible: Draw here
+    timeout: 20000
+- waitForAnimationToEnd
+- swipe:
+    start: 30%,20%
+    end: 65%,45%
+    duration: 900
+- tapOn:
+    point: 40%,50%
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95a-builder-drawing
+- tapOn: Undo a line
+- tapOn: Add the drawing
+- extendedWaitUntil:
     visible: Take photo 1 away
     timeout: 20000
+- waitForAnimationToEnd
 - takeScreenshot: pictures/95a-builder-photo
 - tapOn: Send
 - extendedWaitUntil:
@@ -121,6 +136,28 @@ appId: app.everything.q7m4x2
     visible: Green it is.
     timeout: 15000
 - tapOn: Close the chat
+# The pen is one tap away from the app, and sends from the same screen.
+- tapOn: Draw on the app
+- extendedWaitUntil:
+    visible: Draw here
+    timeout: 20000
+- waitForAnimationToEnd
+- swipe:
+    start: 25%,25%
+    end: 70%,30%
+    duration: 900
+- tapOn: Say what should change
+- inputText: Move this up
+- extendedWaitUntil:
+    visible: .*Move this up.*
+    timeout: 90000
+- takeScreenshot: pictures/95c-builder-pen
+- tapOn: Send the drawing
+- extendedWaitUntil:
+    visible: I see 1 photo.
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/95d-builder-bar
 - tapOn: More
 - waitForAnimationToEnd
 - takeScreenshot: pictures/96-builder-menu
@@ -161,7 +198,7 @@ appId: app.everything.q7m4x2
     notVisible: Stay with the newest
     timeout: 10000
 - waitForAnimationToEnd
-- assertVisible: Green it is.
+- assertVisible: I see 1 photo.
 - tapOn: More
 - tapOn: Keep in Everything
 - extendedWaitUntil:

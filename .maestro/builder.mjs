@@ -16,17 +16,17 @@ export function builder(req, socket) {
   const folder = 'plants', card = { folder, name: 'Plants', symbol: 'leaf.fill', color: '#2f8f5b', draft: true }
   const later = (ms, m) => setTimeout(() => send(m), ms)
   const does = {
-    hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
+    hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
     open: () => send({ type: 'app', ...state.app(), draft: draft(state.now) }),
     new: ({ wish }) => {
       state.shown.plants = true
       state.now = 'new'
       send({ type: 'app', ...state.app(), draft: draft('new') })
-      send({ type: 'apps', can: ['photos', 'plan', 'model'], apps: [card] })
+      send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: [card] })
       does.say({ text: wish })
     },
-    say: ({ text, photos = [], plan }) => {
-      const mine = state.say('you', text || 'Have a look at this.', send, { ...(photos.length && { photos: photos.length }), ...(plan && { plan }) })
+    say: ({ text, photos = [], plan, mid }) => {
+      const mine = state.say('you', text || 'Have a look at this.', send, { ...(photos.length && { photos: photos.length }), ...(plan && { plan }), ...(mid && { mid }) })
       photos.forEach((p, i) => (state.photos[`${mine.id} ${i}`] = p))
       if (photos.length) return state.say('claude', `I see ${photos.length} photo.`, send)
       if (/^ask me/i.test(text)) return state.say('claude', 'Which color?', send, { options: ['Green', 'Blue'] })
