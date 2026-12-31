@@ -92,6 +92,7 @@ And:
 - Look for a run in progress first, and run the script in the background: it can take most of an hour, and longer when no Mac is free.
 - Look at the pictures yourself. A passing tour can still show an ugly page.
 - **Never send a version to TestFlight before its simulator tour passes.** One sent early had fields you couldn't type amounts in.
+- The tour's phone has Reduce Motion on, so it can't show how something moves. After a change to a movement, run the part `film` too, and look at `light/film.mp4` frame by frame. `.maestro/film.yaml` says what is filmed.
 - A step that fails in the tour is often about timing. Look at its picture before you change the app.
 - A browser is good for a quick look with `npx expo start --web`. It doesn't show glass, haptics or real keyboards.
 

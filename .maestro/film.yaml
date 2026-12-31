@@ -1,0 +1,26 @@
+# Opens an unfinished app in the builder, and moves the chat in every way there is. film.sh films it.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Plants, Unfinished
+    timeout: 60000
+- tapOn: Plants, Unfinished
+- extendedWaitUntil:
+    visible: Done. Have a look.
+    timeout: 30000
+- tapOn: Done. Have a look.
+- tapOn: Close the chat
+- tapOn: Done. Have a look.
+- tapOn: Make the chat bigger
+- tapOn: Make the chat smaller
+- swipe:
+    from: Close the chat
+    direction: DOWN
+    duration: 600
+- assertVisible: Draw on the app
+# With the keyboard up.
+- tapOn: Done. Have a look.
+- tapOn: Say what to change.*
+- tapOn: Close the chat
+- assertVisible: Draw on the app
