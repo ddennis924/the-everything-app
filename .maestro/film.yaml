@@ -19,6 +19,37 @@ appId: app.everything.q7m4x2
     direction: DOWN
     duration: 600
 - assertVisible: Draw on the app
+# A slow, short pull on the messages, and a flick. It never springs back up.
+- tapOn: Done. Have a look.
+- swipe:
+    start: 50%, 62%
+    end: 50%, 68%
+    duration: 900
+- assertVisible: Draw on the app
+- tapOn: Done. Have a look.
+- swipe:
+    start: 50%, 62%
+    end: 50%, 67%
+    duration: 80
+- assertVisible: Draw on the app
+# Pulled up it gets bigger, and pulled down from there it gets smaller or closes.
+- tapOn: Done. Have a look.
+- swipe:
+    from: Close the chat
+    direction: UP
+    duration: 500
+- assertVisible: Make the chat smaller
+- swipe:
+    from: Close the chat
+    direction: DOWN
+    duration: 500
+- assertNotVisible: Make the chat smaller
+- runFlow:
+    when:
+      visible: Close the chat
+    commands:
+      - tapOn: Close the chat
+- assertVisible: Draw on the app
 # With the keyboard up.
 - tapOn: Done. Have a look.
 - tapOn: Say what to change.*

@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Chat, Pill } from '../../apps/builder/Chat'
@@ -58,7 +59,7 @@ export default function Build() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      <View style={[s.page, { backgroundColor: c.page }]}>
+      <GestureHandlerRootView style={[s.page, { backgroundColor: c.page }]}>
         {/* The one you're making stays where it is behind an older one. */}
         <View ref={stage} collapsable={false} style={[s.page, { backgroundColor: c.page }, look && s.behind]}><Stage key={`${folder} ${round}`} folder={folder} draft={app?.draft ?? null} room={room} /></View>
         {look && <View style={[StyleSheet.absoluteFill, { backgroundColor: c.page }]}><Look key={look.id} folder={folder} id={look.id} draft={look.draft} room={{ ...room, bottom: edge + 150 }} /></View>}
@@ -83,7 +84,7 @@ export default function Build() {
           )}
         </KeyboardAvoidingView>
         {paper && <Draw of={folder} paper={paper} onClose={(added) => { setPaper(null); if (added) setTalking(true) }} />}
-      </View>
+      </GestureHandlerRootView>
       <Bar right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [
           { icon: 'checkmark.circle', label: 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
