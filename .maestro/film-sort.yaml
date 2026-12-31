@@ -1,0 +1,83 @@
+# Sorts payments, follows one to where it came from, and types, with the example. film.sh films it.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+# A payment goes to a character, and back.
+- scrollUntilVisible:
+    element: Skip for now
+    timeout: 180000
+- scrollUntilVisible:
+    element: .* to sort
+    timeout: 60000
+    direction: UP
+- tapOn: Food
+- extendedWaitUntil:
+    visible: Undo
+    timeout: 20000
+- tapOn: Undo
+- tapOn: Skip for now
+- tapOn: Fun
+# From a group to one of its payments, and to its account.
+- scrollUntilVisible:
+    element: Food.*left of.*
+    timeout: 180000
+    centerElement: true
+- tapOn: Food.*left of.*
+- extendedWaitUntil:
+    visible: Edit this group
+    timeout: 20000
+- tapOn: Corner Coffee.*
+- extendedWaitUntil:
+    visible: Paid from.*
+    timeout: 20000
+- tapOn: Close
+- tapOn: Edit this group
+- extendedWaitUntil:
+    visible: Planned each month
+    timeout: 20000
+- tapOn: Planned each month
+- tapOn: Done
+- tapOn: Cancel
+- tapOn: Close
+# The calendar, and one day of it.
+- scrollUntilVisible:
+    element: Budget
+    timeout: 180000
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: Calendar
+    rightOf: Budget
+- swipe:
+    start: 50%, 80%
+    end: 50%, 45%
+    duration: 900
+- tapOn:
+    text: Friday, .* out.*
+    below: Earlier month
+    index: -1
+- tapOn:
+    text: Friday, .* out.*
+    below: Earlier month
+    index: -1
+# A goal's menu and form.
+- tapOn: Plan
+- tapOn: More for Rainy day
+- tapOn: Edit
+- extendedWaitUntil:
+    visible: Edit goal
+    timeout: 20000
+- tapOn: Cancel
+- tapOn: Accounts
+- tapOn: Checking.*
+- extendedWaitUntil:
+    visible: Close
+    timeout: 20000
+- tapOn: Close
