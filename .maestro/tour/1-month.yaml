@@ -13,6 +13,16 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: Ask or change anything
     retryTapIfNoChange: true
+# A tap that got lost is made again.
+- extendedWaitUntil:
+    visible: Ask anything.*
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible: Ask anything.*
+    commands:
+      - tapOn: Ask or change anything
 - extendedWaitUntil:
     visible: Ask anything.*
     timeout: 60000
