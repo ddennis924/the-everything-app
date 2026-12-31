@@ -19,8 +19,7 @@ export function builder(req, socket) {
     hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
     open: () => send({ type: 'app', ...state.app(), draft: draft(state.now) }),
     new: ({ wish }) => {
-      state.shown.plants = true
-      state.now = 'new'
+      Object.assign(state, { shown: { plants: true }, now: 'new', chat: [], versions: [], photos: {} })
       send({ type: 'app', ...state.app(), draft: draft('new') })
       send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: [card] })
       does.say({ text: wish })

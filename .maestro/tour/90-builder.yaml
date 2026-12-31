@@ -7,7 +7,27 @@ appId: app.everything.q7m4x2
 - extendedWaitUntil:
     visible: Builder
     timeout: 60000
-- tapOn: Builder
+- tapOn:
+    text: Builder
+    retryTapIfNoChange: true
+# When the tapping tool stopped halfway, an earlier try has left its app here. Then this starts over on a clean phone.
+- extendedWaitUntil:
+    visible: Connect your server|Unfinished
+    timeout: 60000
+- runFlow:
+    when:
+      visible: Unfinished
+    commands:
+      - launchApp:
+          clearState: true
+          clearKeychain: true
+      - extendedWaitUntil:
+          visible: Builder
+          timeout: 60000
+      - waitForAnimationToEnd
+      - tapOn:
+          text: Builder
+          retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Connect your server
     timeout: 30000
