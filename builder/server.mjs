@@ -2,7 +2,7 @@
 // It has no key to the repository. Keeping an app is done by the phone, with files from here that this server has checked.
 import { execFile } from 'node:child_process'
 import { randomUUID, timingSafeEqual, createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -99,8 +99,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       clearTimeout(this.waiting)
       this.waiting = setTimeout(() => this.show(), 250)
     }
-    work(text) {
-      this.used = Date.now()
+    /** Has Claude there, listening. Its conversation can be reached from the Claude app from then on. */
+    wake() {
+      this.woken = Date.now()
       this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started }, {
         say: (t) => { this.goesOn(); this.say('claude', t) },
         doing: (t) => { this.goesOn(); this.set(t) },
@@ -113,6 +114,10 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
           if (this.busy) this.trouble(new Error(why || 'Claude stopped.'))
         },
       })
+    }
+    work(text) {
+      this.used = Date.now()
+      this.wake()
       this.set('Thinking')
       this.over = false
       this.worker.say(text)
@@ -192,6 +197,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     stop() {
       this.worker?.stop()
       this.worker = null
+      this.woken = 0
       this.heard()
       this.set('')
     }
@@ -366,11 +372,20 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     })
   })
   // Claude is let go when nobody has asked anything for a while. The conversation picks up where it was.
-  // Claude rests when an app isn't used, except for the last one, so you can still reach it from the Claude app.
-  const rest = setInterval(async () => {
-    const awake = (await Promise.all([...open.values()].map((a) => a.catch(() => null)))).filter((a) => a?.worker).sort((a, b) => b.used - a.used)
-    for (const a of awake.slice(1)) if (!a.busy && Date.now() - a.used > idle) { a.worker.stop(); a.worker = null }
-  }, 60_000)
+  // Claude rests when an app isn't used, except for the last one, so you can always reach that from the Claude app.
+  async function tend() {
+    const last = readdirSync(join(home, 'apps')).filter((f) => FOLDER.test(f.slice(0, -5)) && f.endsWith('.json')).map((f) => ({ folder: f.slice(0, -5), at: statSync(join(home, 'apps', f)).mtimeMs })).sort((a, b) => b.at - a.at)[0]?.folder
+    if (last) await get(last).catch(() => null)
+    for (const [folder, a] of open) {
+      const app = await a.catch(() => null)
+      if (!app || app.busy) continue
+      if (folder !== last) { if (app.worker && Date.now() - app.used > idle) { app.worker.stop(); app.worker = null } }
+      // One that can't start isn't tried over and over.
+      else if (!app.worker && app.saved.started && Date.now() - (app.woken ?? 0) > idle) app.wake()
+    }
+  }
+  const rest = setInterval(() => void tend().catch(() => {}), 60_000)
+  void tend().catch(() => {})
   rest.unref()
   return new Promise((done) => http.listen(port, host, () => done({ port: http.address().port, busy: () => people.size > 0 || working.size > 0, close: async () => { clearInterval(rest); for (const a of open.values()) (await a.catch(() => null))?.stop(); for (const c of sockets.clients) c.terminate(); await new Promise((r) => http.close(r)) } })))
 }

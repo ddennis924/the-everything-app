@@ -21,7 +21,8 @@ appendFileSync(join(repo, '.git/info/exclude'), 'node_modules\n')
 create(repo, 'Notes') // Plays a finished app.
 git('add', '-A')
 git('commit', '-q', '--allow-empty', '-m', 'What is here now')
-const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: standin, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
+const awake = [] // Every time Claude was started, and for what.
+const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: (how, on) => { awake.push(how); return standin(how, on) }, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
 let server = await builder(set)
 const url = () => `ws://127.0.0.1:${server.port}`
 if (stay) {
@@ -92,8 +93,11 @@ if (stay) {
     ok('going back brings the old files, and only those', !old.draft.files['./Counter.tsx'])
     p.close()
     await server.close()
+    awake.length = 0
     server = await builder(set)
     p = await phone()
+    await new Promise((r) => setTimeout(r, 1500))
+    ok('the app you used last can be reached from the Claude app after a restart', awake.length === 1 && awake[0].folder === 'plantcare' && awake[0].resume)
     p.send({ type: 'open', folder: 'plantcare' })
     const again = await p.next('app', (m) => m.type === 'app')
     ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
