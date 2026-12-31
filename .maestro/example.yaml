@@ -9,6 +9,16 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: Bucketwise
     retryTapIfNoChange: true
+# On a busy Mac the first tap can get lost before the app sees it. Then it is made again.
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: Ask or change anything
+    commands:
+      - tapOn: Bucketwise
 - extendedWaitUntil:
     visible: See an example first
     timeout: 90000

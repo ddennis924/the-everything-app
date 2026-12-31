@@ -65,6 +65,8 @@ appId: app.everything.q7m4x2
     timeout: 90000
 - takeScreenshot: pictures/93-builder-typing
 - tapOn: Send
+# The chat moves when the keyboard goes. A tap aimed before it stands still misses it.
+- waitForAnimationToEnd
 - tapOn: Close the chat
 - extendedWaitUntil:
     visible: Tap me.*
@@ -125,6 +127,13 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - takeScreenshot: pictures/95a-builder-photo
 - tapOn: Send
+# A tap that got lost is made again.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: Take photo 1 away
+    commands:
+      - tapOn: Send
 - extendedWaitUntil:
     visible: I see 1 photo.
     timeout: 15000
