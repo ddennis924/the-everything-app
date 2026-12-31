@@ -78,6 +78,13 @@ appId: app.everything.q7m4x2
 - tapOn: Remove key
 - waitForAnimationToEnd
 - tapOn: Remove
+- waitForAnimationToEnd
+# A tap that got lost is made again.
+- runFlow:
+    when:
+      visible: You can add it again later.
+    commands:
+      - tapOn: Remove
 - extendedWaitUntil:
     notVisible: Remove key
     timeout: 20000

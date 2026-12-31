@@ -78,6 +78,15 @@ appId: app.everything.q7m4x2
     start: 50%, 75%
     end: 50%, 57%
     duration: 1500
+# A swipe that got lost is made again.
+- runFlow:
+    when:
+      visible: Money in
+    commands:
+      - swipe:
+          start: 50%, 75%
+          end: 50%, 57%
+          duration: 800
 - scrollUntilVisible:
     element: All of .*
     timeout: 60000
