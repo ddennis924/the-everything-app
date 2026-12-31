@@ -155,32 +155,35 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
   const half = height * 0.36, grow = useSharedValue(0), up = useSharedValue(0), low = useSharedValue(half), free = useSharedValue(height - top), [laid, setLaid] = useState(false)
   const settle = (to: boolean) => { setTall(to); grow.value = withTiming(to ? 1 : 0, SLIDE); up.value = withTiming(1, SLIDE) }
   // iOS follows your finger by itself, also while Claude's words come in, and nothing else can take the pull over halfway.
-  const from = useSharedValue(0), begun = useSharedValue(0), gone = useRef(false), letGoAt = useRef(0)
+  const from = useSharedValue(0), begun = useSharedValue(0), last = useSharedValue(0), touched = useSharedValue(0), gone = useRef(false), letGoAt = useRef(0)
   // Letting go of the bar isn't a tap on it.
   const held = () => { letGoAt.current = Infinity }
   const landed = (on: 'closed' | 'half' | 'tall') => { letGoAt.current = Date.now(); if (on === 'closed') { gone.current = true; onClose() } else setTall(on === 'tall') }
   const least = () => { 'worklet'; return Math.min(low.value, free.value) }
   const now = () => { 'worklet'; return least() + grow.value * (free.value - least()) }
-  const hold = (e: PanGestureActiveEvent) => { 'worklet'; begun.value = e.translationY; from.value = now() * up.value; scheduleOnRN(held) }
+  const touch = () => { 'worklet'; touched.value = Date.now() }
+  const hold = (e: PanGestureActiveEvent) => { 'worklet'; begun.value = last.value = e.translationY; from.value = now() * up.value; scheduleOnRN(held) }
   const follow = (e: PanGestureActiveEvent) => {
     'worklet'
     const at = from.value - (e.translationY - begun.value), small = least()
+    last.value = e.translationY
     grow.value = Math.min(1, Math.max(0, (at - small) / Math.max(1, free.value - small)))
     up.value = Math.min(1, Math.max(0.01, at / small))
   }
   const letGo = (e: PanGestureActiveEvent & { canceled: boolean }) => {
     'worklet'
     // All of the pull counts here, because a quick flick can be over before it starts to follow.
-    const on = lands(from.value, from.value - e.translationY, e.canceled ? 0 : e.velocityY, least(), free.value)
+    const pulled = e.canceled ? last.value : e.translationY
+    const on = lands(from.value, from.value - pulled, e.canceled ? 0 : e.velocityY, least(), free.value, Date.now() - touched.value)
     if (on !== 'closed') grow.value = withTiming(on === 'tall' ? 1 : 0, SLIDE)
     up.value = withTiming(on === 'closed' ? 0 : 1, SLIDE)
     scheduleOnRN(landed, on)
   }
-  const byHead = usePanGesture({ onActivate: hold, onUpdate: follow, onDeactivate: letGo, activeOffsetY: [-6, 6], failOffsetX: [-24, 24] })
+  const byHead = usePanGesture({ onBegin: touch, onActivate: hold, onUpdate: follow, onDeactivate: letGo, activeOffsetY: [-6, 6], failOffsetX: [-24, 24] })
   // On the messages it moves the chat once there is nothing older above them. Before that, you read back.
   const oldest = useSharedValue(true), seen = useRef({ y: 0, all: 0, room: 0, foot: 0 })
   const look = (now: Partial<typeof seen.current>) => { const s = Object.assign(seen.current, now); oldest.value = s.y >= s.all - s.room - 2; low.value = StyleSheet.hairlineWidth + HEAD + GAP + Math.min(s.all, half) + s.foot }
-  const scroll = useNativeGesture({}), byList = usePanGesture({ onActivate: hold, onUpdate: follow, onDeactivate: letGo, enabled: oldest, activeOffsetY: 8, failOffsetY: -4, failOffsetX: [-16, 16], block: scroll })
+  const scroll = useNativeGesture({}), byList = usePanGesture({ onBegin: touch, onActivate: hold, onUpdate: follow, onDeactivate: letGo, enabled: oldest, activeOffsetY: 8, failOffsetY: -4, failOffsetX: [-16, 16], block: scroll })
   // The move starts once it is laid out, and iOS makes it, so a long conversation can't hold it up.
   const was = useRef(false)
   useEffect(() => {

@@ -25,3 +25,6 @@ it('stays open when you change your mind and flick it back up', () => {
 it('stays where it was after a touch that hardly moved', () => {
   expect([go(HALF, 12), go(HALF, -12), go(MOST, 12), go(MOST, -5)]).toEqual(['half', 'half', 'tall', 'tall'])
 })
+it('takes a quick short move for a flick, whatever speed iOS gives it', () => {
+  expect([lands(HALF, HALF - 20, 0, HALF, MOST, 120), lands(HALF, HALF - 20, 0, HALF, MOST, 900), lands(HALF, HALF - 6, 0, HALF, MOST, 80)]).toEqual(['closed', 'half', 'half'])
+})
