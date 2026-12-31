@@ -1,47 +1,39 @@
-07:05:14 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-07:05:14  > Flow example
-07:06:57 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-07:07:14 Assert that "Bucketwise" is visible... COMPLETED
-07:08:42 Tap on "Bucketwise"...
-07:08:42 ==== Debug output (logs & screenshots) ====
-07:08:42 
-07:08:42 /Users/runner/.maestro/tests/2026-12-31_070309
-07:10:53 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-07:10:53  > Flow example
-07:11:19 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-07:11:27 Assert that "Bucketwise" is visible... COMPLETED
-07:11:33 Tap on "Bucketwise"... COMPLETED
-07:11:33 Assert that "See an example first" is visible... COMPLETED
-07:11:34 Wait for animation to end... COMPLETED
-07:11:36 Tap on "See an example first"... COMPLETED
-07:11:44 Assert that "Net savings.*" is visible... COMPLETED
-07:12:54 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-07:12:54  > Flow film-month
-07:13:12 Launch app "app.everything.q7m4x2"... COMPLETED
-07:13:19 Assert that "Net savings.*|Bucketwise" is visible... COMPLETED
-07:13:19 Run flow when "Net savings.*" is not visible...
-07:13:23   Tap on "Bucketwise"... COMPLETED
-07:13:23 Run flow when "Net savings.*" is not visible... COMPLETED
-07:13:30 Assert that "Net savings.*" is visible... COMPLETED
-07:13:56 Swipe from (50%, 75%) to (50%, 35%) in 1200 ms... COMPLETED
-07:14:23 Swipe from (50%, 75%) to (50%, 25%) in 150 ms... COMPLETED
-07:14:46 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
-07:15:15 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
-07:15:39 Tap on "Housing.*"... COMPLETED
-07:15:40 Assert that "Close" is visible... COMPLETED
-07:15:52 Tap on "Close"... COMPLETED
-07:16:13 Tap on "Earlier month"... COMPLETED
-07:16:15 Assert that "Later month", enabled is visible... COMPLETED
-07:16:33 Tap on "Later month"... COMPLETED
-07:16:46 Tap on "Plan"... COMPLETED
-07:16:53 Tap on "Income"... COMPLETED
-07:16:56 Tap on "Accounts"... COMPLETED
-07:17:10 Tap on "Month"... COMPLETED
-07:17:28 Tap on "Ask.*"... COMPLETED
-07:17:28 Assert that "Ask anything.*" is visible... COMPLETED
-07:17:39 Tap on "Close"... COMPLETED
-07:17:43 Assert that "Net savings.*" is visible... COMPLETED
-07:17:54 Tap on "All apps"... COMPLETED
-07:17:54 Assert that "Ask or change anything" is visible... COMPLETED
-07:17:56 Tap on "Bucketwise"... COMPLETED
-07:18:03 Assert that "Net savings.*" is visible... COMPLETED
+07:30:53 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+07:30:53  > Flow example
+07:31:34 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+07:31:43 Assert that "Bucketwise" is visible... COMPLETED
+07:31:47 Tap on "Bucketwise"... COMPLETED
+07:31:47 Assert that "See an example first" is visible... COMPLETED
+07:31:50 Wait for animation to end... COMPLETED
+07:31:52 Tap on "See an example first"... COMPLETED
+07:31:55 Assert that "Net savings.*" is visible... COMPLETED
+07:33:28 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+07:33:28  > Flow film-month
+07:33:54 Launch app "app.everything.q7m4x2"... COMPLETED
+07:34:01 Assert that "Net savings.*|Bucketwise" is visible... COMPLETED
+07:34:01 Run flow when "Net savings.*" is not visible...
+07:34:18   Tap on "Bucketwise"... COMPLETED
+07:34:27 Run flow when "Net savings.*" is not visible... COMPLETED
+07:34:54 Assert that "Net savings.*" is visible... COMPLETED
+07:36:15 Swipe from (50%, 75%) to (50%, 35%) in 1200 ms... COMPLETED
+07:36:40 Swipe from (50%, 75%) to (50%, 25%) in 150 ms... COMPLETED
+07:36:59 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+07:37:31 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+07:37:54 Tap on "Housing.*"... COMPLETED
+07:37:55 Assert that "Close" is visible... COMPLETED
+07:38:10 Tap on "Close"... COMPLETED
+07:38:28 Tap on "Earlier month"... COMPLETED
+07:38:29 Assert that "Later month", enabled is visible... COMPLETED
+07:38:44 Tap on "Later month"... COMPLETED
+07:38:58 Tap on "Plan"... COMPLETED
+07:39:02 Tap on "Income"... COMPLETED
+07:39:05 Tap on "Accounts"... COMPLETED
+07:39:14 Tap on "Month"... COMPLETED
+07:39:25 Tap on "Ask.*"... COMPLETED
+07:39:26 Assert that "Ask anything.*" is visible... COMPLETED
+07:39:34 Tap on "Close"... COMPLETED
+07:39:36 Assert that "Net savings.*" is visible... COMPLETED
+07:39:46 Tap on "All apps"... COMPLETED
+07:39:46 Assert that "Ask or change anything" is visible... COMPLETED
+07:40:00 Tap on "Bucketwise"... COMPLETED
+07:40:11 Assert that "Net savings.*" is visible... COMPLETED
