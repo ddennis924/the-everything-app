@@ -3,7 +3,7 @@ import { AppState } from 'react-native'
 import { createStore } from '../../kit/store'
 import { confirmed, hear, nothing, type Finished, type Heard, type Live, type Open, type Pending } from './core'
 import { door, store } from './store'
-import { change } from './unsent'
+import { putBack } from './unsent'
 
 // The line to your server. It is open only while a page of the builder is, so it costs no battery the rest of the time.
 
@@ -18,8 +18,10 @@ export const line = createStore<'off' | 'trying' | 'open' | 'refused'>('off')
 
 let ws: WebSocket | null = null, wait = 500, again: ReturnType<typeof setTimeout> | undefined, users = 0, folder: string | null = null
 /** Who waits for an answer: a new app, or the finished files. */
-let waiting: { for: 'app' | 'finished'; good: (m: any) => void; bad: (e: Error) => void } | null = null
+let waiting: { for: 'app' | 'finished'; /** What was asked. With a name of its own it can be asked again. */ m: { type: string; mid?: string }; good: (m: any) => void; bad: (e: Error) => void } | null = null
 const settle = (e: Error) => { waiting?.bad(e); waiting = null }
+/** The line is gone. A new app is asked for again when it is back, because the server knows it by its name. */
+const lost = () => { if (!users || !waiting?.m.mid) settle(new Error('The connection was lost. Try again.')) }
 
 export function send(m: { type: string; [key: string]: unknown }): boolean {
   if (ws?.readyState !== 1 || line.get() !== 'open') return false
@@ -43,6 +45,7 @@ function connect() {
       line.set(() => 'open')
       wait = 500
       if (folder) mine.send(JSON.stringify({ type: 'open', folder }))
+      if (waiting?.m.mid) mine.send(JSON.stringify(waiting.m))
     }
     if (m.type === 'photo') {
       const { folder, id, n, data } = m
@@ -55,8 +58,8 @@ function connect() {
       if (m.type === 'app') for (const p of pending.get()) if (p.folder === m.folder) deliver(p)
       if (m.type === 'sorry' && m.about === 'say') {
         // It wasn't taken, so your words go back into the box.
-        for (const { folder, text, photos = [], plan = false } of pending.get()) if (folder === m.folder) change(folder, { text, photos, plan })
-        pending.set((all) => all.filter((p) => p.folder !== m.folder))
+        for (const p of pending.get()) if (p.mid === m.mid) putBack(p.folder, p.text, p)
+        pending.set((all) => all.filter((p) => p.mid !== m.mid))
       }
     }
     if (m.type === 'apps') {
@@ -73,8 +76,8 @@ function connect() {
   mine.onclose = (e) => {
     if (ws !== mine) return
     ws = null
-    settle(new Error('The connection was lost. Try again.'))
-    if (e.code === 4001) return line.set(() => 'refused')
+    if (e.code === 4001) { settle(new Error("Your server doesn't accept this iPhone any more.")); return line.set(() => 'refused') }
+    lost()
     line.set(() => (users ? 'trying' : 'off'))
     if (users && AppState.currentState !== 'background') again = setTimeout(connect, (wait = Math.min(wait * 2, 15_000)))
   }
@@ -84,7 +87,7 @@ function hangUp() {
   const was = ws
   ws = null
   was?.close()
-  settle(new Error('The connection was lost. Try again.'))
+  lost()
   line.set(() => 'off')
 }
 export function reconnect() { hangUp(); wait = 500; connect() }
@@ -112,12 +115,14 @@ export function follow(to: string | null) {
   if (folder === to) return
   if (!to) send({ type: 'close' })
   folder = to
-  if (to && live.get().app?.folder !== to) {
+  if (!to) return
+  if (live.get().app?.folder !== to) {
     live.set((l) => ({ ...l, app: null }))
     // Photos of the app you left would only take up room.
     photos.set(() => ({}))
-    send({ type: 'open', folder: to })
   }
+  // Also when you come back to the same one: the server stopped telling about it.
+  send({ type: 'open', folder: to })
 }
 
 /** Shows an earlier version, or the newest again with null. */
@@ -126,9 +131,9 @@ export function lookAt(id: string | null) {
   return !id || send({ type: 'look', folder, id })
 }
 
-const ask = <T>(what: 'app' | 'finished', m: { type: string; [key: string]: unknown }) => new Promise<T>((good, bad) => {
+const ask = <T>(what: 'app' | 'finished', m: { type: string; mid?: string; [key: string]: unknown }) => new Promise<T>((good, bad) => {
   settle(new Error('Something else came first.'))
-  waiting = { for: what, good, bad }
+  waiting = { for: what, m, good, bad }
   if (!send(m)) settle(new Error("Your server can't be reached right now."))
 })
 /** What goes along with your words: photos in base64, and whether you want the plan first. */
@@ -137,10 +142,11 @@ function along({ photos, plan }: More) {
   const { can } = live.get(), { model, effort } = store.get()
   return { ...(can.includes('photos') && photos?.length && { photos }), ...(can.includes('plan') && plan && { plan }), ...(can.includes('model') && { model: model.toLowerCase(), effort: effort.toLowerCase() }) }
 }
+const name = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 /** Says something to Claude about an app. */
 export function say(to: string, text: string, more: More = {}): boolean {
   if (!live.get().can.includes('mid')) return send({ type: 'say', folder: to, text, ...along(more) })
-  const p = { mid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, folder: to, text, ...more }
+  const p = { mid: name(), folder: to, text, ...more }
   if (!deliver(p)) return false
   pending.set((all) => [...all, p])
   return true
@@ -149,5 +155,5 @@ const deliver = ({ mid, folder, text, ...more }: Pending) => send({ type: 'say',
 /** Does the last thing you said once more. */
 export const retry = (of: string) => send({ type: 'again', folder: of })
 /** Makes a new app and tells Claude what it should be. */
-export const start = (name: string, wish: string, more: More = {}) => ask<Open>('app', { type: 'new', name, wish, ...along(more) }).then((a) => { folder = a.folder; return a })
+export const start = (called: string, wish: string, more: More = {}) => ask<Open>('app', { type: 'new', name: called, wish, ...along(more), ...(live.get().can.includes('mid') && { mid: name() }) }).then((a) => { folder = a.folder; return a })
 export const finish = (of: string) => ask<Finished>('finished', { type: 'keep', folder: of })

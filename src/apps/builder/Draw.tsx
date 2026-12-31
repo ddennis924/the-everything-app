@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image, Modal, Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native'
+import { Image, Keyboard, Modal, Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path, Text } from 'react-native-svg'
@@ -29,7 +29,7 @@ function Tool({ icon, label, off, onPress }: { icon: SFSymbol; label: string; of
 }
 
 /** A pen over your app, a picture or an empty page. What you draw goes to Claude with your words, from the same screen. */
-export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper; onSend: (text: string, more: More) => boolean; onClose: () => void }) {
+export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper; onSend: (text: string, more: More) => boolean; onClose: (/** The drawing is in the box now. */ added?: boolean) => void }) {
   const c = useColors(), { top, bottom } = useSafeAreaInsets(), screen = useWindowDimensions()
   const [marks, setMarks] = useState<Mark[]>([]), [pen, setPen] = useState<(typeof PENS)[number]>(PENS[0]), [room, setRoom] = useState<{ width: number; height: number } | null>(null)
   const [size, setSize] = useState<{ width: number; height: number } | null>(paper.picture ? null : screen), [problem, setProblem] = useState(''), busy = useRef(false)
@@ -38,8 +38,16 @@ export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper;
   const box = size && room && fit(size, room), full = paper.at === undefined && photos.length >= MOST, empty = !paper.picture && !marks.length
 
   const at = (e: GestureResponderEvent) => [e.nativeEvent.locationX + (box?.x ?? 0), e.nativeEvent.locationY + (box?.y ?? 0)] as const
-  const begin = (e: GestureResponderEvent) => { const p = at(e); setMarks((m) => [...m, { color: pen, points: [p] }]) }
-  const move = (e: GestureResponderEvent) => { const p = at(e); setMarks((m) => (m.length ? [...m.slice(0, -1), { ...m.at(-1)!, points: [...m.at(-1)!.points, p] }] : m)) }
+  const finger = useRef<number | null>(null)
+  const begin = (e: GestureResponderEvent) => {
+    // The first touch only puts the keyboard away, because it covers half the paper.
+    finger.current = Keyboard.isVisible() ? null : e.nativeEvent.identifier
+    Keyboard.dismiss()
+    if (finger.current === null) return
+    const p = at(e)
+    setMarks((m) => [...m, { color: pen, points: [p] }])
+  }
+  const move = (e: GestureResponderEvent) => { if (finger.current === null || e.nativeEvent.identifier !== finger.current) return; const p = at(e); setMarks((m) => (m.length ? [...m.slice(0, -1), { ...m.at(-1)!, points: [...m.at(-1)!.points, p] }] : m)) }
 
   /** Puts the drawing with your words. */
   const add = async () => {
@@ -56,12 +64,12 @@ export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper;
       if (send && !post(of, onSend)) {
         change(of, { photos: before })
         setProblem("Your server can't be reached right now. Your drawing is still here.")
-      } else { tick(); onClose() }
+      } else { tick(); onClose(!send) }
     } catch (e) { setProblem((e as Error).message) }
     busy.current = false
   }
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose}>
+    <Modal visible animationType="fade" onRequestClose={() => onClose()}>
       <View style={[s.page, { backgroundColor: c.fill, paddingTop: top + 8, paddingBottom: Math.max(bottom, 12) + 196 }]}>
         <View style={s.page} onLayout={(e) => setRoom(e.nativeEvent.layout)}>
           {box && (
@@ -92,7 +100,7 @@ export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper;
         <View pointerEvents="box-none" style={[s.under, { paddingBottom: Math.max(bottom, 12) }]}>
           <Body small soft style={s.hint}>{problem || (full ? 'There are four pictures already. Take one away first.' : marks.length ? ' ' : paper.picture ? 'Draw on it. A short tap leaves a number.' : 'Draw how it should look. It can be rough.')}</Body>
           <GlassBox style={s.tools}>
-            <Tool icon="xmark" label="Stop drawing" onPress={onClose} />
+            <Tool icon="xmark" label="Stop drawing" onPress={() => onClose()} />
             {PENS.map((p) => (
               <Pressable key={p} accessibilityRole="button" accessibilityLabel={`${NAMES[p]} pen`} accessibilityState={{ selected: p === pen }} onPress={() => { tick(); setPen(p) }} style={[s.tool, p === pen && { backgroundColor: c.pale }]}>
                 <View style={[s.ink, { backgroundColor: p, borderColor: c.card }]} />

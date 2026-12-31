@@ -26,7 +26,7 @@ export type Heard =
   | { type: 'draft'; folder: string; draft: Draft }
   | { type: 'versions'; folder: string; versions: Version[]; at: string | null }
   | ({ type: 'finished' } & Finished)
-  | { type: 'sorry'; folder?: string; about: string; message: string }
+  | { type: 'sorry'; folder?: string; about: string; message: string; mid?: string }
 
 export interface Live { apps: Card[] | null; app: Open | null; /** Something that went wrong, in words. */ sorry: string; /** What this server understands beyond the first version. The phone shows only what works. */ can: string[] }
 export const nothing: Live = { apps: null, app: null, sorry: '', can: [] }

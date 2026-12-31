@@ -9,6 +9,8 @@ export const MOST = 4
 export const unsent = createStore<Record<string, Unsent>>({})
 export const unsentFor = (all: Record<string, Unsent>, of: string) => all[of] ?? NONE
 export const change = (of: string, how: Partial<Unsent> | ((u: Unsent) => Partial<Unsent>)) => unsent.set((all) => { const u = unsentFor(all, of); return { ...all, [of]: { ...u, ...(typeof how === 'function' ? how(u) : how) } } })
+/** Puts words and pictures back in the box, after what is there now. */
+export const putBack = (of: string, text: string, { photos = [], plan = false }: { photos?: string[]; plan?: boolean } = {}) => change(of, (u) => ({ text: [u.text, text].filter((t) => t.trim()).join('\n'), photos: [...u.photos, ...photos].slice(0, MOST), plan: u.plan || plan }))
 /** Sends it, and empties the box only when it went. */
 export function post(of: string, send: (text: string, more: { photos: string[]; plan: boolean }) => boolean): boolean {
   const { text, photos, plan } = unsentFor(unsent.get(), of)

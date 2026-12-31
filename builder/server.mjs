@@ -339,6 +339,29 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     return { type: 'apps', can: CAN, apps: [...drafts.map((f) => ({ ...card(join(work, f), f), draft: true })), ...done.filter((a) => !drafts.includes(a.folder)).map((a) => ({ ...a, draft: false }))] }
   }
 
+  /** Makes a new app, and tells Claude what it should be. */
+  const begin = async (p, { name, wish, ...how }) => {
+    for (const f of how.photos ?? []) photo(f)
+    const some = how.photos?.length > 0, free = (n) => ![join(home, 'work', folderFor(n)), join(repo, 'src/apps', folderFor(n))].some((d) => existsSync(d))
+    const text = String(name ?? '').trim().slice(0, 40) || (some && !String(wish ?? '').trim() && ['New app', 'Another app', 'One more app', 'Next app', 'Fresh app'].find(free)) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
+    if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
+    if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
+    const dir = await workplace(folder)
+    try { create(dir, text) } catch (e) {
+      await git(repo, 'worktree', 'remove', '--force', dir)
+      await git(repo, 'branch', '-D', `draft/${folder}`)
+      throw e
+    }
+    const app = await get(folder)
+    await app.keepVersion()
+    p.folder = folder
+    p.send(app.state())
+    tell(null, apps())
+    if (String(wish ?? '').trim() || some) await does.say(p, { ...how, folder, text: wish })
+    return folder
+  }
+
+  const making = new Map()
   const does = {
     apps: (p) => p.send(apps()),
     async open(p, { folder }) {
@@ -347,24 +370,19 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       p.send(app.state())
     },
     close(p) { p.folder = null },
-    async new(p, { name, wish, ...how }) {
-      for (const f of how.photos ?? []) photo(f)
-      const some = how.photos?.length > 0, free = (n) => ![join(home, 'work', folderFor(n)), join(repo, 'src/apps', folderFor(n))].some((d) => existsSync(d))
-      const text = String(name ?? '').trim().slice(0, 40) || (some && !String(wish ?? '').trim() && ['New app', 'Another app', 'One more app', 'Next app', 'Fresh app'].find(free)) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
-      if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
-      if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
-      const dir = await workplace(folder)
-      try { create(dir, text) } catch (e) {
-        await git(repo, 'worktree', 'remove', '--force', dir)
-        await git(repo, 'branch', '-D', `draft/${folder}`)
-        throw e
+    /** A phone that lost its connection asks again, and gets the app it asked for the first time. */
+    async new(p, { mid, ...m }) {
+      if (!mid) return begin(p, m)
+      const known = making.get(mid)
+      if (known) {
+        const folder = await known
+        p.folder = folder
+        return p.send((await get(folder)).state())
       }
-      const app = await get(folder)
-      await app.keepVersion()
-      p.folder = folder
-      p.send(app.state())
-      tell(null, apps())
-      if (String(wish ?? '').trim() || some) await does.say(p, { ...how, folder, text: wish })
+      const made = begin(p, m)
+      making.set(mid, made)
+      setTimeout(() => making.delete(mid), 60 * 60_000).unref()
+      await made.catch((e) => { making.delete(mid); throw e })
     },
     async say(_, { folder, text, photos: sent, plan, model, effort, mid }) {
       const app = await get(folder), photos = (Array.isArray(sent) ? sent : []).slice(0, 4).map(photo), words = String(text ?? '').trim().slice(0, 8000) || (photos.length ? 'Have a look at this.' : '')
@@ -464,7 +482,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       }
       if (typeof m?.type !== 'string' || !Object.hasOwn(does, m.type)) return
       const go = () => does[m.type](p, m)
-      const oops = (e) => { p.send({ type: 'sorry', folder: m.folder, about: m.type, message: String(e.message).slice(0, 400) }); if (m.folder && open.has(m.folder)) void open.get(m.folder).then((a) => { if (a.busy === 'Checking everything') a.set('') }).catch(() => {}) }
+      const oops = (e) => { p.send({ type: 'sorry', folder: m.folder, about: m.type, mid: m.mid, message: String(e.message).slice(0, 400) }); if (m.folder && open.has(m.folder)) void open.get(m.folder).then((a) => { if (a.busy === 'Checking everything') a.set('') }).catch(() => {}) }
       // One at a time, except what has to get through while a long one runs.
       if (['stop', 'failed', 'apps', 'say'].includes(m.type)) Promise.resolve().then(go).catch(oops)
       else line = line.then(go).catch(oops)

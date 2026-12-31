@@ -13,7 +13,7 @@ import { before, question, type Entry, type Open } from './core'
 import type { Paper } from './Draw'
 import {  line, pending, photoKey, photos, retry, send, type More } from './link'
 import { Words } from './Said'
-import { change } from './unsent'
+import { putBack } from './unsent'
 import { inShort, lasting, plain } from './words'
 
 const still = ReduceMotion.System
@@ -53,7 +53,7 @@ function Working({ app: { busy, steps = [], part, since } }: { app: Open }) {
 function Sent({ folder, id, n }: { folder: string; id: number; n: number }) {
   const c = useColors(), uri = useStore(photos)[photoKey(folder, id, n)], state = useStore(line)
   useEffect(() => { if (!uri && state === 'open') send({ type: 'photo', folder, id, n }) }, [uri, state, folder, id, n])
-  return uri ? <Image accessibilityLabel="A photo you sent" source={{ uri }} style={[s.photo, { borderColor: c.line }]} /> : <View style={[s.photo, { borderColor: c.line, backgroundColor: c.fill }]} />
+  return uri ? <Image alt="A photo you sent" source={{ uri }} style={[s.photo, { borderColor: c.line }]} /> : <View style={[s.photo, { borderColor: c.line, backgroundColor: c.fill }]} />
 }
 
 function Little({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
@@ -76,7 +76,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
     tick()
     ActionSheetIOS.showActionSheetWithOptions({ options: ['Copy', 'Change and send again', 'Cancel'], cancelButtonIndex: 2 }, (i) => {
       if (i === 0) void Clipboard.setStringAsync(text)
-      if (i === 1) change(app.folder, { text })
+      if (i === 1) putBack(app.folder, text)
     })
   }
   if (who === 'you') return (
@@ -137,10 +137,10 @@ export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Op
 }
 
 /** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it. */
-export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { app: Open | null; problem: string; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
+export function Chat({ folder, app, problem, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
   const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
-  const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === app?.folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, app?.folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
+  const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
   // Two heights. In between, it follows your finger.
   const half = height * 0.36, most = height - top, size = useSharedValue(half)
   const settle = (to: boolean) => { setTall(to); size.value = withSpring(to ? most : half, { damping: 28, stiffness: 260, reduceMotion: still }) }
@@ -160,7 +160,10 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
   // It takes a share of what is free above it, so the keyboard still fits.
   const share = useAnimatedStyle(() => ({ flexGrow: interpolate(size.value, [half, most], [0, 1], 'clamp') })), room = useAnimatedStyle(() => ({ maxHeight: size.value }))
   const down = () => list.current?.scrollToOffset({ offset: 0, animated: true })
-  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) down(); return sent }
+  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) { setAway(false); follows.current = true; down() } return sent }
+  // Your own words are always in sight.
+  const newest = chat[0]?.id, follows = useRef(false)
+  useEffect(() => { if (follows.current) { follows.current = false; list.current?.scrollToOffset({ offset: 0, animated: true }) } }, [newest])
   return (
     <Animated.View entering={SlideInDown.duration(260).reduceMotion(still)} style={[s.panel, share, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
       <View {...pull} style={s.head}>
@@ -204,7 +207,7 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
           {next.map((o) => <Pressable key={o} accessibilityRole="button" onPress={() => { if (tell(o)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { transform: [{ scale: 0.97 }] }]}><Body small>{o}</Body></Pressable>)}
         </ScrollView>
       )}
-      <Composer key={app?.folder} of={app?.folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
+      <Composer key={folder} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
     </Animated.View>
   )
 }

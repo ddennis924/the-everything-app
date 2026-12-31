@@ -120,6 +120,11 @@ if (stay) {
     const made = await p.next('app of a photo', (m) => m.type === 'app' || m.type === 'sorry')
     ok('a new app can start with a photo alone', made.name === 'New app' && Boolean(await photoSaid))
     await idle()
+    p.send({ type: 'new', name: 'Twice', mid: 'two' })
+    const twice = await phone(), both = twice.next('app', (m) => m.type === 'app' || m.type === 'sorry')
+    twice.send({ type: 'new', name: 'Twice', mid: 'two' })
+    ok('asking for the same new app again makes one', (await both).folder === 'twice')
+    twice.close()
     p.send({ type: 'open', folder: 'plantcare' })
     await p.next('app', (m) => m.type === 'app')
     const at = p.heard.filter((m) => m.type === 'versions' && m.folder === 'plantcare').at(-1).at

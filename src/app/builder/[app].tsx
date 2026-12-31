@@ -55,7 +55,7 @@ export default function Build() {
       <Stack.Screen options={{ title: name }} />
       <View style={[s.page, { backgroundColor: c.page }]}>
         {/* The one you're making stays where it is behind an older one. */}
-        <View ref={stage} collapsable={false} style={[s.page, look && s.behind]}><Stage key={`${folder} ${round}`} folder={folder} draft={app?.draft ?? null} room={room} /></View>
+        <View ref={stage} collapsable={false} style={[s.page, { backgroundColor: c.page }, look && s.behind]}><Stage key={`${folder} ${round}`} folder={folder} draft={app?.draft ?? null} room={room} /></View>
         {look && <View style={[StyleSheet.absoluteFill, { backgroundColor: c.page }]}><Look key={look.id} folder={folder} id={look.id} draft={look.draft} room={{ ...room, bottom: edge + 150 }} /></View>}
         <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={[StyleSheet.absoluteFill, s.over, { paddingTop: top }]}>
           {look && version ? (
@@ -68,12 +68,12 @@ export default function Build() {
               </View>
             </View>
           ) : talking ? (
-            <Chat app={app} problem={problem} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />
+            <Chat folder={folder} app={app} problem={problem} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />
           ) : (
             <View style={{ paddingHorizontal: 14, paddingBottom: edge }}><Pill app={app} problem={problem} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} /></View>
           )}
         </KeyboardAvoidingView>
-        {paper && <Draw of={folder} paper={paper} onSend={speak} onClose={() => setPaper(null)} />}
+        {paper && <Draw of={folder} paper={paper} onSend={speak} onClose={(added) => { setPaper(null); if (added) setTalking(true) }} />}
       </View>
       <Bar right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [
