@@ -9,10 +9,10 @@ cd "$(dirname "$0")/.."
 look=$1 out=$PWD/tour/$1 passed=$PWD/passed/$1 now=${RUNNER_TEMP:-/tmp}/now
 mkdir -p "$out" "$passed"
 # Not a part of the tour: it films how things move, which the tour can't show, because its phone has Reduce Motion on.
-if [ "${ONLY:-}" = film ]; then
-  if [ "${2:-}" = left ]; then echo film; exit 0; fi
-  exec bash .maestro/film.sh "$out"
-fi
+case "${ONLY:-}" in film|film-month)
+  if [ "${2:-}" = left ]; then echo "$ONLY"; exit 0; fi
+  exec bash .maestro/film.sh "$out" "$ONLY" ;;
+esac
 part() { echo "$PWD/.maestro/tour/$1.yaml"; }
 # A part that builds on what another one did says so in its file: "# Needs: 2-sort".
 needs() { sed -n 's/^# Needs: //p' "$(part "$1")"; }

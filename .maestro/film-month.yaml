@@ -1,0 +1,58 @@
+# Moves through Bucketwise the way its owner would, with the example. film.sh films it.
+appId: app.everything.q7m4x2
+---
+- launchApp
+- extendedWaitUntil:
+    visible: Net savings.*|Bucketwise
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible: Net savings.*
+    commands:
+      - tapOn: Bucketwise
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+# Down the month slowly, on with a flick, and back up.
+- swipe:
+    start: 50%, 75%
+    end: 50%, 35%
+    duration: 1200
+- swipe:
+    start: 50%, 75%
+    end: 50%, 25%
+    duration: 150
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 150
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+    duration: 150
+# What a character stands for.
+- tapOn: Housing.*
+- extendedWaitUntil:
+    visible: Close
+    timeout: 20000
+- tapOn: Close
+# Another month and back.
+- tapOn: Earlier month
+- extendedWaitUntil:
+    visible:
+      text: Later month
+      enabled: true
+    timeout: 60000
+- tapOn: Later month
+# The other pages.
+- tapOn: Plan
+- tapOn: Income
+- tapOn: Accounts
+- tapOn: Month
+# Ask, over the month.
+- tapOn: Ask.*
+- extendedWaitUntil:
+    visible: Ask anything.*
+    timeout: 60000
+- tapOn: Close
+- assertVisible: Net savings.*
