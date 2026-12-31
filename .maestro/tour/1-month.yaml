@@ -31,8 +31,9 @@ appId: app.everything.q7m4x2
 - assertVisible: Housing.*
 - takeScreenshot: pictures/02-month-housing
 - tapOn: Close
+# One row further, or Food can still be behind the bar, and the tap opens Income.
 - scrollUntilVisible:
-    element: Food.*left of.*
+    element: Transport.*left of.*
     timeout: 180000
 - takeScreenshot: pictures/03-month-budget
 - tapOn: Food.*left of.*
