@@ -8,8 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Which version to send. Empty for the newest. To go back, name an older one
+        description: Which version to send. Empty for the newest. To go back, name an older one and tick back
         default: ''
+      back:
+        description: Go back, so what was sent later comes off the phone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: '${{ inputs.commit }}', fetch-depth: 0 }
+      # Two people can work on it at once. Neither may take the other's work off the phone without knowing.
+      - if: ${{ !inputs.back }}
+        run: |
+          last=$(git tag -l 'update-*' --sort=-creatordate | head -1)
+          [ -z "$last" ] || git merge-base --is-ancestor "$last" HEAD || { echo "::error::This version doesn't have what was sent last ($last, $(git rev-parse --short "$last^{commit}")), so it would take that off the phone. Merge it first and test the two together. To go back on purpose, add -f back=true."; exit 1; }
       - id: waits
         if: github.event_name == 'push'
         run: |
