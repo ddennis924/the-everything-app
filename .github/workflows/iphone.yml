@@ -63,7 +63,7 @@ jobs:
           expo=$(npx fingerprint fingerprint:generate --platform ios | jq -er .hash)
           native=$( (echo "$expo"; git ls-tree -r HEAD -- package-lock.json app.json app.config.ts assets modules .github/native) | git hash-object --stdin)
           # The app is everything except what only tests, describes or serves it.
-          app=$( (echo "$native"; git ls-tree -r HEAD | grep -vE $'\t(\\.github/|\\.maestro/|tools/|builder/|supabase/|src/server/|vitest\\.config|[^/]*\\.md$)|\\.test\\.ts$') | git hash-object --stdin)
+          app=$( (echo "$native"; bash tools/app.sh) | git hash-object --stdin)
           echo "native=native-${{ inputs.mac }}-$native" >> "$GITHUB_OUTPUT"
           # The example follows today's date, so a pass counts for a day.
           echo "passed=${{ inputs.mac }}-$app-$(date -u +%F)" >> "$GITHUB_OUTPUT"
