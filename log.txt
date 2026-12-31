@@ -1,0 +1,35 @@
+06:35:29 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:35:29  > Flow example
+06:36:40 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+06:36:56 Assert that "Bucketwise" is visible... COMPLETED
+06:37:03 Tap on "Bucketwise"... COMPLETED
+06:37:03 Assert that "See an example first" is visible... COMPLETED
+06:37:07 Wait for animation to end... COMPLETED
+06:37:10 Tap on "See an example first"... COMPLETED
+06:37:13 Assert that "Net savings.*" is visible... COMPLETED
+06:38:35 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:38:35  > Flow film-month
+06:38:48 Launch app "app.everything.q7m4x2"... COMPLETED
+06:38:57 Assert that "Net savings.*|Bucketwise" is visible... COMPLETED
+06:38:57 Run flow when "Net savings.*" is not visible...
+06:39:03   Tap on "Bucketwise"... COMPLETED
+06:39:03 Run flow when "Net savings.*" is not visible... COMPLETED
+06:39:08 Assert that "Net savings.*" is visible... COMPLETED
+06:39:26 Swipe from (50%, 75%) to (50%, 35%) in 1200 ms... COMPLETED
+06:39:50 Swipe from (50%, 75%) to (50%, 25%) in 150 ms... COMPLETED
+06:40:19 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+06:40:39 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+06:40:50 Tap on "Housing.*"... COMPLETED
+06:40:52 Assert that "Close" is visible... COMPLETED
+06:41:04 Tap on "Close"... COMPLETED
+06:41:22 Tap on "Earlier month"... COMPLETED
+06:41:24 Assert that "Later month", enabled is visible... COMPLETED
+06:41:43 Tap on "Later month"... COMPLETED
+06:41:55 Tap on "Plan"... COMPLETED
+06:41:59 Tap on "Income"... COMPLETED
+06:42:04 Tap on "Accounts"... COMPLETED
+06:42:21 Tap on "Month"... COMPLETED
+06:42:35 Tap on "Ask.*"... COMPLETED
+06:42:36 Assert that "Ask anything.*" is visible... COMPLETED
+06:42:47 Tap on "Close"... COMPLETED
+06:42:49 Assert that "Net savings.*" is visible... COMPLETED
