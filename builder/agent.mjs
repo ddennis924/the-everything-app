@@ -46,7 +46,7 @@ ASK: What should it feel like? | Drawn plants that react to you | A calm list
   Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.
 - When you finished a change and asked nothing, you may end with one line of two or three small things that would really make this app better, each in a few words, said the way Dennis would ask for them:
 NEXT: Make the plants sway | Add a photo of each plant
-- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely.`
+- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely. Lines and numbered dots in one bright color are what Dennis drew on top: they point at things, move them or sketch something new, and are never part of the design.`
 
 /** Goes before what you say when you want to hear the plan first. */
 export const PLAN = `Plan this first and change no files yet. Look at what is there, then tell Dennis in a few short, plain sentences or a short list what you would build and how it would feel to use. End with this line:
@@ -93,8 +93,9 @@ const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ typ
 /** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, typed(text) for what you said in the Claude app instead, end({ ok, text }). */
 export function claude({ cwd, folder, name, session, resume, model, effort, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
+  // The model is always named, because a conversation goes on with the last one otherwise.
   // It thinks harder than usual unless you chose otherwise, because design needs it. The rules are sent fresh, or an app that was begun earlier would keep the old ones.
-  const args = ['-p', '--verbose', '--effort', EFFORTS.includes(effort) ? effort : 'high', ...(MODELS.includes(model) ? ['--model', model] : []), '--system-prompt-snapshot', 'off',
+  const args = ['-p', '--verbose', '--effort', EFFORTS.includes(effort) ? effort : 'high', '--model', MODELS.includes(model) ? model : 'default', '--system-prompt-snapshot', 'off',
     '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
     '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
@@ -107,6 +108,8 @@ export function claude({ cwd, folder, name, session, resume, model, effort, comm
   tell({ type: 'control_request', request_id: 'claude-app', request: { subtype: 'remote_control', enabled: true, name: `Builder: ${name}` } })
   const saving = new Set()
   createInterface({ input: run.stdout }).on('line', (line) => {
+    // After Stop it still sends half an answer and an error. Nobody asked for those.
+    if (over) return
     let m
     try { m = JSON.parse(line) } catch { return }
     const parts = Array.isArray(m.message?.content) ? m.message.content : []

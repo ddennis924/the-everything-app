@@ -3,7 +3,7 @@ import { Platform, type View } from 'react-native'
 
 // Photos you show Claude. They are made small on the phone, because Claude looks at no more than this.
 
-const LONG = 1568
+export const LONG = 1568
 type Skia = typeof import('@shopify/react-native-skia')
 type Picture = import('@shopify/react-native-skia').SkImage
 const skia = () => require('@shopify/react-native-skia') as Skia

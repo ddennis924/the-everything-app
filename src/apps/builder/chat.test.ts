@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { asked, doing, soFar } from '../../../builder/agent.mjs'
 import { rules } from './ai'
-import { empty, hear, nothing, type Entry, type Live, type Open } from './core'
+import { confirmed, empty, hear, nothing, type Entry, type Live, type Open } from './core'
+import { drawn, fit, isDot, trace } from './marks'
+import { change, post, unsent, unsentFor } from './unsent'
 import { blocks, inShort, lasting, plain } from './words'
 
 const app: Open = { folder: 'plants', name: 'Plants', chat: [], versions: [], at: null, busy: '', draft: null }
@@ -66,4 +68,26 @@ it('lets you ask for another Claude, and take it back', () => {
   expect(b).toMatchObject({ model: 'Opus', effort: 'Automatic' })
   expect(rules.lines(empty, b)).toEqual([{ what: 'Claude that builds', was: 'Automatic', now: 'Opus' }])
   expect(rules.restore(empty)(b)).toEqual(empty)
+})
+it('makes a smooth line of what your finger did, and a number of a tap', () => {
+  expect(trace([[0, 0], [10, 0], [20, 10]])).toBe('M0 0Q10 0 15 5L20 10')
+  expect(isDot({ color: 'red', points: [[5, 5], [7, 6]] })).toBe(true)
+  expect(drawn([{ color: 'red', points: [[1, 1]] }, { color: 'red', points: [[0, 0], [50, 0]] }, { color: 'blue', points: [[9, 9]] }]).map((m) => ('label' in m ? m.label : m.path))).toEqual(['1', 'M0 0L50 0', '2'])
+  expect(fit({ width: 100, height: 200 }, { width: 300, height: 400 })).toEqual({ x: 50, y: 0, width: 200, height: 400 })
+})
+it('keeps what you typed and drew until it went', () => {
+  change('plants', { text: ' Move this ', photos: ['a'] })
+  expect(post('plants', () => false)).toBe(false)
+  expect(unsentFor(unsent.get(), 'plants').photos).toEqual(['a'])
+  const went: unknown[] = []
+  expect(post('plants', (...what) => { went.push(what); return true })).toBe(true)
+  expect(went).toEqual([['Move this', { photos: ['a'], plan: false }]])
+  expect(unsentFor(unsent.get(), 'plants').text).toBe('')
+  expect(post('plants', () => true)).toBe(false)
+})
+it('knows which words the server has', () => {
+  const all = [{ mid: 'a', folder: 'plants', text: 'A' }, { mid: 'b', folder: 'plants', text: 'B' }]
+  expect(confirmed(all, { type: 'chat', folder: 'plants', entry: entry(1, 'you', { mid: 'a' }) })).toEqual([all[1]])
+  expect(confirmed(all, { type: 'app', ...app, chat: [entry(1, 'you', { mid: 'b' })] })).toEqual([all[0]])
+  expect(confirmed(all, { type: 'busy', folder: 'plants', busy: '' })).toEqual(all)
 })

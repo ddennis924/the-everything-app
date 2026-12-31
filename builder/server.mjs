@@ -20,7 +20,7 @@ const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).di
 const FOLDER = /^[a-z]{2,24}$/
 const TRIES = 3
 /** What this server understands beyond the first version, so that the phone shows only what works. */
-const CAN = ['photos', 'plan', 'model']
+const CAN = ['photos', 'plan', 'model', 'mid']
 /** A photo as it comes from the phone. What it is, is read from the photo itself. */
 function photo(data) {
   const b = Buffer.from(String(data), 'base64'), is = (...n) => n.every((x, i) => b[i] === x)
@@ -53,6 +53,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     return dir
   }
 
+  const photosOf = (folder, { id, photos = 0 }) => Array.from({ length: photos }, (_, n) => join(home, 'photos', folder, `${id}-${n}`)).filter((f) => existsSync(f)).map((f) => photo(readFileSync(f).toString('base64')))
+
   class App {
     constructor(folder, dir) {
       Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now(), /** What Claude did since it last said something. */ steps: [], /** What it is saying right now. */ part: '', since: 0 })
@@ -68,6 +70,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       if (who === 'claude') { this.steps = []; this.part = '' }
       this.saved.chat = [...this.saved.chat, entry].slice(-400)
       this.save()
+      if (this.saved.chat.length === 400) for (const n of [0, 1, 2, 3]) rmSync(join(home, 'photos', this.folder, `${this.saved.chat[0].id - 1}-${n}`), { force: true })
       tell(this.folder, { type: 'chat', folder: this.folder, entry })
       return entry
     }
@@ -137,7 +140,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         part: (t) => { this.goesOn(); this.says(t) },
         full: (share) => { this.saved.full = share; tell(this.folder, { type: 'full', folder: this.folder, full: share }) },
         heard: (t) => this.heard(t),
-        typed: (t) => { this.over = false; this.tries = 0; this.used = Date.now(); this.say('you', t); this.set('Thinking') },
+        typed: (t) => { this.over = false; this.tries = 0; this.used = Date.now(); this.say('you', t || 'A photo, from the Claude app.'); this.set('Thinking') },
         saved: () => this.soon(),
         end: ({ ok, text }) => void this.ended(ok, text).catch((e) => this.trouble(e)),
         gone: (why) => {
@@ -149,18 +152,50 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.over = false
       this.worker.say(text, photos)
     }
+    /** Passes on what you said, with what else Claude has to know. */
+    ask(text, photos) {
+      this.tries = 0
+      const before = this.told ? `${this.told}\n\n` : ''
+      this.told = ''
+      this.work(before + text, photos)
+    }
     /** From here on the conversation exists, also when you stop it before it is done. */
     began() { if (!this.saved.started) { this.saved.started = true; this.save() } }
+    /** Something Claude has to know with the next thing you say. */
+    tell(what) { this.told = [this.told, what].filter(Boolean).join('\n\n') }
+    /** What it had said until now stays in the chat. Steps without words are for the note that comes next. */
+    leave() {
+      if (this.part) this.say('claude', this.part)
+      return this.steps.length ? { steps: this.steps } : {}
+    }
+    /** A conversation that ended before its first answer can't be picked up, and its name is taken. */
+    renew() {
+      if (this.saved.started) return
+      this.saved.session = randomUUID()
+      this.save()
+      const first = this.saved.chat.findLast((e) => e.who === 'you' && !e.waiting)
+      if (first) this.tell(`Before this, Dennis said: "${first.text}". You were stopped before you answered.`)
+    }
+    /** What you said that Claude hasn't read, with its photos. */
+    unread() {
+      const all = this.saved.chat.filter((e) => e.waiting)
+      return { text: all.map((e) => e.text).join('\n\n'), photos: all.flatMap((e) => photosOf(this.folder, e)) }
+    }
     trouble(e) {
+      const { text } = this.unread()
+      if (text) this.tell(`Dennis also said this, and you haven't read it yet: "${text}"`)
+      const rest = this.leave()
+      this.renew()
       this.heard()
       this.set('')
-      this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`, { again: true })
+      this.say('note', `That didn't work: ${String(e.message).slice(0, 300)}`, { again: true, ...rest })
     }
     async ended(ok, text) {
       this.began()
       this.used = Date.now()
       this.over = true
       if (!ok) return this.trouble(new Error(text || 'Claude stopped early.'))
+      const said = this.saved.chat.findLast((e) => e.who === 'claude'), asked = this.saved.chat.findLast((e) => e.who === 'you' && !e.waiting), answer = said && said.id > (asked?.id ?? 0) ? said : null
       this.show()
       // The phone gets a moment to say whether it works there.
       if (!this.bad) await new Promise((r) => setTimeout(r, people.size ? 1200 : 0))
@@ -172,7 +207,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         return this.say('note', "The newest version doesn't work yet, so you still see the last one that did. Tell Claude what to try, or go back.")
       }
       this.tries = 0
-      await this.keepVersion()
+      await this.keepVersion(answer)
       // What you said in the meantime comes next.
       if (this.saved.chat.some((e) => e.waiting)) {
         this.set('Thinking')
@@ -196,7 +231,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         return { id: createHash('sha256').update(JSON.stringify(packed)).digest('hex').slice(0, 16), ...packed }
       } finally { rmSync(root, { recursive: true, force: true }) }
     }
-    async keepVersion() {
+    async keepVersion(answer) {
       await git(this.dir, 'add', '-A', `src/apps/${this.folder}`, `src/app/${this.folder}`, 'src/apps/index.ts', 'src/apps/rules.ts')
       if (!(await git(this.dir, 'diff', '--cached', '--name-only'))) return
       const wish = this.saved.chat.filter((c) => c.who === 'you').at(-1)?.text ?? 'First version'
@@ -205,8 +240,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.saved.at = await git(this.dir, 'rev-parse', 'HEAD')
       this.saved.versions = [...this.saved.versions, { id: this.saved.at, what: wish.replace(/\s+/g, ' ').slice(0, 80), at: Date.now(), ...(from ? { from } : { empty: true }) }].slice(-100)
       // The answer it came with leads to it.
-      const last = this.saved.chat.findLast((e) => e.who === 'claude')
-      if (last && !last.made) {
+      const last = this.saved.chat.find((e) => e.id === answer?.id)
+      if (last) {
         last.made = this.saved.at
         tell(this.folder, { type: 'made', folder: this.folder, id: last.id, made: last.made })
       }
@@ -218,22 +253,26 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     async back(id) {
       const v = this.saved.versions.find((x) => x.id === id)
       if (!v) throw new Error('That version is gone.')
-      this.stop()
+      const { text } = this.unread()
+      const rest = this.stop()
       rmSync(join(this.dir, 'src/apps', this.folder), { recursive: true, force: true })
       await git(this.dir, 'checkout', id, '--', `src/apps/${this.folder}`, `src/app/${this.folder}`)
       await git(this.dir, 'commit', '-q', '--allow-empty', '-m', `Back to an earlier ${this.name}`)
       this.saved.at = id
       this.save()
-      this.told = `Dennis went back to an earlier version, "${v.what}". Read the files again before you change anything.`
+      this.tell(`Dennis went back to an earlier version, "${v.what}". Read the files again before you change anything.${text ? ` Before that, Dennis said this and you haven't read it: "${text}"` : ''}`)
       this.show()
       tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: id })
-      this.say('note', `Back to: ${v.what}`)
+      this.say('note', `Back to: ${v.what}`, rest)
     }
     stop() {
+      const rest = this.leave()
+      if (this.worker) this.renew()
       this.worker?.stop()
       this.worker = null
       this.heard()
       this.set('')
+      return rest
     }
     /** The files to keep, on top of the newest code, after the same checks GitHub does. */
     async finished() {
@@ -303,7 +342,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     },
     close(p) { p.folder = null },
     async new(p, { name, wish, ...how }) {
-      const text = String(name ?? '').trim().slice(0, 40) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
+      for (const f of how.photos ?? []) photo(f)
+      const some = how.photos?.length > 0, free = (n) => ![join(home, 'work', folderFor(n)), join(repo, 'src/apps', folderFor(n))].some((d) => existsSync(d))
+      const text = String(name ?? '').trim().slice(0, 40) || (some && !String(wish ?? '').trim() && ['New app', 'Another app', 'One more app', 'Next app', 'Fresh app'].find(free)) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
       if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
       if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
       const dir = await workplace(folder)
@@ -317,20 +358,18 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       p.folder = folder
       p.send(app.state())
       tell(null, apps())
-      if (String(wish ?? '').trim()) await does.say(p, { ...how, folder, text: wish })
+      if (String(wish ?? '').trim() || some) await does.say(p, { ...how, folder, text: wish })
     },
-    async say(_, { folder, text, photos: sent, plan, model, effort }) {
+    async say(_, { folder, text, photos: sent, plan, model, effort, mid }) {
       const app = await get(folder), photos = (Array.isArray(sent) ? sent : []).slice(0, 4).map(photo), words = String(text ?? '').trim().slice(0, 8000) || (photos.length ? 'Have a look at this.' : '')
-      if (!words) return
+      // A phone that lost its connection says it again, because it can't know.
+      if (!words || (mid && app.saved.chat.some((e) => e.mid === mid))) return
       if (model !== undefined) app.saved.model = MODELS.includes(model) ? model : undefined
       if (effort !== undefined) app.saved.effort = EFFORTS.includes(effort) ? effort : undefined
-      const said = app.say('you', words, { ...(app.busy && { waiting: true }), ...(plan && { plan: true }), ...(photos.length && { photos: photos.length }) })
+      const said = app.say('you', words, { ...(mid && { mid: String(mid).slice(0, 40) }), ...(app.busy && { waiting: true }), ...(plan && { plan: true }), ...(photos.length && { photos: photos.length }) })
       if (photos.length) mkdirSync(join(home, 'photos', folder), { recursive: true })
       photos.forEach((f, i) => writeFileSync(join(home, 'photos', folder, `${said.id}-${i}`), Buffer.from(f.data, 'base64')))
-      app.tries = 0
-      const before = app.told ? `${app.told}\n\n` : ''
-      app.told = ''
-      app.work(before + (plan ? `${PLAN}\n\n` : '') + words, photos)
+      app.ask((plan ? `${PLAN}\n\n` : '') + words, photos)
     },
     /** A photo you sent before. */
     async photo(p, { folder, id, n }) {
@@ -339,11 +378,18 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       if (existsSync(file)) p.send({ type: 'photo', folder, id, n, data: readFileSync(file).toString('base64') })
     },
     async stop(_, { folder }) {
-      const app = await get(folder), { part, steps } = app
-      // What it had said and done until then stays in the chat.
-      if (part) app.say('claude', part)
-      app.stop()
-      app.say('note', 'Stopped.', !part && steps.length > 0 && { steps })
+      const app = await get(folder), next = app.unread()
+      const rest = app.stop()
+      // What was waiting is what you want now.
+      if (!next.text) return void app.say('note', 'Stopped.', { again: true, ...rest })
+      app.say('note', 'Stopped. Now the next thing you said.', rest)
+      app.ask(next.text, next.photos)
+    },
+    /** Does the last thing you said once more. */
+    async again(_, { folder }) {
+      const app = await get(folder), last = app.saved.chat.findLast((e) => e.who === 'you')
+      if (app.busy || !last) return
+      app.ask(`This stopped early. Go on with it, or begin if nothing is there yet:\n${last.plan ? `${PLAN}\n\n` : ''}${last.text}`, photosOf(folder, last))
     },
     async look(p, { folder, id }) { p.send({ type: 'look', folder, id, draft: await (await get(folder)).look(id) }) },
     async back(_, { folder, id }) { await (await get(folder)).back(id) },

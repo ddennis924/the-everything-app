@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export function standin({ cwd, folder, model }, on) {
+export function standin({ cwd, folder, model, session, resume }, on) {
   const page = join(cwd, 'src/apps', folder, 'Page.tsx')
   const edit = (from, to) => writeFileSync(page, readFileSync(page, 'utf8').replace(from, to))
   let timers = []
@@ -10,7 +10,8 @@ export function standin({ cwd, folder, model }, on) {
   return {
     say(text, photos) {
       const at = [], step = (f) => at.push(f)
-      if (/^who are you/i.test(text)) return later(100, () => { on.say(model ?? 'the usual one'); on.end({ ok: true, text: '' }) })
+      if (/^who are you/i.test(text)) return later(100, () => { on.say(`${model ?? 'the usual one'} ${resume ? 'again' : session}`); on.end({ ok: true, text: '' }) })
+      if (/^count/i.test(text)) { on.heard(text); on.doing('Thinking'); return [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((_, i) => later(150 * i, () => on.part('one two three four five six seven eight nine'.split(' ').slice(0, i + 1).join(' ')))) }
       if (/^ask me/i.test(text)) {
         on.doing('Thinking')
         return later(100, () => { on.say('Here is a start.\nASK: Which color? | Green | Blue'); on.end({ ok: true, text: '' }) })

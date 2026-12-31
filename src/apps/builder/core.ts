@@ -4,7 +4,7 @@ import type { Packed } from './run'
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
 
 export interface Card { folder: string; name: string; symbol: SFSymbol; color: string; /** Not finished, or a finished one with changes you're trying. */ draft: boolean }
-export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true; /** What Claude did before it said this. */ steps?: string[]; /** The version this led to. */ made?: string; /** Ideas for what is next, to tap. */ next?: string[]; /** How many photos came with it. */ photos?: number; /** You wanted to hear the plan first. */ plan?: true; /** It went wrong, and may work the next time. */ again?: true }
+export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true; /** What Claude did before it said this. */ steps?: string[]; /** The version this led to. */ made?: string; /** Ideas for what is next, to tap. */ next?: string[]; /** How many photos came with it. */ photos?: number; /** You wanted to hear the plan first. */ plan?: true; /** It went wrong, and may work the next time. */ again?: true; /** The phone's own name for it, so that it is never said twice. */ mid?: string }
 export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number; /** The version it was made from. */ from?: string; /** The empty page a new app starts with. */ empty?: true }
 export interface Draft extends Packed { /** The same code always has the same one. */ id: string }
 export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null; /** What Claude did since it last said something. */ steps?: string[]; /** What it is saying right now. */ part?: string; /** When it began. */ since?: number; /** How much of the conversation Claude can hold is used, up to 1. */ full?: number }
@@ -51,6 +51,10 @@ export function hear(l: Live, m: Heard, now = Date.now()): Live {
     default: return l
   }
 }
+
+/** What you said that the server hasn't confirmed yet. */
+export interface Pending { mid: string; folder: string; text: string; photos?: string[]; plan?: boolean }
+export const confirmed = (all: Pending[], m: Heard) => (m.type === 'chat' ? all.filter((p) => p.mid !== m.entry.mid) : m.type === 'app' ? all.filter((p) => p.folder !== m.folder || !m.chat.some((e) => e.mid === p.mid)) : all)
 
 /** The version the one you see was made from, for Undo. The empty page an app starts with isn't one. */
 export function before({ versions, at }: Pick<Open, 'versions' | 'at'>): Version | null {

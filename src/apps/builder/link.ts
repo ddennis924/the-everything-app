@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { createStore } from '../../kit/store'
-import { hear, nothing, type Finished, type Heard, type Live, type Open } from './core'
+import { confirmed, hear, nothing, type Finished, type Heard, type Live, type Open, type Pending } from './core'
 import { door, store } from './store'
+import { change } from './unsent'
 
 // The line to your server. It is open only while a page of the builder is, so it costs no battery the rest of the time.
 
@@ -10,6 +11,8 @@ export const live = createStore<Live>(nothing)
 /** Photos you sent before, as they come back from your server. */
 export const photos = createStore<Record<string, string>>({})
 export const photoKey = (folder: string, id: number, n: number) => `${folder} ${id} ${n}`
+/** What you said and the server hasn't confirmed. It goes again when the line is back. */
+export const pending = createStore<Pending[]>([])
 /** Whether the line is open. 'refused' means the server didn't take the key. */
 export const line = createStore<'off' | 'trying' | 'open' | 'refused'>('off')
 
@@ -43,10 +46,19 @@ function connect() {
     }
     if (m.type === 'photo') {
       const { folder, id, n, data } = m
-      // The last twenty are enough: an older one comes again when you scroll to it.
-      return photos.set((p) => Object.fromEntries([...Object.entries(p).slice(-19), [photoKey(folder, id, n), `data:image/jpeg;base64,${data}`]]))
+      return photos.set((p) => ({ ...p, [photoKey(folder, id, n)]: `data:image/jpeg;base64,${data}` }))
     }
     live.set((l) => hear(l, m))
+    if (pending.get().length) {
+      pending.set((p) => confirmed(p, m))
+      // Only after the server said what it has.
+      if (m.type === 'app') for (const p of pending.get()) if (p.folder === m.folder) deliver(p)
+      if (m.type === 'sorry' && m.about === 'say') {
+        // It wasn't taken, so your words go back into the box.
+        for (const { folder, text, photos = [], plan = false } of pending.get()) if (folder === m.folder) change(folder, { text, photos, plan })
+        pending.set((all) => all.filter((p) => p.folder !== m.folder))
+      }
+    }
     if (m.type === 'apps') {
       const drafts = m.apps.filter((a) => a.draft).map(({ folder, name, symbol, color }) => ({ folder, name, symbol, color }))
       if (JSON.stringify(drafts) !== JSON.stringify(store.get().drafts)) store.set((s) => ({ ...s, drafts }))
@@ -102,6 +114,8 @@ export function follow(to: string | null) {
   folder = to
   if (to && live.get().app?.folder !== to) {
     live.set((l) => ({ ...l, app: null }))
+    // Photos of the app you left would only take up room.
+    photos.set(() => ({}))
     send({ type: 'open', folder: to })
   }
 }
@@ -124,7 +138,16 @@ function along({ photos, plan }: More) {
   return { ...(can.includes('photos') && photos?.length && { photos }), ...(can.includes('plan') && plan && { plan }), ...(can.includes('model') && { model: model.toLowerCase(), effort: effort.toLowerCase() }) }
 }
 /** Says something to Claude about an app. */
-export const say = (to: string, text: string, more: More = {}) => send({ type: 'say', folder: to, text, ...along(more) })
+export function say(to: string, text: string, more: More = {}): boolean {
+  if (!live.get().can.includes('mid')) return send({ type: 'say', folder: to, text, ...along(more) })
+  const p = { mid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, folder: to, text, ...more }
+  if (!deliver(p)) return false
+  pending.set((all) => [...all, p])
+  return true
+}
+const deliver = ({ mid, folder, text, ...more }: Pending) => send({ type: 'say', folder, mid, text, ...along(more) })
+/** Does the last thing you said once more. */
+export const retry = (of: string) => send({ type: 'again', folder: of })
 /** Makes a new app and tells Claude what it should be. */
 export const start = (name: string, wish: string, more: More = {}) => ask<Open>('app', { type: 'new', name, wish, ...along(more) }).then((a) => { folder = a.folder; return a })
 export const finish = (of: string) => ask<Finished>('finished', { type: 'keep', folder: of })

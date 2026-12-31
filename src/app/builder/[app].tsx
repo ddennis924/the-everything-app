@@ -1,15 +1,17 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Chat, Pill } from '../../apps/builder/Chat'
+import { Draw, type Paper } from '../../apps/builder/Draw'
 import { question } from '../../apps/builder/core'
-import { follow, line, live, lookAt, say, send, useLine } from '../../apps/builder/link'
+import { follow, line, live, lookAt, say, send, useLine, type More } from '../../apps/builder/link'
 import { screenOf } from '../../apps/builder/photos'
 import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
+import { plain } from '../../apps/builder/words'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { done, tick } from '../../kit/feel'
@@ -25,16 +27,23 @@ export default function Build() {
   useLine()
   const { app: folder } = useLocalSearchParams<{ app: string }>(), c = useColors(), top = useHeaderHeight(), { bottom } = useSafeAreaInsets(), edge = Math.max(bottom, 12)
   const l = useStore(live), state = useStore(line), app = l.app?.folder === folder ? l.app : null
-  const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null)
+  const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null), [paper, setPaper] = useState<Paper | null>(null), [trouble, setTrouble] = useState('')
   useFocusEffect(useCallback(() => follow(folder), [folder]))
   const card = l.apps?.find((a) => a.folder === folder), name = app?.name ?? card?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
-  const problem = l.sorry || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
+  const problem = l.sorry || trouble || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
   // A question opens the chat by itself, once.
   const asks = app ? question(app)?.id : undefined
   useEffect(() => { if (asks) setTalking(true) }, [asks])
-  // You feel it when Claude is done.
-  const busy = Boolean(app?.busy), was = useRef(false)
-  useEffect(() => { if (was.current && !busy) done(); was.current = busy }, [busy])
+  // You feel it when Claude is done, and VoiceOver reads the answer.
+  const busy = Boolean(app?.busy), was = useRef(false), last = app?.chat.at(-1)
+  useEffect(() => {
+    if (was.current && !busy && last?.who === 'claude') { done(); AccessibilityInfo.announceForAccessibility(plain(last.text)) }
+    was.current = busy
+  }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
+  const speak = (text: string, more: More) => say(folder, text, more), pen = async () => {
+    setTrouble('')
+    try { setPaper({ picture: await screenOf(stage) }) } catch (e) { setTrouble((e as Error).message) }
+  }
   const versions = () => router.push({ pathname: '/builder/versions', params: { app: folder } })
   const open = useCallback(() => setTalking(true), []), close = useCallback(() => setTalking(false), [])
   const back = (id: string) => { if (send({ type: 'back', folder, id })) tick() }
@@ -59,11 +68,12 @@ export default function Build() {
               </View>
             </View>
           ) : talking ? (
-            <Chat app={app} problem={problem} top={top} onSend={(text, more) => say(folder, text, more)} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onVersions={versions} />
+            <Chat app={app} problem={problem} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />
           ) : (
-            <View style={{ paddingHorizontal: 14, paddingBottom: edge }}><Pill app={app} problem={problem} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} /></View>
+            <View style={{ paddingHorizontal: 14, paddingBottom: edge }}><Pill app={app} problem={problem} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} /></View>
           )}
         </KeyboardAvoidingView>
+        {paper && <Draw of={folder} paper={paper} onSend={speak} onClose={() => setPaper(null)} />}
       </View>
       <Bar right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [

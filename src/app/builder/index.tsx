@@ -2,9 +2,11 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { Composer } from '../../apps/builder/Composer'
+import { Draw, type Paper } from '../../apps/builder/Draw'
 import type { Card } from '../../apps/builder/core'
 import { follow, line, live, start, useLine, type More } from '../../apps/builder/link'
 import { door, store } from '../../apps/builder/store'
+import { change } from '../../apps/builder/unsent'
 import { openAsk, TabBar } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { Body, Glyph, Notice, Opening, Row, Screen, Section, TextButton } from '../../kit/ui'
@@ -16,7 +18,7 @@ const open = (app: string) => router.push({ pathname: '/builder/[app]', params: 
 export default function Builder() {
   useLine()
   const way = useStore(door), state = useStore(line), { apps } = useStore(live), { wishes, drafts } = useStore(store)
-  const [making, setMaking] = useState(''), [problem, setProblem] = useState(''), busy = useRef(false)
+  const [making, setMaking] = useState(''), [problem, setProblem] = useState(''), busy = useRef(false), [paper, setPaper] = useState<Paper | null>(null)
 
   const make = async (name: string, wish: string, more?: More) => {
     if (busy.current) return
@@ -28,6 +30,8 @@ export default function Builder() {
       open(app.folder)
     } catch (e) {
       setProblem((e as Error).message)
+      // Your words are still here.
+      change('', { text: wish, photos: more?.photos ?? [], plan: more?.plan ?? false })
     }
     busy.current = false
     setMaking('')
@@ -42,10 +46,11 @@ export default function Builder() {
   // Only when you come back here: this page stays behind the app you open.
   useFocusEffect(useCallback(() => follow(null), []))
 
+  const ask = (t: string, more: More) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } void make('', t, more); return true }
   const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? []
   return (
     <>
-      <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={(t, more) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } void make('', t, more); return true }} /></View> : undefined}>
+      <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={ask} onDraw={setPaper} /></View> : undefined}>
         {problem !== '' && <Notice warning>{problem}</Notice>}
         {state === 'refused' && <Notice warning action="Connect again" onPress={() => router.push('/builder/connect')}>Your server doesn't accept this iPhone any more.</Notice>}
         {making ? (
@@ -61,6 +66,7 @@ export default function Builder() {
         {others.length > 0 && <Section title="Change an app" footer="You try changes on a copy of its data. The app itself stays as it is until you keep them.">{others.map((a) => <Row key={a.folder} label={a.name} lead={<Icon of={a} />} onPress={() => open(a.folder)} />)}</Section>}
         {way && state === 'trying' && !apps && <Body soft small>Connecting to your server</Body>}
       </Screen>
+      {paper && <Draw of="" paper={paper} onSend={ask} onClose={() => setPaper(null)} />}
       <TabBar right={[...(way ? [{ icon: 'server.rack' as const, label: 'Your server', onPress: () => router.push('/builder/connect') }] : []), { icon: 'bubble.left', label: 'Ask', onPress: openAsk }]} />
     </>
   )

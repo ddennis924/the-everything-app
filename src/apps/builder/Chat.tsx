@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Image, PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { ActionSheetIOS, ActivityIndicator, FlatList, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn, interpolate, ReduceMotion, SlideInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { SFSymbol } from 'sf-symbols-typescript'
@@ -10,8 +10,10 @@ import { useColors } from '../../kit/theme'
 import { Body, GlassBox, Glyph } from '../../kit/ui'
 import { Composer } from './Composer'
 import { before, question, type Entry, type Open } from './core'
-import { photoKey, photos, send, type More } from './link'
+import type { Paper } from './Draw'
+import {  line, pending, photoKey, photos, retry, send, type More } from './link'
 import { Words } from './Said'
+import { change } from './unsent'
 import { inShort, lasting, plain } from './words'
 
 const still = ReduceMotion.System
@@ -49,8 +51,8 @@ function Working({ app: { busy, steps = [], part, since } }: { app: Open }) {
 }
 
 function Sent({ folder, id, n }: { folder: string; id: number; n: number }) {
-  const c = useColors(), uri = useStore(photos)[photoKey(folder, id, n)]
-  useEffect(() => { if (!uri) send({ type: 'photo', folder, id, n }) }, [uri, folder, id, n])
+  const c = useColors(), uri = useStore(photos)[photoKey(folder, id, n)], state = useStore(line)
+  useEffect(() => { if (!uri && state === 'open') send({ type: 'photo', folder, id, n }) }, [uri, state, folder, id, n])
   return uri ? <Image accessibilityLabel="A photo you sent" source={{ uri }} style={s.photo} /> : <View style={[s.photo, { backgroundColor: c.fill }]} />
 }
 
@@ -69,10 +71,18 @@ interface Doing { onSend: (text: string, more: More) => boolean; onUndo: (id: st
 function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, plan, again }, app, last, onSend, onUndo, onLook }: { entry: Entry; app: Open; /** Nothing came after it. */ last: boolean } & Doing) {
   const c = useColors(), [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1500); return () => clearTimeout(t) }, [copied])
+  const hold = () => {
+    if (Platform.OS !== 'ios') return
+    tick()
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Copy', 'Change and send again', 'Cancel'], cancelButtonIndex: 2 }, (i) => {
+      if (i === 0) void Clipboard.setStringAsync(text)
+      if (i === 1) change(app.folder, { text })
+    })
+  }
   if (who === 'you') return (
     <View style={s.mine}>
       {sent > 0 && <View style={s.sent}>{Array.from({ length: sent }, (_, n) => <Sent key={n} folder={app.folder} id={id} n={n} />)}</View>}
-      <View accessibilityHint={waiting && "Claude hasn't read this yet"} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></View>
+      <Pressable accessibilityHint={waiting ? "Claude hasn't read this yet" : 'Hold it to copy or change it'} onLongPress={hold} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></Pressable>
       {(waiting || plan) && <Body small soft>{waiting ? 'Claude reads this next' : 'Plan first'}</Body>}
     </View>
   )
@@ -80,7 +90,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
     <View style={s.claude}>
       {steps && <Steps steps={steps} />}
       <Body soft small>{text}</Body>
-      {again && last && !app.busy && <Pressable accessibilityRole="button" onPress={() => onSend('Try again', {})} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { opacity: 0.6 }]}><Body small bold style={{ color: c.tint }}>Try again</Body></Pressable>}
+      {again && last && !app.busy && <Pressable accessibilityRole="button" onPress={() => { if (retry(app.folder)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { opacity: 0.6 }]}><Body small bold style={{ color: c.tint }}>Try again</Body></Pressable>}
     </View>
   )
   const version = made && app.versions.some((v) => v.id === made), old = made === app.at ? before(app) : null
@@ -98,7 +108,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
 }
 
 /** The one thing that floats over your app: what Claude is doing, and Stop or Undo. It opens the chat. */
-export function Pill({ app, problem, onOpen, onStop, onUndo }: { app: Open | null; problem: string; onOpen: () => void; onStop: () => void; onUndo: (id: string) => void }) {
+export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -8 && -dy > Math.abs(dx), onPanResponderRelease: (_, { dy }) => { if (dy < -24) onOpen() } }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
@@ -112,6 +122,11 @@ export function Pill({ app, problem, onOpen, onStop, onUndo }: { app: Open | nul
           <Body oneLine style={s.says}>{says}</Body>
         </Pressable>
       </View>
+      {app && onDraw && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Draw on the app" hitSlop={4} onPress={onDraw} style={({ pressed }) => [s.pen, { backgroundColor: c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
+          <Glyph name="pencil.tip" size={19} color={c.tint} />
+        </Pressable>
+      )}
       {button && (
         <Pressable accessibilityRole="button" accessibilityLabel={button.label} hitSlop={6} onPress={button.onPress} style={({ pressed }) => [s.do, { backgroundColor: c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
           <Body bold style={{ color: c.tint }}>{button.label}</Body>
@@ -122,10 +137,10 @@ export function Pill({ app, problem, onOpen, onStop, onUndo }: { app: Open | nul
 }
 
 /** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it. */
-export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onVersions }: { app: Open | null; problem: string; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onVersions: () => void } & Doing) {
+export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { app: Open | null; problem: string; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
-  const [tall, setTall] = useState(false), [away, setAway] = useState(false)
-  const chat = useMemo(() => app?.chat.toReversed() ?? [], [app?.chat]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
+  const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
+  const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === app?.folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, app?.folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
   // Two heights. In between, it follows your finger.
   const half = height * 0.36, most = height - top, size = useSharedValue(half)
   const settle = (to: boolean) => { setTall(to); size.value = withSpring(to ? most : half, { damping: 28, stiffness: 260, reduceMotion: still }) }
@@ -145,7 +160,7 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
   // It takes a share of what is free above it, so the keyboard still fits.
   const share = useAnimatedStyle(() => ({ flexGrow: interpolate(size.value, [half, most], [0, 1], 'clamp') })), room = useAnimatedStyle(() => ({ maxHeight: size.value }))
   const down = () => list.current?.scrollToOffset({ offset: 0, animated: true })
-  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); if (sent) down(); return sent }
+  const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) down(); return sent }
   return (
     <Animated.View entering={SlideInDown.duration(260).reduceMotion(still)} style={[s.panel, share, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
       <View {...pull} style={s.head}>
@@ -164,6 +179,8 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
           renderItem={({ item, index }) => <Said entry={item} app={app!} last={index === 0} onSend={tell} onUndo={onUndo} onLook={onLook} />}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          // While you read back, it stays where you are.
+          maintainVisibleContentPosition={away ? { minIndexForVisible: 0 } : undefined}
           scrollEventThrottle={100}
           onScroll={(e) => setAway(e.nativeEvent.contentOffset.y > 160)}
           ListHeaderComponent={problem ? <Body small soft>{problem}</Body> : app?.busy ? <Working app={app} /> : undefined}
@@ -172,6 +189,7 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
           <Pressable accessibilityRole="button" accessibilityLabel="To the newest" onPress={down} style={[s.down, { backgroundColor: c.card, borderColor: c.line }]}><Glyph name="arrow.down" size={15} color={c.ink} /></Pressable>
         )}
       </Animated.View>
+      {problemNow !== '' && (asks || next) && <Body small soft>{problemNow}</Body>}
       {asks && (
         <View style={s.answers}>
           {[...asks.options!, 'You choose'].map((o, i) => (
@@ -186,7 +204,7 @@ export function Chat({ app, problem, top, onSend, onStop, onClose, onUndo, onLoo
           {next.map((o) => <Pressable key={o} accessibilityRole="button" onPress={() => { if (tell(o)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { transform: [{ scale: 0.97 }] }]}><Body small>{o}</Body></Pressable>)}
         </ScrollView>
       )}
-      <Composer of={app?.folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onVersions={onVersions} />
+      <Composer key={app?.folder} of={app?.folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
     </Animated.View>
   )
 }
@@ -197,6 +215,7 @@ const s = StyleSheet.create({
   open: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },
   says: { flex: 1 },
   do: { minHeight: 44, borderRadius: 22, borderCurve: 'continuous', paddingHorizontal: 18, justifyContent: 'center' },
+  pen: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   panel: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, gap: 8 },
   head: { justifyContent: 'center' },
   top: { minHeight: 36, justifyContent: 'center' },
