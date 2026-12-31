@@ -55,6 +55,8 @@ for i in $(seq 0 36); do
 done
 # The first part picks the example. Without it, something else has to.
 [ "${run[0]}" = "${all[0]}" ] || start="- runFlow: $PWD/.maestro/example.yaml"$'\n'
+# A part tried alone is filmed too, because a picture can't show how something moves.
+if [ -n "${ONLY:-}" ]; then xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$out/film.mp4" > /dev/null 2>&1 & film=$!; fi
 while [ ${#run[@]} -gt 0 ]; do
   first=${run[0]} began=${start:-}
   tap "${run[@]}"
@@ -91,6 +93,11 @@ while [ ${#run[@]} -gt 0 ]; do
   pkill -f 'xcodebuild test-without-building'
   [ "$p" != "${all[0]}" ] || [ -f "$now/pictures/02-month.png" ] || break
 done
+if [ -n "${film:-}" ]; then
+  kill -INT "$film" 2>/dev/null; wait "$film" 2>/dev/null
+  # GitHub refuses a file over 100 MB, and the pictures with it.
+  find "$out/film.mp4" -size +90M -delete 2>/dev/null
+fi
 # Whatever happened above, it only passes when every part has.
 for p in "${wanted[@]}"; do has_passed "$p" || { echo "$look: $p has not passed"; missing=1; }; done
 [ -z "${missing:-}" ] && [ ${#failed[@]} = 0 ]

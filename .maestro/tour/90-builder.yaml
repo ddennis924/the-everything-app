@@ -118,7 +118,7 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - takeScreenshot: pictures/95a-builder-drawing
 - tapOn: Undo a line
-- tapOn: Add the drawing
+- tapOn: Add to your message
 - extendedWaitUntil:
     visible: Take photo 1 away
     timeout: 20000
@@ -156,7 +156,7 @@ appId: app.everything.q7m4x2
     visible: Green it is.
     timeout: 15000
 - tapOn: Close the chat
-# The pen is one tap away from the app, and sends from the same screen.
+# The pen is one tap away from the app. The drawing waits with your message until you send it.
 - tapOn: Draw on the app
 - extendedWaitUntil:
     visible: Draw here
@@ -166,16 +166,33 @@ appId: app.everything.q7m4x2
     start: 25%,25%
     end: 70%,30%
     duration: 900
-- tapOn: Say what should change.*
+- takeScreenshot: pictures/95c-builder-pen
+- tapOn: Add to your message
+- extendedWaitUntil:
+    visible: Take photo 1 away
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: Say what to change.*
 - inputText: Move this up
 - extendedWaitUntil:
     visible: .*Move this up.*
     timeout: 90000
-- takeScreenshot: pictures/95c-builder-pen
-- tapOn: Send the drawing
+- takeScreenshot: pictures/95c-builder-added
+- tapOn: Send
 - extendedWaitUntil:
     visible: I see 1 photo.
     timeout: 20000
+# Opening and closing it a few times, for the film.
+- tapOn: Close the chat
+- waitForAnimationToEnd
+- tapOn: I see 1 photo.
+- waitForAnimationToEnd
+- tapOn: Close the chat
+- waitForAnimationToEnd
+- tapOn: I see 1 photo.
+- waitForAnimationToEnd
+- tapOn: Close the chat
+- assertVisible: Draw on the app
 - waitForAnimationToEnd
 - takeScreenshot: pictures/95d-builder-bar
 - tapOn: More

@@ -1,4 +1,4 @@
-import { DOT, drawn, THICK, type Box, type Mark } from './marks'
+import { DOT, drawn, onDot, THICK, type Box, type Mark } from './marks'
 
 /** The same as flat.ts, for a quick look in a browser, which doesn't have the drawing kit loaded. */
 export async function flat(picture: string | null, box: Box, marks: readonly Mark[]): Promise<string> {
@@ -25,7 +25,7 @@ export async function flat(picture: string | null, box: Box, marks: readonly Mar
     x.beginPath()
     x.arc(m.at[0], m.at[1], DOT, 0, 7)
     x.fill()
-    x.fillStyle = '#ffffff'
+    x.fillStyle = onDot(m.color)
     x.fillText(m.label, m.at[0], m.at[1] + 5.5)
   }
   return page.toDataURL('image/jpeg', 0.85).split(',')[1]

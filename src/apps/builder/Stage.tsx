@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation'
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context'
 import { Popup } from '../../kit/Sheet'
@@ -27,7 +27,7 @@ interface Handler { getGlobalHandler: () => (e: unknown, fatal?: boolean) => voi
 const HOLDS = 1500
 
 /** The draft itself. A new version takes the place of the old one once it works, and one that fails leaves the old one there. */
-export function Stage({ folder, draft, room }: { folder: string; draft: Draft | null; room: EdgeInsets }) {
+export const Stage = memo(function Stage({ folder, draft, room }: { folder: string; draft: Draft | null; room: EdgeInsets }) {
   const [shown, setShown] = useState<Shown | null>(null), [stopped, setStopped] = useState(false)
   const last = useRef<Shown | null>(null), now = useRef<Shown | null>(null), bad = useRef(new Set<string>()), told = useRef(new Set<string>())
   const show = useCallback((s: Shown | null) => { now.current = s; setShown(s); setStopped(!s) }, [])
@@ -96,7 +96,7 @@ export function Stage({ folder, draft, room }: { folder: string; draft: Draft | 
     </View>
   )
   return <Frame shown={shown} room={room} onFail={(e) => fail(shown.draft.id, e)} />
-}
+})
 
 /** An older version, full screen. It saves nothing, and what goes wrong in it is nobody's problem. */
 export function Look({ folder, id, draft, room }: { folder: string; id: string; draft: Draft; room: EdgeInsets }) {

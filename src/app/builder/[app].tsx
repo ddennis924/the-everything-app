@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -48,8 +48,13 @@ export default function Build() {
   const open = useCallback(() => setTalking(true), []), close = useCallback(() => setTalking(false), [])
   const back = (id: string) => { if (send({ type: 'back', folder, id })) tick() }
 
+  // The same one every time, so your app isn't drawn again when only the chat changes.
+  const room = useMemo(() => ({ top, right: 0, bottom: edge + PILL, left: 0 }), [top, edge])
+  // The chat loads quietly once your app is there, so it opens at once.
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setReady(true), 600); return () => clearTimeout(t) }, [])
+
   const look = app?.look, seen = look && app.versions.findIndex((v) => v.id === look.id), version = look && app.versions[seen!]
-  const room = { top, right: 0, bottom: edge + PILL, left: 0 }
   return (
     <>
       <Stack.Screen options={{ title: name }} />
@@ -67,13 +72,17 @@ export default function Build() {
                 <TextButton bold label="Use this one" onPress={() => { back(look.id); lookAt(null) }} />
               </View>
             </View>
-          ) : talking ? (
-            <Chat folder={folder} app={app} problem={problem} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />
           ) : (
-            <View style={{ paddingHorizontal: 14, paddingBottom: edge }}><Pill app={app} problem={problem} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} /></View>
+            <View pointerEvents="box-none" style={[s.page, s.over]}>
+              {/* The glass bar stays where it is, and the chat slides over it. */}
+              <View collapsable={false} pointerEvents={talking ? 'none' : 'box-none'} accessibilityElementsHidden={talking} importantForAccessibility={talking ? 'no-hide-descendants' : 'auto'} style={[s.pill, { paddingBottom: edge }]}>
+                <Pill app={app} problem={problem} covered={talking} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} />
+              </View>
+              {(ready || talking) && <Chat folder={folder} app={app} problem={problem} open={talking} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />}
+            </View>
           )}
         </KeyboardAvoidingView>
-        {paper && <Draw of={folder} paper={paper} onSend={speak} onClose={(added) => { setPaper(null); if (added) setTalking(true) }} />}
+        {paper && <Draw of={folder} paper={paper} onClose={(added) => { setPaper(null); if (added) setTalking(true) }} />}
       </View>
       <Bar right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [
@@ -91,6 +100,7 @@ const s = StyleSheet.create({
   page: { flex: 1 },
   behind: { display: 'none' },
   over: { justifyContent: 'flex-end' },
+  pill: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },
   panel: { borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 18, paddingHorizontal: 20, gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 },
 })

@@ -1,4 +1,4 @@
-import { DOT, drawn, THICK, type Box, type Mark } from './marks'
+import { DOT, drawn, onDot, THICK, type Box, type Mark } from './marks'
 import { LONG } from './photos'
 
 /** One picture of what was there and what you drew on it. `box` is where the picture was on the screen. */
@@ -26,7 +26,7 @@ export async function flat(picture: string | null, box: Box, marks: readonly Mar
     } else {
       paint.setStyle(PaintStyle.Fill)
       canvas.drawCircle(m.at[0], m.at[1], DOT, paint)
-      paint.setColor(Skia.Color('#ffffff'))
+      paint.setColor(Skia.Color(onDot(m.color)))
       canvas.drawText(m.label, m.at[0] - font.measureText(m.label).width / 2, m.at[1] + 5.5, paint, font)
     }
   }

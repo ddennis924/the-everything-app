@@ -66,7 +66,7 @@ export default function Builder() {
         {others.length > 0 && <Section title="Change an app" footer="You try changes on a copy of its data. The app itself stays as it is until you keep them.">{others.map((a) => <Row key={a.folder} label={a.name} lead={<Icon of={a} />} onPress={() => open(a.folder)} />)}</Section>}
         {way && state === 'trying' && !apps && <Body soft small>Connecting to your server</Body>}
       </Screen>
-      {paper && <Draw of="" paper={paper} onSend={ask} onClose={() => setPaper(null)} />}
+      {paper && <Draw of="" paper={paper} onClose={() => setPaper(null)} />}
       <TabBar right={[...(way ? [{ icon: 'server.rack' as const, label: 'Your server', onPress: () => router.push('/builder/connect') }] : []), { icon: 'bubble.left', label: 'Ask', onPress: openAsk }]} />
     </>
   )

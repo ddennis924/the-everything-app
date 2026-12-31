@@ -4,7 +4,10 @@ export type Point = readonly [x: number, y: number]
 export interface Mark { color: string; points: Point[] }
 export interface Box { x: number; y: number; width: number; height: number }
 
-export const PENS = ['#ff5a36', '#5546c8', '#1d1b1a'] as const
+/** The last one is black, or white over a dark app, where black can't be seen. */
+export const pens = (dark: boolean) => ['#ff5a36', '#5546c8', dark ? '#ffffff' : '#1d1b1a'] as const
+/** The number on a dot. */
+export const onDot = (color: string) => (color === '#ffffff' ? '#1d1b1a' : '#ffffff')
 /** How thick a line is, and how big a dot. */
 export const THICK = 4.5, DOT = 14
 

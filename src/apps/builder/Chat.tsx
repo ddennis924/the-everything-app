@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActionSheetIOS, ActivityIndicator, FlatList, Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
-import Animated, { FadeIn, interpolate, ReduceMotion, SlideInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+import { ActionSheetIOS, ActivityIndicator, FlatList, Image, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { Easing, FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { tick } from '../../kit/feel'
@@ -11,20 +11,22 @@ import { Body, GlassBox, Glyph } from '../../kit/ui'
 import { Composer } from './Composer'
 import { before, question, type Entry, type Open } from './core'
 import type { Paper } from './Draw'
-import {  line, pending, photoKey, photos, retry, send, type More } from './link'
+import { line, pending, photoKey, photos, retry, send, type More } from './link'
 import { Words } from './Said'
 import { putBack } from './unsent'
 import { inShort, lasting, plain } from './words'
 
 const still = ReduceMotion.System
+/** How the chat comes and goes: as iOS moves its own sheets. */
+const SLIDE = { duration: 340, easing: Easing.bezier(0.32, 0.72, 0, 1), reduceMotion: still }
 
 /** What Claude did on the way, folded into one line. */
-function Steps({ steps, live }: { steps: string[]; /** It is still going on. */ live?: string }) {
+function Steps({ steps, live, seen = true }: { steps: string[]; /** It is still going on. */ live?: string; seen?: boolean }) {
   const c = useColors(), [open, setOpen] = useState(false), says = live ?? inShort(steps)
   return (
     <View style={s.steps}>
       <Pressable accessibilityRole="button" accessibilityLabel={says} accessibilityHint={open ? 'Hides the steps' : 'Shows every step'} disabled={!steps.length} hitSlop={8} onPress={() => setOpen(!open)} style={s.fold}>
-        {live !== undefined ? <ActivityIndicator size="small" /> : <Glyph name="checkmark.circle" size={15} color={c.faint} />}
+        {live !== undefined ? <ActivityIndicator size="small" animating={seen} hidesWhenStopped={false} /> : <Glyph name="checkmark.circle" size={15} color={c.faint} />}
         <Body small soft oneLine style={s.shrink}>{says}</Body>
         {steps.length > 0 && <Glyph name={open ? 'chevron.up' : 'chevron.down'} size={11} color={c.faint} />}
       </Pressable>
@@ -38,14 +40,14 @@ function Steps({ steps, live }: { steps: string[]; /** It is still going on. */ 
 }
 
 /** Claude at work: what it does, for how long, and its words as they come. */
-function Working({ app: { busy, steps = [], part, since } }: { app: Open }) {
+function Working({ app: { busy, steps = [], part, since }, seen }: { app: Open; /** Nothing moves while the chat is closed. */ seen: boolean }) {
   const [now, setNow] = useState(Date.now)
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  useEffect(() => { if (!seen) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [seen])
   const long = since ? now - since : 0
   return (
     <View style={s.claude}>
       {part ? <Words open>{part}</Words> : null}
-      <Steps steps={steps} live={long >= 3000 ? `${busy} · ${lasting(long)}` : busy} />
+      <Steps steps={steps} live={long >= 3000 ? `${busy} · ${lasting(long)}` : busy} seen={seen} />
     </View>
   )
 }
@@ -108,7 +110,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
 }
 
 /** The one thing that floats over your app: what Claude is doing, and Stop or Undo. It opens the chat. */
-export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
+export function Pill({ app, problem, covered, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -8 && -dy > Math.abs(dx), onPanResponderRelease: (_, { dy }) => { if (dy < -24) onOpen() } }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
@@ -118,7 +120,7 @@ export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Op
     <GlassBox style={s.pill}>
       <View {...pull} style={s.pull}>
         <Pressable accessibilityRole="button" accessibilityLabel={says} accessibilityHint="Opens the chat" onPress={onOpen} style={s.open}>
-          {app?.busy ? <ActivityIndicator size="small" /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
+          {app?.busy ? <ActivityIndicator size="small" animating={!covered} hidesWhenStopped={false} /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
           <Body oneLine style={s.says}>{says}</Body>
         </Pressable>
       </View>
@@ -136,27 +138,49 @@ export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Op
   )
 }
 
-/** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it. */
-export function Chat({ folder, app, problem, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
+/** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it.
+ * It stays loaded while it is closed, out of sight, so opening it only has to move it. */
+export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; open: boolean; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
   const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
   const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
-  // Two heights. In between, it follows your finger.
-  const half = height * 0.36, most = height - top, size = useSharedValue(half)
-  const settle = (to: boolean) => { setTall(to); size.value = withSpring(to ? most : half, { damping: 28, stiffness: 260, reduceMotion: still }) }
+  // Two heights. In between, it follows your finger. Below the lower one it only slides, so nothing in it has to be laid out again.
+  const half = height * 0.36, most = height - top, size = useSharedValue(half), up = useSharedValue(0), own = useSharedValue(height), [laid, setLaid] = useState(false)
+  const settle = (to: boolean) => { setTall(to); size.value = withSpring(to ? most : half, { damping: 28, stiffness: 260, reduceMotion: still }); up.value = withTiming(1, SLIDE) }
   const act = useRef({ settle, onClose, tall, half, most })
   useEffect(() => { act.current = { settle, onClose, tall, half, most } })
-  const pull = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, { dy, dx }) => Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx),
-    onPanResponderMove: (_, { dy }) => { const { tall, half, most } = act.current; size.value = Math.min(most, Math.max(half * 0.4, (tall ? most : half) - dy)) },
-    onPanResponderRelease: (_, { dy, vy }) => {
-      const { settle, onClose, tall } = act.current
-      if (dy < -40 || vy < -0.5) settle(true)
-      else if (!tall && (dy > 50 || vy > 0.5)) onClose()
-      else settle(tall && dy < 40 && vy < 0.5)
-    },
-    onPanResponderTerminate: () => act.current.settle(act.current.tall),
-  }).panHandlers, [size])
+  const pull = useMemo(() => {
+    const follow = (dy: number) => {
+      const { tall, half, most } = act.current, want = (tall ? most : half) - dy
+      size.value = Math.min(most, Math.max(half, want))
+      up.value = Math.min(1, Math.max(0.01, 1 - (half - want) / own.value))
+      return want
+    }
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dy, dx }) => Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx),
+      onPanResponderMove: (_, { dy }) => { follow(dy) },
+      onPanResponderRelease: (_, { dy, vy }) => {
+        const { settle, onClose, tall, half } = act.current, want = follow(dy)
+        if (want < half - 50 || (!tall && vy > 0.5)) onClose()
+        else settle(dy < -40 || vy < -0.5 || (tall && dy < 40 && vy < 0.5))
+      },
+      onPanResponderTerminate: () => act.current.settle(act.current.tall),
+    }).panHandlers
+  }, [size, up, own])
+  // The move starts once it is laid out, and iOS makes it, so a long conversation can't hold it up.
+  const was = useRef(false)
+  useEffect(() => {
+    if (!laid || was.current === open) return
+    was.current = open
+    up.value = withTiming(open ? 1 : 0, SLIDE)
+    if (open) return
+    Keyboard.dismiss()
+    // The next time it opens at the newest words, at its usual height.
+    const t = setTimeout(() => { setTall(false); size.value = half; list.current?.scrollToOffset({ offset: 0, animated: false }) }, SLIDE.duration + 60)
+    return () => clearTimeout(t)
+  }, [open, laid, half, size, up])
+  // Closed, it is a whole screen away, because a keyboard in your own app would lift it.
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: up.value === 0 ? height : (1 - up.value) * own.value }] }))
   // It takes a share of what is free above it, so the keyboard still fits.
   const share = useAnimatedStyle(() => ({ flexGrow: interpolate(size.value, [half, most], [0, 1], 'clamp') })), room = useAnimatedStyle(() => ({ maxHeight: size.value }))
   const down = () => list.current?.scrollToOffset({ offset: 0, animated: true })
@@ -165,7 +189,13 @@ export function Chat({ folder, app, problem, top, onSend, onStop, onClose, onUnd
   const newest = chat[0]?.id, follows = useRef(false)
   useEffect(() => { if (follows.current) { follows.current = false; list.current?.scrollToOffset({ offset: 0, animated: true }) } }, [newest])
   return (
-    <Animated.View entering={SlideInDown.duration(260).reduceMotion(still)} style={[s.panel, share, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
+    <Animated.View
+      collapsable={false}
+      pointerEvents={open ? 'auto' : 'none'}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      onLayout={(e) => { own.value = e.nativeEvent.layout.height; setLaid(true) }}
+      style={[s.panel, share, slide, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
       <View {...pull} style={s.head}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close the chat" onPress={onClose} style={s.top}><View style={[s.grab, { backgroundColor: c.faint }]} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={tall ? 'Make the chat smaller' : 'Make the chat bigger'} hitSlop={8} onPress={() => { tick(); settle(!tall) }} style={s.size}>
@@ -186,7 +216,7 @@ export function Chat({ folder, app, problem, top, onSend, onStop, onClose, onUnd
           maintainVisibleContentPosition={away ? { minIndexForVisible: 0 } : undefined}
           scrollEventThrottle={100}
           onScroll={(e) => setAway(e.nativeEvent.contentOffset.y > 160)}
-          ListHeaderComponent={problem ? <Body small soft>{problem}</Body> : app?.busy ? <Working app={app} /> : undefined}
+          ListHeaderComponent={problem ? <Body small soft>{problem}</Body> : app?.busy ? <Working app={app} seen={open} /> : undefined}
         />
         {away && (
           <Pressable accessibilityRole="button" accessibilityLabel="To the newest" onPress={down} style={[s.down, { backgroundColor: c.card, borderColor: c.line }]}><Glyph name="arrow.down" size={15} color={c.ink} /></Pressable>
