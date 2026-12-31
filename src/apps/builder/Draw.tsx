@@ -70,7 +70,7 @@ export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper;
   }
   return (
     <Modal visible animationType="fade" onRequestClose={() => onClose()}>
-      <View style={[s.page, { backgroundColor: c.fill, paddingTop: top + 8, paddingBottom: Math.max(bottom, 12) + 196 }]}>
+      <View style={[s.page, { backgroundColor: c.fill, paddingTop: top + 8, paddingBottom: Math.max(bottom, 12) + 158 }]}>
         <View style={s.page} onLayout={(e) => setRoom(e.nativeEvent.layout)}>
           {box && (
             <View

@@ -146,7 +146,7 @@ appId: app.everything.q7m4x2
     start: 25%,25%
     end: 70%,30%
     duration: 900
-- tapOn: Say what should change
+- tapOn: Say what should change.*
 - inputText: Move this up
 - extendedWaitUntil:
     visible: .*Move this up.*

@@ -104,7 +104,7 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
               </Pressable>
               {room && (
                 <Pressable accessibilityRole="button" accessibilityLabel="Draw" hitSlop={6} onPress={() => void draw(onScreen)} style={({ pressed }) => [s.round, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}>
-                  <Glyph name="pencil.tip" size={17} color={c.ink} />
+                  <Glyph name="pencil" size={17} color={c.ink} />
                 </Pressable>
               )}
             </>

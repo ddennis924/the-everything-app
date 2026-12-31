@@ -124,7 +124,7 @@ export function Pill({ app, problem, onOpen, onStop, onUndo, onDraw }: { app: Op
       </View>
       {app && onDraw && (
         <Pressable accessibilityRole="button" accessibilityLabel="Draw on the app" hitSlop={4} onPress={onDraw} style={({ pressed }) => [s.pen, { backgroundColor: c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
-          <Glyph name="pencil.tip" size={19} color={c.tint} />
+          <Glyph name="pencil" size={19} color={c.tint} />
         </Pressable>
       )}
       {button && (
