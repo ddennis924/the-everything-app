@@ -1,10 +1,10 @@
 import { Redirect, router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { apps } from '../apps'
-import { alone, type App, type Tile } from '../kit/app'
-import { createStore, useStore } from '../kit/store'
-import { useColors } from '../kit/theme'
-import { Body, GlassTile, Glyph, Screen } from '../kit/ui'
+import { apps } from '../../apps'
+import { alone, type App, type Tile } from '../../kit/app'
+import { createStore, useStore } from '../../kit/store'
+import { useColors } from '../../kit/theme'
+import { Body, GlassTile, Glyph, Screen } from '../../kit/ui'
 
 /** All your apps. An app on its own needs no such page, so it opens straight away. */
 export default function Home() {
