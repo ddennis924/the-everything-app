@@ -61,10 +61,11 @@ export function Screen({
   const c = useColors(), { sky, spots, look } = GLOW[useDark() ? 'dark' : 'light']
   const { height } = useWindowDimensions(), { bottom } = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
-  const [band] = useState(() => createStore<Band>({ from: 0, to: height }))
+  const top = -(useContext(HeaderHeightContext) ?? 0)
+  // A page rests below its bar. iOS tells where it is only once it moves.
+  const [band] = useState(() => createStore<Band>({ from: top, to: height }))
   const room = useKeyboardRoom(), held = useContext(Held)
   const page = useRef<ScrollViewInstance>(null), size = useRef({ page: 0, window: 0 })
-  const top = -(useContext(HeaderHeightContext) ?? 0)
   // `scrollToOverflowEnabled` stops the keyboard from pushing the top of a page under its title bar: React Native forgets
   // the bar when it works out how far up a page can go. It then also leaves a gap when the keyboard closes, so that is closed here.
   useEffect(() => {
