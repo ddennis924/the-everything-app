@@ -18348,6 +18348,22 @@ const rules = {
 				...d,
 				model: model ?? d.model,
 				effort: effort ?? d.effort
+			})),
+			choose_voice: action("Chooses whose voice Claude has when the person talks with it out loud in the Builder. It starts with the next call.", { voice: {
+				kind: "text",
+				options: [
+					"George",
+					"Sarah",
+					"Jessica",
+					"Eric",
+					"Lily",
+					"Will"
+				],
+				about: "George is warm and British, Lily is warm and British, Sarah is soft, Jessica is lively, Eric and Will are friendly.",
+				needed: true
+			} }, (d, { voice }) => ({
+				...d,
+				voice
 			}))
 		},
 		setup: (d) => ({
@@ -18355,7 +18371,8 @@ const rules = {
 			unfinished: d.drafts?.map((x) => x.name),
 			unfinished_on_home_screen: d.home,
 			model: d.model,
-			effort: d.effort
+			effort: d.effort,
+			voice: d.voice
 		}),
 		outcome: (d) => d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(", ")}.` : "Nothing is waiting to be built.",
 		lines: (a, b) => [
@@ -18383,6 +18400,11 @@ const rules = {
 				what: "How long it thinks",
 				was: a.effort,
 				now: b.effort
+			}],
+			...a.voice === b.voice ? [] : [{
+				what: "Voice of Claude",
+				was: a.voice ?? "George",
+				now: b.voice
 			}]
 		],
 		restore: (before) => (d) => ({
@@ -18390,7 +18412,8 @@ const rules = {
 			wishes: before.wishes,
 			home: before.home,
 			model: before.model,
-			effort: before.effort
+			effort: before.effort,
+			voice: before.voice
 		}),
 		shares: "the names of your unfinished apps, and what you asked for"
 	}

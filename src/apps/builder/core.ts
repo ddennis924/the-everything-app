@@ -1,4 +1,5 @@
 import type { SFSymbol } from 'sf-symbols-typescript'
+import type { VoiceName } from '../../kit/voices'
 import type { Packed } from './run'
 
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
@@ -100,5 +101,5 @@ export const MODELS = ['Automatic', 'Opus', 'Sonnet', 'Haiku'] as const, EFFORTS
 
 /** What you asked for in Ask, waiting for the server. */
 export interface Wish { name: string; wish: string }
-export interface Data { wishes: Wish[]; /** Drafts, for the home screen. */ drafts: Pick<Card, 'folder' | 'name' | 'symbol' | 'color'>[]; /** Show unfinished apps on the home screen. */ home: boolean; model: (typeof MODELS)[number]; /** How long Claude thinks. */ effort: (typeof EFFORTS)[number] }
-export const empty: Data = { wishes: [], drafts: [], home: true, model: 'Automatic', effort: 'Automatic' }
+export interface Data { wishes: Wish[]; /** Drafts, for the home screen. */ drafts: Pick<Card, 'folder' | 'name' | 'symbol' | 'color'>[]; /** Show unfinished apps on the home screen. */ home: boolean; model: (typeof MODELS)[number]; /** How long Claude thinks. */ effort: (typeof EFFORTS)[number]; /** Whose voice Claude has when you talk. */ voice: VoiceName }
+export const empty: Data = { wishes: [], drafts: [], home: true, model: 'Automatic', effort: 'Automatic', voice: 'George' }
