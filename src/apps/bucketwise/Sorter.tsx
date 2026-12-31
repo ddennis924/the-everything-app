@@ -85,7 +85,8 @@ export function Sorter({ list, earlier, onEarlier }: { list: Sorted[]; earlier: 
         <Body soft>{[shortDay(t.date), accounts.find((a) => a.id === t.accountId)?.name, t.pending && 'pending'].filter(Boolean).join(' · ')}</Body>
         <Body style={s.ask}>{t.amount < 0 && t.question === 'person' ? 'Did they pay you back for something?' : `${ASK[t.question!](t.amount > 0)}${t.question === 'card' ? '.' : ''}`}</Body>
       </Animated.View>
-      <View style={s.choices}>
+      {/* Made anew when the width changes: iOS keeps the old one to decide where a row ends. */}
+      <View key={four ? 'four' : 'three'} style={s.choices}>
         {/* The same characters in the same order as at the pipe. */}
         {mine.map((g) => <Choice key={g.id} four={four} look={g.look} label={g.name} onPress={() => choose(g.id)} />)}
         {also.map((id) => <Choice key={id} four={four} look={id} label={t.question === 'person' ? 'No' : label(id)} onPress={() => choose(id)} />)}
