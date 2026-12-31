@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionSheetIOS, ActivityIndicator, FlatList, Image, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { GestureDetector, useNativeGesture, usePanGesture, type PanGestureActiveEvent } from 'react-native-gesture-handler'
-import Animated, { Easing, FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { SFSymbol } from 'sf-symbols-typescript'
@@ -22,6 +22,9 @@ import { inShort, lasting, plain } from './words'
 const still = ReduceMotion.System
 /** How the chat comes and goes: as iOS moves its own sheets. */
 const SLIDE = { duration: 340, easing: Easing.bezier(0.32, 0.72, 0, 1), reduceMotion: still }
+
+/** The bar at the top of the chat, and the room between its parts. */
+const HEAD = 36, GAP = 8
 
 /** What Claude did on the way, folded into one line. */
 function Steps({ steps, live, seen = true }: { steps: string[]; /** It is still going on. */ live?: string; seen?: boolean }) {
@@ -147,33 +150,36 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
   const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
   const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
-  // Two heights. In between, it follows your finger. Below the lower one it only slides, so nothing in it has to be laid out again.
-  const half = height * 0.36, most = height - top, size = useSharedValue(half), up = useSharedValue(0), own = useSharedValue(height), [laid, setLaid] = useState(false)
-  const spring = { damping: 28, stiffness: 260, reduceMotion: still }
-  const settle = (to: boolean) => { setTall(to); size.value = withSpring(to ? most : half, spring); up.value = withTiming(1, SLIDE) }
+  // Two heights: `low`, which grows with what is said up to a share of the screen, and all there is (`free`). `grow` says how far it is between them, and `up` how much of it shows.
+  // While it grows it gets an exact height. A share of the free room (flexGrow) makes iOS forget the lower height, and it flickers.
+  const half = height * 0.36, grow = useSharedValue(0), up = useSharedValue(0), low = useSharedValue(half), free = useSharedValue(height - top), [laid, setLaid] = useState(false)
+  const settle = (to: boolean) => { setTall(to); grow.value = withTiming(to ? 1 : 0, SLIDE); up.value = withTiming(1, SLIDE) }
   // iOS follows your finger by itself, also while Claude's words come in, and nothing else can take the pull over halfway.
   const from = useSharedValue(0), begun = useSharedValue(0), gone = useRef(false), letGoAt = useRef(0)
   // Letting go of the bar isn't a tap on it.
   const held = () => { letGoAt.current = Infinity }
   const landed = (on: 'closed' | 'half' | 'tall') => { letGoAt.current = Date.now(); if (on === 'closed') { gone.current = true; onClose() } else setTall(on === 'tall') }
-  const hold = (e: PanGestureActiveEvent) => { 'worklet'; begun.value = e.translationY; from.value = size.value - (1 - up.value) * own.value; scheduleOnRN(held) }
+  const least = () => { 'worklet'; return Math.min(low.value, free.value) }
+  const now = () => { 'worklet'; return least() + grow.value * (free.value - least()) }
+  const hold = (e: PanGestureActiveEvent) => { 'worklet'; begun.value = e.translationY; from.value = now() * up.value; scheduleOnRN(held) }
   const follow = (e: PanGestureActiveEvent) => {
     'worklet'
-    const at = from.value - (e.translationY - begun.value)
-    size.value = Math.min(most, Math.max(half, at))
-    up.value = Math.min(1, Math.max(0.01, 1 - (half - at) / own.value))
+    const at = from.value - (e.translationY - begun.value), small = least()
+    grow.value = Math.min(1, Math.max(0, (at - small) / Math.max(1, free.value - small)))
+    up.value = Math.min(1, Math.max(0.01, at / small))
   }
   const letGo = (e: PanGestureActiveEvent & { canceled: boolean }) => {
     'worklet'
-    const on = lands(from.value, from.value - (e.translationY - begun.value), e.canceled ? 0 : e.velocityY, half, most)
-    if (on === 'closed') up.value = withTiming(0, SLIDE)
-    else { size.value = withSpring(on === 'tall' ? most : half, spring); up.value = withTiming(1, SLIDE) }
+    // All of the pull counts here, because a quick flick can be over before it starts to follow.
+    const on = lands(from.value, from.value - e.translationY, e.canceled ? 0 : e.velocityY, least(), free.value)
+    if (on !== 'closed') grow.value = withTiming(on === 'tall' ? 1 : 0, SLIDE)
+    up.value = withTiming(on === 'closed' ? 0 : 1, SLIDE)
     scheduleOnRN(landed, on)
   }
   const byHead = usePanGesture({ onActivate: hold, onUpdate: follow, onDeactivate: letGo, activeOffsetY: [-6, 6], failOffsetX: [-24, 24] })
   // On the messages it moves the chat once there is nothing older above them. Before that, you read back.
-  const oldest = useSharedValue(true), seen = useRef({ y: 0, all: 0, room: 0 })
-  const look = (now: Partial<typeof seen.current>) => { const s = Object.assign(seen.current, now); oldest.value = s.y >= s.all - s.room - 2 }
+  const oldest = useSharedValue(true), seen = useRef({ y: 0, all: 0, room: 0, foot: 0 })
+  const look = (now: Partial<typeof seen.current>) => { const s = Object.assign(seen.current, now); oldest.value = s.y >= s.all - s.room - 2; low.value = StyleSheet.hairlineWidth + HEAD + GAP + Math.min(s.all, half) + s.foot }
   const scroll = useNativeGesture({}), byList = usePanGesture({ onActivate: hold, onUpdate: follow, onDeactivate: letGo, enabled: oldest, activeOffsetY: 8, failOffsetY: -4, failOffsetX: [-16, 16], block: scroll })
   // The move starts once it is laid out, and iOS makes it, so a long conversation can't hold it up.
   const was = useRef(false)
@@ -186,26 +192,27 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
     if (open) return
     Keyboard.dismiss()
     // The next time it opens at the newest words, at its usual height.
-    const t = setTimeout(() => { setTall(false); size.value = half; list.current?.scrollToOffset({ offset: 0, animated: false }) }, SLIDE.duration + 60)
+    const t = setTimeout(() => { setTall(false); grow.value = 0; list.current?.scrollToOffset({ offset: 0, animated: false }) }, SLIDE.duration + 60)
     return () => clearTimeout(t)
-  }, [open, laid, half, size, up])
+  }, [open, laid, grow, up])
   // Closed, it is a whole screen away, because a keyboard in your own app would lift it.
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: up.value === 0 ? height : (1 - up.value) * own.value }] }))
-  // It takes a share of what is free above it, so the keyboard still fits.
-  const share = useAnimatedStyle(() => ({ flexGrow: interpolate(size.value, [half, most], [0, 1], 'clamp') })), room = useAnimatedStyle(() => ({ maxHeight: size.value }))
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: up.value === 0 ? height : (1 - up.value) * now() }] }))
+  // At its lower height it is as tall as what is in it, and a keyboard still fits.
+  const tallness = useAnimatedStyle(() => ({ height: grow.value === 0 ? 'auto' : now() })), room = useAnimatedStyle(() => ({ maxHeight: grow.value === 0 ? half : height }))
   const down = () => list.current?.scrollToOffset({ offset: 0, animated: true })
   const tell = (text: string, more: More = {}) => { const sent = onSend(text, more); setProblemNow(sent ? '' : 'Not connected right now. Try again in a moment.'); if (sent) { setAway(false); follows.current = true; down() } return sent }
   // Your own words are always in sight.
   const newest = chat[0]?.id, follows = useRef(false)
   useEffect(() => { if (follows.current) { follows.current = false; list.current?.scrollToOffset({ offset: 0, animated: true }) } }, [newest])
   return (
+    <View collapsable={false} pointerEvents="box-none" onLayout={(e) => { free.value = e.nativeEvent.layout.height }} style={s.all}>
     <Animated.View
       collapsable={false}
       pointerEvents={open ? 'auto' : 'none'}
       accessibilityElementsHidden={!open}
       importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
-      onLayout={(e) => { own.value = e.nativeEvent.layout.height; setLaid(true) }}
-      style={[s.panel, share, slide, { backgroundColor: c.card, borderColor: c.line, paddingBottom: Math.max(bottom, 10) }]}>
+      onLayout={() => setLaid(true)}
+      style={[s.panel, tallness, slide, { backgroundColor: c.card, borderColor: c.line }]}>
       <GestureDetector gesture={byHead}><View collapsable={false} style={s.head}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close the chat" onPress={() => { if (Date.now() - letGoAt.current > 300) onClose() }} style={s.top}><View style={[s.grab, { backgroundColor: c.faint }]} /></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={tall ? 'Make the chat smaller' : 'Make the chat bigger'} hitSlop={8} onPress={() => { tick(); settle(!tall) }} style={s.size}>
@@ -234,6 +241,7 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
           <Pressable accessibilityRole="button" accessibilityLabel="To the newest" onPress={down} style={[s.down, { backgroundColor: c.card, borderColor: c.line }]}><Glyph name="arrow.down" size={15} color={c.ink} /></Pressable>
         )}
       </Animated.View></GestureDetector>
+      <View collapsable={false} onLayout={(e) => look({ foot: e.nativeEvent.layout.height })} style={[s.foot, { paddingBottom: Math.max(bottom, 10) }]}>
       {problemNow !== '' && (asks || next) && <Body small soft>{problemNow}</Body>}
       {asks && (
         <View style={s.answers}>
@@ -250,7 +258,9 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
         </ScrollView>
       )}
       <Composer key={folder} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
+      </View>
     </Animated.View>
+    </View>
   )
 }
 
@@ -261,9 +271,11 @@ const s = StyleSheet.create({
   says: { flex: 1 },
   do: { minHeight: 44, borderRadius: 22, borderCurve: 'continuous', paddingHorizontal: 18, justifyContent: 'center' },
   pen: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  panel: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, gap: 8 },
-  head: { justifyContent: 'center' },
-  top: { minHeight: 36, justifyContent: 'center' },
+  panel: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12 },
+  all: { flex: 1, justifyContent: 'flex-end' },
+  foot: { gap: GAP, paddingTop: GAP },
+  head: { height: HEAD, marginBottom: GAP, justifyContent: 'center' },
+  top: { height: HEAD, justifyContent: 'center' },
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
   size: { position: 'absolute', right: 2, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   room: { flexGrow: 1, flexShrink: 1 },

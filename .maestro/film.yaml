@@ -55,3 +55,6 @@ appId: app.everything.q7m4x2
 - tapOn: Say what to change.*
 - tapOn: Close the chat
 - assertVisible: Draw on the app
+# There is a way back to where you opened it.
+- tapOn: All apps
+- assertVisible: Ask or change anything

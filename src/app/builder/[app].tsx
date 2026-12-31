@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { useHeaderHeight } from 'expo-router/react-navigation'
+import { useHeaderHeight, useNavigationState } from 'expo-router/react-navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -55,6 +55,7 @@ export default function Build() {
   const [ready, setReady] = useState(false)
   useEffect(() => { const t = setTimeout(() => setReady(true), 600); return () => clearTimeout(t) }, [])
 
+  const first = useNavigationState((s) => s?.routes[0]?.name === '[app]')
   const look = app?.look, seen = look && app.versions.findIndex((v) => v.id === look.id), version = look && app.versions[seen!]
   return (
     <>
@@ -85,7 +86,8 @@ export default function Build() {
         </KeyboardAvoidingView>
         {paper && <Draw of={folder} paper={paper} onClose={(added) => { setPaper(null); if (added) setTalking(true) }} />}
       </GestureHandlerRootView>
-      <Bar right={look ? [] : [
+      {/* Opened from the home screen, there is nothing of the builder to go back to. */}
+      <Bar left={first ? [{ icon: 'square.grid.2x2', label: 'All apps', onPress: () => router.dismissTo('/') }] : []} right={look ? [] : [
         { icon: 'ellipsis', label: 'More', menu: [
           { icon: 'checkmark.circle', label: 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
           { icon: 'clock.arrow.circlepath', label: 'Look at a version', onPress: versions },
