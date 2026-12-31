@@ -1,19 +1,10 @@
-# Taps many times, to count which ones get lost.
+# Opens the app fresh many times and taps at once, to count which first taps get lost.
 appId: app.everything.q7m4x2
 ---
-- launchApp
-- extendedWaitUntil: { visible: Bucketwise, timeout: 60000 }
 - repeat:
-    times: 14
+    times: 15
     commands:
+      - launchApp: { clearState: true }
+      - extendedWaitUntil: { visible: Bucketwise, timeout: 60000 }
       - tapOn: { text: Bucketwise, optional: true }
-      - extendedWaitUntil: { visible: Net savings.*, timeout: 15000, optional: true }
-      - tapOn: { text: Plan, optional: true }
-      - extendedWaitUntil: { visible: 'Goals, most important first', timeout: 8000, optional: true }
-      - tapOn: { text: More for Rainy day, optional: true }
-      - tapOn: { text: Edit, optional: true }
-      - extendedWaitUntil: { visible: Edit goal, timeout: 8000, optional: true }
-      - tapOn: { text: Cancel, optional: true }
-      - tapOn: { text: Month, optional: true }
-      - tapOn: { text: All apps, optional: true }
-      - extendedWaitUntil: { visible: Ask or change anything, timeout: 8000, optional: true }
+      - extendedWaitUntil: { visible: See an example first, timeout: 25000, optional: true }

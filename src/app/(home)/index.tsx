@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router'
+import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { apps } from '../../apps'
 import { alone, type App, type Tile } from '../../kit/app'
@@ -13,6 +14,7 @@ export default function Home() {
 
 function Apps() {
   const c = useColors()
+  useEffect(() => { console.error('TOUCH ready 0,0'); return () => console.error('TOUCH gone 0,0') }, [])
   return (
     <Screen
       glow
@@ -35,7 +37,7 @@ function Apps() {
 
 function Icon({ of }: { of: Tile }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={of.note ? `${of.name}, ${of.note}` : of.name} onPress={() => router.push(of.open)} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={of.note ? `${of.name}, ${of.note}` : of.name} onPress={() => { console.error('TOUCH press 0,0'); router.push(of.open) }} style={({ pressed }) => [s.app, pressed && { opacity: 0.6 }]}>
       <View style={[s.icon, { backgroundColor: of.color }]}>
         <Glyph name={of.symbol} size={32} color="#ffffff" />
       </View>
