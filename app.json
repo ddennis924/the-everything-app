@@ -78,7 +78,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Your apps use the microphone when you talk with Claude, or record sound or a video.",
+          "microphonePermission": "Your apps use the microphone when you record sound or a video.",
           "enableBackgroundPlayback": false
         }
       ],
@@ -86,7 +86,7 @@
         "expo-camera",
         {
           "cameraPermission": "Your apps use the camera when you take a photo or scan a code.",
-          "microphonePermission": "Your apps use the microphone when you talk with Claude, or record sound or a video."
+          "microphonePermission": "Your apps use the microphone when you record sound or a video."
         }
       ],
       [
@@ -94,7 +94,7 @@
         {
           "photosPermission": "Your apps show the photos and videos you pick.",
           "cameraPermission": "Your apps use the camera when you take a photo or scan a code.",
-          "microphonePermission": "Your apps use the microphone when you talk with Claude, or record sound or a video."
+          "microphonePermission": "Your apps use the microphone when you record sound or a video."
         }
       ],
       [

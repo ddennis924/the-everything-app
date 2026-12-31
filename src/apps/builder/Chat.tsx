@@ -10,7 +10,6 @@ import { tick } from '../../kit/feel'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, GlassBox, Glyph } from '../../kit/ui'
-import { Calling } from './Calling'
 import { Composer } from './Composer'
 import { before, question, type Entry, type Open } from './core'
 import { lands } from './drag'
@@ -117,13 +116,12 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
 }
 
 /** The one thing that floats over your app: what Claude is doing, and Stop or Undo. It opens the chat. */
-export function Pill({ app, problem, covered, talking, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; /** A call is going on, and takes its place. */ talking: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
+export function Pill({ app, problem, covered, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -10 && -dy > Math.abs(dx), onPanResponderGrant: onOpen }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
   const says = problem || app?.busy || (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting')
   const button = app?.busy ? { label: 'Stop', onPress: onStop } : old ? { label: 'Undo', onPress: () => onUndo(old.id) } : null
-  if (talking) return <GlassBox style={s.pill}><Calling busy={app?.busy} onOpen={onOpen} /></GlassBox>
   return (
     <GlassBox style={s.pill}>
       <View {...pull} style={s.pull}>
@@ -148,7 +146,7 @@ export function Pill({ app, problem, covered, talking, onOpen, onStop, onUndo, o
 
 /** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it.
  * It stays loaded while it is closed, out of sight, so opening it only has to move it. */
-export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions, onTalk, talking }: { folder: string; app: Open | null; problem: string; open: boolean; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void; onTalk: () => void; talking: boolean } & Doing) {
+export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; open: boolean; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
   const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
   const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
@@ -262,7 +260,7 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
           {next.map((o) => <Pressable key={o} accessibilityRole="button" onPress={() => { if (tell(o)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { transform: [{ scale: 0.97 }] }]}><Body small>{o}</Body></Pressable>)}
         </ScrollView>
       )}
-      <Composer key={folder} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} onTalk={onTalk} talking={talking} />
+      <Composer key={folder} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
       </View>
     </Animated.View>
     </View>

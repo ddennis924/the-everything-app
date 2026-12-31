@@ -1,5 +1,4 @@
 import { action, find, type AppRules } from '../../kit/actions'
-import { VOICES } from '../../kit/voices'
 import { EFFORTS, MODELS, type Data } from './core'
 
 /** What an AI can see here, and every change it may make. */
@@ -19,12 +18,9 @@ export const rules: AppRules<Data> = {
       model: { kind: 'text', options: MODELS, about: 'Opus is the most capable, Sonnet is quicker, Haiku is the quickest. Automatic is the usual choice.' },
       effort: { kind: 'text', options: EFFORTS, about: 'Low answers sooner and uses less of the plan. Automatic is the usual choice, and thinks as long as High.' },
     }, (d: Data, { model, effort }) => ({ ...d, model: (model as Data['model'] | undefined) ?? d.model, effort: (effort as Data['effort'] | undefined) ?? d.effort })),
-    choose_voice: action('Chooses whose voice Claude has when the person talks with it out loud in the Builder. It starts with the next call.', {
-      voice: { kind: 'text', options: VOICES, about: 'George is warm and British, Lily is warm and British, Sarah is soft, Jessica is lively, Eric and Will are friendly.', needed: true },
-    }, (d: Data, { voice }) => ({ ...d, voice: voice as Data['voice'] })),
   },
   // The server doesn't have the drafts: they stay on the phone. Then it says nothing about them.
-  setup: (d) => ({ waiting_to_start: d.wishes, unfinished: (d as Partial<Data>).drafts?.map((x) => x.name), unfinished_on_home_screen: d.home, model: d.model, effort: d.effort, voice: d.voice }),
+  setup: (d) => ({ waiting_to_start: d.wishes, unfinished: (d as Partial<Data>).drafts?.map((x) => x.name), unfinished_on_home_screen: d.home, model: d.model, effort: d.effort }),
   outcome: (d) => (d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(', ')}.` : 'Nothing is waiting to be built.'),
   lines: (a, b) => [
     ...b.wishes.filter((w) => !a.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({ what: `New app: ${w.name}`, was: '', now: w.wish })),
@@ -32,8 +28,7 @@ export const rules: AppRules<Data> = {
     ...(a.home === b.home ? [] : [{ what: 'Unfinished apps on the home screen', was: a.home ? 'Shown' : 'Hidden', now: b.home ? 'Shown' : 'Hidden' }]),
     ...(a.model === b.model ? [] : [{ what: 'Claude that builds', was: a.model, now: b.model }]),
     ...(a.effort === b.effort ? [] : [{ what: 'How long it thinks', was: a.effort, now: b.effort }]),
-    ...(a.voice === b.voice ? [] : [{ what: 'Voice of Claude', was: a.voice ?? 'George', now: b.voice }]),
   ],
-  restore: (before) => (d) => ({ ...d, wishes: before.wishes, home: before.home, model: before.model, effort: before.effort, voice: before.voice }),
+  restore: (before) => (d) => ({ ...d, wishes: before.wishes, home: before.home, model: before.model, effort: before.effort }),
   shares: 'the names of your unfinished apps, and what you asked for',
 }

@@ -12,13 +12,11 @@ import { follow, line, live, lookAt, say, send, useLine, type More } from '../..
 import { screenOf } from '../../apps/builder/photos'
 import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
-import { follows, talker } from '../../apps/builder/talk'
 import { plain } from '../../apps/builder/words'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { done, tick } from '../../kit/feel'
 import { useStore } from '../../kit/store'
-import { call, hangUp, hasVoiceKey, talk } from '../../kit/talk'
 import { useColors } from '../../kit/theme'
 import { Body, TextButton } from '../../kit/ui'
 
@@ -33,11 +31,10 @@ export default function Build() {
   const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null), [paper, setPaper] = useState<Paper | null>(null), [trouble, setTrouble] = useState('')
   useFocusEffect(useCallback(() => follow(folder), [folder]))
   const card = l.apps?.find((a) => a.folder === folder), name = app?.name ?? card?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
-  const { on, problem: silence } = useStore(call), onCall = on !== 'off'
-  const problem = l.sorry || trouble || silence || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
+  const problem = l.sorry || trouble || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
   // A question opens the chat by itself, once.
   const asks = app ? question(app)?.id : undefined
-  useEffect(() => { if (asks && call.get().on === 'off') setTalking(true) }, [asks])
+  useEffect(() => { if (asks) setTalking(true) }, [asks])
   // You feel it when Claude is done, and VoiceOver reads the answer.
   const busy = Boolean(app?.busy), was = useRef(false), last = app?.chat.at(-1)
   useEffect(() => {
@@ -48,16 +45,6 @@ export default function Build() {
     setTrouble('')
     try { setPaper({ picture: await screenOf(stage) }) } catch (e) { setTrouble((e as Error).message) }
   }
-  // The call bar takes the place of the glass bar, so you see your app change while you talk.
-  const phone = () => {
-    if (onCall) return hangUp()
-    if (!hasVoiceKey.get()) return router.push('/builder/voice')
-    setTrouble('')
-    setTalking(false)
-    void talk(talker(folder, app))
-  }
-  useEffect(() => (onCall ? follows(folder) : undefined), [onCall, folder])
-  useEffect(() => () => hangUp(), [folder])
   const versions = () => router.push({ pathname: '/builder/versions', params: { app: folder } })
   const open = useCallback(() => setTalking(true), []), close = useCallback(() => setTalking(false), [])
   const back = (id: string) => { if (send({ type: 'back', folder, id })) tick() }
@@ -91,9 +78,9 @@ export default function Build() {
             <View pointerEvents="box-none" style={[s.page, s.over]}>
               {/* The glass bar stays where it is, and the chat slides over it. */}
               <View collapsable={false} pointerEvents={talking ? 'none' : 'box-none'} accessibilityElementsHidden={talking} importantForAccessibility={talking ? 'no-hide-descendants' : 'auto'} style={[s.pill, { paddingBottom: edge }]}>
-                <Pill app={app} problem={problem} covered={talking} talking={onCall} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} />
+                <Pill app={app} problem={problem} covered={talking} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} />
               </View>
-              {(ready || talking) && <Chat folder={folder} app={app} problem={problem} open={talking} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} onTalk={phone} talking={onCall} />}
+              {(ready || talking) && <Chat folder={folder} app={app} problem={problem} open={talking} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />}
             </View>
           )}
         </KeyboardAvoidingView>
@@ -104,7 +91,6 @@ export default function Build() {
         { icon: 'ellipsis', label: 'More', menu: [
           { icon: 'checkmark.circle', label: 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
           { icon: 'clock.arrow.circlepath', label: 'Look at a version', onPress: versions },
-          { icon: 'waveform', label: 'Voice', onPress: () => router.push('/builder/voice') },
           { icon: 'eraser', label: 'Clear what I tried', onPress: () => confirm('Clear what you tried?', 'What you put into this unfinished version is removed. The finished app keeps its own.', 'Clear', () => { forgetDraft(folder); setRound(round + 1) }) },
           ...(card?.draft ? [{ icon: 'trash' as const, label: 'Throw away', onPress: () => confirm(`Throw away ${name}?`, 'The unfinished version, its chat and its older versions are gone for good. If you kept this app before, that one stays.', 'Throw away', () => { if (send({ type: 'remove', folder })) { forgetDraft(folder); router.back() } }) }] : []),
         ] },

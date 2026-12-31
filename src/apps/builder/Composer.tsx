@@ -52,13 +52,12 @@ function Tile({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress
 }
 
 /** A box to type in, with what Claude's own app has under it: more to add, a pen, which Claude works, and a send button that becomes a stop button while it does. */
-export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, onDraw, onVersions, onTalk, talking }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onDraw: (on: Paper) => void; onVersions?: () => void; /** Calls Claude, or ends the call. */ onTalk?: () => void; talking?: boolean }) {
+export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, onDraw, onVersions }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onDraw: (on: Paper) => void; onVersions?: () => void }) {
   const c = useColors(), { can } = useStore(live), { text, photos, plan } = unsentFor(useStore(unsent), of)
   const [more, setMore] = useState(false), [wait, setWait] = useState(false), [problem, setProblem] = useState('')
-  const some = Boolean(text.trim() || photos.length), talks = Boolean(onTalk && !some && (talking || !busy)), stops = Boolean(busy && !some && !talks)
+  const some = Boolean(text.trim() || photos.length), stops = Boolean(busy && !some)
   const go = () => {
     if (stops) return onStop?.()
-    if (talks) { tick(); Keyboard.dismiss(); return onTalk?.() }
     if (!some) return
     if (!post(of, onSend)) return setProblem('Not connected right now. Your words are still here.')
     tick()
@@ -118,8 +117,8 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
           )}
           <View style={s.grow} />
           {can.includes('model') && <Model />}
-          <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : talks ? (talking ? 'End the call' : 'Talk with Claude') : 'Send'} accessibilityState={{ disabled: !stops && !talks && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: talks && talking ? c.bad : some || stops || talks ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
-            <Glyph name={stops ? 'stop.fill' : talks ? (talking ? 'xmark' : 'waveform') : 'arrow.up'} size={16} color={some || stops || talks ? c.page : c.faint} />
+          <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: !stops && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
+            <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={some || stops ? c.page : c.faint} />
           </Pressable>
         </View>
       </View>

@@ -11,4 +11,3 @@ export const CryptoDigestAlgorithm = { SHA256: 'SHA-256' }
 export const getRandomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n))
 export const digestStringAsync = async (_how: string, text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 export const AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) }
-export const voice = { allowed: async () => true, start: async () => {}, play() {}, hush() {}, mute() {}, stop() {} }

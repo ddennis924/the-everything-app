@@ -9,7 +9,6 @@ export default function Layout() {
       <Stack.Screen name="[app]" options={{ title: '' }} />
       <Stack.Screen name="versions" options={{ title: 'Versions', presentation: 'modal' }} />
       <Stack.Screen name="keep" options={{ title: 'Keep', presentation: 'modal' }} />
-      <Stack.Screen name="voice" options={{ title: 'Voice', presentation: 'modal' }} />
       <Stack.Screen name="connect" options={{ title: 'Your server', presentation: 'modal' }} />
     </Stack>
   )
