@@ -1,48 +1,49 @@
-08:59:12 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-08:59:12  > Flow example
-09:00:20 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-09:01:01 Assert that "Bucketwise" is visible... COMPLETED
-09:01:08 Tap on "Bucketwise"... COMPLETED
-09:01:09 Assert that "See an example first" is visible... COMPLETED
-09:01:10 Wait for animation to end... COMPLETED
-09:01:11 Tap on "See an example first"... COMPLETED
-09:01:20 Assert that "Net savings.*" is visible... COMPLETED
-09:03:33 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-09:03:33  > Flow film-sort
-09:03:44 Launch app "app.everything.q7m4x2"... COMPLETED
-09:03:53 Assert that "Bucketwise" is visible... COMPLETED
-09:03:57 Tap on "Bucketwise"... COMPLETED
-09:04:04 Assert that "Net savings.*" is visible... COMPLETED
-09:04:52 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-09:04:55 Scrolling UP until ".* to sort" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-09:05:19 Tap on "Food"... COMPLETED
-09:05:22 Assert that "Undo" is visible... COMPLETED
-09:05:47 Tap on "Undo"... COMPLETED
-09:06:07 Tap on "Skip for now"... COMPLETED
-09:06:30 Tap on "Fun"... COMPLETED
-09:07:48 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-09:07:56 Tap on "Food.*left of.*"... COMPLETED
-09:07:57 Assert that "Edit this group" is visible... COMPLETED
-09:08:01 Tap on "Corner Coffee.*"... COMPLETED
-09:08:02 Assert that "Paid from.*" is visible... COMPLETED
-09:08:05 Tap on "Close"... COMPLETED
-09:08:10 Tap on "Edit this group"... COMPLETED
-09:08:12 Assert that "Planned each month" is visible... COMPLETED
-09:08:17 Tap on "Planned each month"... COMPLETED
-09:08:22 Tap on "Done"... COMPLETED
-09:08:27 Tap on "Cancel"... COMPLETED
-09:08:40 Tap on "Close"... COMPLETED
-09:09:11 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-09:09:42 Tap on "Calendar", Right of "Budget"... COMPLETED
-09:10:12 Swipe from (50%, 80%) to (50%, 45%) in 900 ms... COMPLETED
-09:10:34 Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-09:10:58 Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-09:11:13 Tap on "Plan"... COMPLETED
-09:11:16 Tap on "More for Rainy day"... COMPLETED
-09:11:25 Tap on "Edit"... COMPLETED
-09:11:26 Assert that "Edit goal" is visible... COMPLETED
-09:11:29 Tap on "Cancel"... COMPLETED
-09:11:34 Tap on "Accounts"... COMPLETED
-09:11:36 Tap on "Checking.*"... COMPLETED
-09:11:37 Assert that "Close" is visible... COMPLETED
-09:11:39 Tap on "Close"... COMPLETED
+09:35:32 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+09:35:32  > Flow example
+09:37:01 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+09:37:13 Assert that "Bucketwise" is visible... COMPLETED
+09:37:19 Tap on "Bucketwise"... COMPLETED
+09:37:20 Assert that "See an example first" is visible... COMPLETED
+09:37:23 Wait for animation to end... COMPLETED
+09:37:26 Tap on "See an example first"... COMPLETED
+09:37:30 Assert that "Net savings.*" is visible... COMPLETED
+09:41:32 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+09:41:32  > Flow film-sort
+09:41:47 Launch app "app.everything.q7m4x2"... COMPLETED
+09:42:05 Assert that "Bucketwise" is visible... COMPLETED
+09:42:11 Tap on "Bucketwise"... COMPLETED
+09:42:20 Assert that "Net savings.*" is visible... COMPLETED
+09:42:54 Scrolling DOWN until "Skip for now" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+09:42:57 Scrolling UP until ".* to sort" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+09:43:21 Tap on "Food"... COMPLETED
+09:43:24 Assert that "Undo" is visible... COMPLETED
+09:43:44 Tap on "Undo"... COMPLETED
+09:44:04 Tap on "Skip for now"... COMPLETED
+09:44:26 Tap on "Fun"... COMPLETED
+09:44:29 Assert that "Transport", Right of "Food" is visible... COMPLETED
+09:45:53 Scrolling DOWN until "Food.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+09:46:08 Tap on "Food.*left of.*"... COMPLETED
+09:46:09 Assert that "Edit this group" is visible... COMPLETED
+09:46:14 Tap on "Corner Coffee.*"... COMPLETED
+09:46:15 Assert that "Paid from.*" is visible... COMPLETED
+09:46:20 Tap on "Close"... COMPLETED
+09:46:25 Tap on "Edit this group"... COMPLETED
+09:46:27 Assert that "Planned each month" is visible... COMPLETED
+09:46:30 Tap on "Planned each month"... COMPLETED
+09:46:35 Tap on "Done"... COMPLETED
+09:46:39 Tap on "Cancel"... COMPLETED
+09:46:48 Tap on "Close"... COMPLETED
+09:47:10 Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+09:47:33 Tap on "Calendar", Right of "Budget"... COMPLETED
+09:47:55 Swipe from (50%, 80%) to (50%, 45%) in 900 ms... COMPLETED
+09:48:20 Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+09:48:38 Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+09:48:54 Tap on "Plan"... COMPLETED
+09:48:57 Tap on "More for Rainy day"... COMPLETED
+09:49:03 Tap on "Edit"... COMPLETED
+09:49:04 Assert that "Edit goal" is visible... COMPLETED
+09:49:08 Tap on "Cancel"... COMPLETED
+09:49:12 Tap on "Accounts"... COMPLETED
+09:49:15 Tap on "Checking.*"... COMPLETED
+09:49:15 Assert that "Close" is visible... COMPLETED
+09:49:18 Tap on "Close"... COMPLETED
