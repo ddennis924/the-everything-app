@@ -1,0 +1,13 @@
+name: Once
+on: { push: { branches: [film-month] } }
+permissions: { contents: write, actions: read }
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: pictures-*, merge-multiple: true, path: '${{ runner.temp }}/tour', run-id: 52915672233, github-token: '${{ github.token }}' }
+      - run: bash .github/films.sh "$RUNNER_TEMP/tour"
+      - run: git switch -c film-once && cp "$RUNNER_TEMP"/tour/light/* . && git add -f film-month.mp4 log.txt && git -c user.name=films -c user.email=films@users.noreply.github.com commit -qm film && git push -f origin film-once

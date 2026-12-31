@@ -206,7 +206,7 @@ jobs:
     if: ${{ !cancelled() && inputs.to == 'simulator' && needs.tour.result != 'skipped' }}
     needs: [javascript, tour]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -216,6 +216,8 @@ jobs:
           pattern: pictures-*
           merge-multiple: true
           path: ${{ runner.temp }}/tour
+      # GitHub keeps no file above 100 MB, and a film of moving water is far bigger.
+      - run: bash .github/films.sh "$RUNNER_TEMP/tour"
       - run: bash .github/pictures.sh tour "$RUNNER_TEMP/tour"
 
   # Sends a real update to a simulated iPhone, and one that can't start. Only worth it when the part that takes updates changed.
