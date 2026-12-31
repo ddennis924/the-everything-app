@@ -1,61 +1,4 @@
-05:27:41 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:27:41  > Flow parts
-05:27:46 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
-05:28:08   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-05:28:17   Assert that "Bucketwise" is visible... COMPLETED
-05:28:18   Take screenshot pictures/01-home... COMPLETED
-05:28:21   Wait for animation to end... COMPLETED
-05:28:28   Tap on "Ask or change anything"... COMPLETED
-05:28:28   Assert that (Optional) "Ask anything.*" is visible... COMPLETED
-05:28:28   Run flow when "Ask anything.*" is not visible...
-05:28:35   Run flow when "Ask anything.*" is not visible... SKIPPED
-05:28:35   Assert that "Ask anything.*" is visible... COMPLETED
-05:28:35   Take screenshot pictures/01-ask... COMPLETED
-05:28:38   Tap on "Close"... COMPLETED
-05:28:41   Tap on "Bucketwise"... COMPLETED
-05:28:41   Assert that "See an example first" is visible... COMPLETED
-05:28:43   Wait for animation to end... COMPLETED
-05:28:44   Tap on "See an example first"... COMPLETED
-05:28:53   Assert that "Net savings.*" is visible... COMPLETED
-05:28:54   Take screenshot pictures/02-month... COMPLETED
-05:28:58   Tap on "Housing.*"... COMPLETED
-05:28:59   Assert that "Housing.*" is visible... COMPLETED
-05:28:59   Take screenshot pictures/02-month-housing... COMPLETED
-05:29:03   Tap on "Close"... COMPLETED
-05:29:35   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-05:29:36   Take screenshot pictures/03-month-budget... COMPLETED
-05:29:43   Tap on "Food.*left of.*"... COMPLETED
-05:29:47   Tap on "Edit this group"... COMPLETED
-05:29:48   Assert that "Planned each month" is visible... COMPLETED
-05:29:48   Take screenshot pictures/04-group... COMPLETED
-05:29:52   Tap on "Planned each month"... COMPLETED
-05:29:53   Take screenshot pictures/04-group-typing... COMPLETED
-05:29:57   Tap on "Name"... COMPLETED
-05:29:58   Press Enter key... COMPLETED
-05:29:58   Take screenshot pictures/04-group-typed... COMPLETED
-05:30:02   Tap on "Cancel"... COMPLETED
-05:30:05   Tap on "Close"... COMPLETED
-05:30:12   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-05:30:20   Tap on "Calendar", Right of "Budget"... COMPLETED
-05:30:25   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
-05:30:33   Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-05:30:33   Take screenshot pictures/05-calendar... COMPLETED
-05:30:41   Tap on "Earlier month"... COMPLETED
-05:30:44   Assert that "Later month", enabled is visible... COMPLETED
-05:30:45   Wait for animation to end... COMPLETED
-05:30:45   Take screenshot pictures/05-calendar-earlier... COMPLETED
-05:30:50   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-05:30:53   Assert that "All of .*" is not visible... COMPLETED
-05:30:54   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
-05:30:54   Take screenshot pictures/05-calendar-day... COMPLETED
-05:30:58   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-05:30:59   Assert that "All of .*" is visible... COMPLETED
-05:31:00   Take screenshot pictures/06-earlier-month... COMPLETED
-05:31:03   Tap on "Later month"... COMPLETED
-05:31:05   Assert that "The stronger the color.*" is visible... COMPLETED
-05:31:05   Take screenshot pictures/06-later-month... COMPLETED
-05:31:05 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
-05:31:05 Take screenshot pictures/done-1-month... COMPLETED
+light: 2-sort already passed on this app, run 52906979166
 05:31:05 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml...
 05:31:18   Launch app "app.everything.q7m4x2"... COMPLETED
 05:31:29   Assert that "Bucketwise" is visible... COMPLETED
@@ -76,6 +19,7 @@
 05:32:29   Tap on "Close"... COMPLETED
 05:32:29 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml... COMPLETED
 05:32:29 Take screenshot pictures/done-2-sort... COMPLETED
+light: 3-plan already passed on this app, run 52906979166
 05:32:29 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml...
 05:32:39   Launch app "app.everything.q7m4x2"... COMPLETED
 05:32:50   Assert that "Bucketwise" is visible... COMPLETED
@@ -93,6 +37,7 @@
 05:33:15   Tap on "Cancel"... COMPLETED
 05:33:15 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml... COMPLETED
 05:33:15 Take screenshot pictures/done-3-plan... COMPLETED
+light: 4-accounts already passed on this app, run 52906979166
 05:33:15 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
 05:33:23   Launch app "app.everything.q7m4x2"... COMPLETED
 05:33:32   Assert that "Bucketwise" is visible... COMPLETED
@@ -114,6 +59,7 @@
 05:34:02   Tap on "Close"... COMPLETED
 05:34:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
 05:34:02 Take screenshot pictures/done-4-accounts... COMPLETED
+light: 5-link already passed on this app, run 52906979166
 05:34:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml...
 05:34:11   Launch app "app.everything.q7m4x2"... COMPLETED
 05:34:25   Assert that "Bucketwise" is visible... COMPLETED
@@ -134,65 +80,7 @@
 05:34:52   Assert that "Everything" is visible... COMPLETED
 05:34:52 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml... COMPLETED
 05:34:52 Take screenshot pictures/done-5-link... COMPLETED
-05:34:52 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
-05:34:56   Launch app "app.everything.q7m4x2"... COMPLETED
-05:35:06   Assert that "Bucketwise" is visible... COMPLETED
-05:35:06   Take screenshot pictures/31-home... COMPLETED
-05:35:09   Tap on "Bucketwise"... COMPLETED
-05:35:12   Assert that "Net savings.*" is visible... COMPLETED
-05:35:12   Take screenshot pictures/31-month-ask... COMPLETED
-05:35:18   Tap on "Ask"... COMPLETED
-05:35:19   Assert that "Connect Claude" is visible... COMPLETED
-05:35:19   Take screenshot pictures/32-ask-no-key... COMPLETED
-05:35:23   Tap on "Connect Claude"... COMPLETED
-05:35:26   Tap on "Claude key"... COMPLETED
-05:35:28   Input text test-key... COMPLETED
-05:35:28   Take screenshot pictures/33-ask-key... COMPLETED
-05:35:34   Tap on "Save"... COMPLETED
-05:35:35   Assert that "Your question.*" is visible... COMPLETED
-05:35:38   Wait for animation to end... COMPLETED
-05:35:38   Take screenshot pictures/34-ask-empty... COMPLETED
-05:35:46   Tap on "Your question.*"... COMPLETED
-05:35:49   Input text How much did I spend on food?... COMPLETED
-05:35:50   Assert that "How much did I spend on food." is visible... COMPLETED
-05:35:51   Take screenshot pictures/35-ask-typing... COMPLETED
-05:36:01   Tap on "Send"... COMPLETED
-05:36:02   Assert that "You spent .* on food.*" is visible... COMPLETED
-05:36:03   Take screenshot pictures/36-ask-answer... COMPLETED
-05:36:09   Tap on "Your question.*"... COMPLETED
-05:36:12   Input text Lower Food to $450 a month... COMPLETED
-05:36:13   Assert that "Lower Food to .450 a month" is visible... COMPLETED
-05:36:21   Tap on "Send"... COMPLETED
-05:36:23   Assert that "Make this change" is visible... COMPLETED
-05:36:25   Wait for animation to end... COMPLETED
-05:36:25   Take screenshot pictures/37-ask-change... COMPLETED
-05:36:28   Tap on "Make this change"... COMPLETED
-05:36:29   Assert that "Changed" is visible... COMPLETED
-05:36:33   Tap on "Undo"... COMPLETED
-05:36:34   Assert that "Undone" is visible... COMPLETED
-05:36:38   Tap on "Your question.*"... COMPLETED
-05:36:45   Input text Are you busy?... COMPLETED
-05:36:46   Assert that "Are you busy." is visible... COMPLETED
-05:36:53   Tap on "Send"... COMPLETED
-05:36:54   Assert that "Try again|Hello from the test." is visible... COMPLETED
-05:36:57   Wait for animation to end... COMPLETED
-05:36:57   Take screenshot pictures/38-ask-again... COMPLETED
-05:36:57   Run flow when "Try again" is visible...
-05:37:04     Tap on "Try again"... COMPLETED
-05:37:04   Run flow when "Try again" is visible... COMPLETED
-05:37:05   Assert that "Hello from the test." is visible... COMPLETED
-05:37:09   Tap on "Start over"... COMPLETED
-05:37:10   Assert that "Lower Food to .*" is visible... COMPLETED
-05:37:14   Tap on "Ask settings"... COMPLETED
-05:37:18   Tap on "Remove key"... COMPLETED
-05:37:27   Wait for animation to end... COMPLETED
-05:37:32   Tap on "Remove"... COMPLETED
-05:37:33   Assert that "Remove key" is not visible... COMPLETED
-05:37:35   Wait for animation to end... COMPLETED
-05:37:40   Tap on "Ask|Back"... COMPLETED
-05:37:41   Assert that "Connect Claude" is visible... COMPLETED
-05:37:41 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
-05:37:41 Take screenshot pictures/done-5b-ask... COMPLETED
+light: 6-save already passed on this app, run 52906979166
 05:37:41 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml...
 05:37:48   Launch app "app.everything.q7m4x2"... COMPLETED
 05:37:58   Assert that "Bucketwise" is visible... COMPLETED
@@ -275,6 +163,7 @@
 05:41:38   Assert that "More for Bike" is not visible... COMPLETED
 05:41:39 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml... COMPLETED
 05:41:39 Take screenshot pictures/done-6-save... COMPLETED
+light: 7-mine already passed on this app, run 52906979166
 05:41:39 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml...
 05:41:46   Launch app "app.everything.q7m4x2"... COMPLETED
 05:41:57   Assert that "Bucketwise" is visible... COMPLETED
@@ -323,6 +212,7 @@
 05:43:36   Assert that "Left to save each month" is visible... COMPLETED
 05:43:36 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml... COMPLETED
 05:43:37 Take screenshot pictures/done-7-mine... COMPLETED
+light: 90-builder already passed on this app, run 52906979166
 05:43:37 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
 05:43:42   Launch app "app.everything.q7m4x2"... COMPLETED
 05:43:50   Assert that "Builder" is visible... COMPLETED
@@ -474,3 +364,126 @@
 05:47:33   Assert that "Tapped 2" is visible... COMPLETED
 05:47:33 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... COMPLETED
 05:47:33 Take screenshot pictures/done-90-builder... COMPLETED
+06:10:42 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:10:42  > Flow parts
+06:10:48 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
+06:11:39   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+06:11:51   Assert that "Bucketwise" is visible... COMPLETED
+06:11:52   Take screenshot pictures/01-home... COMPLETED
+06:11:55   Wait for animation to end... COMPLETED
+06:12:05   Tap on "Ask or change anything"... COMPLETED
+06:12:06   Assert that (Optional) "Ask anything.*" is visible... COMPLETED
+06:12:06   Run flow when "Ask anything.*" is not visible...
+06:12:13   Run flow when "Ask anything.*" is not visible... SKIPPED
+06:12:13   Assert that "Ask anything.*" is visible... COMPLETED
+06:12:14   Take screenshot pictures/01-ask... COMPLETED
+06:12:18   Tap on "Close"... COMPLETED
+06:12:21   Tap on "Bucketwise"... COMPLETED
+06:12:22   Assert that "See an example first" is visible... COMPLETED
+06:12:24   Wait for animation to end... COMPLETED
+06:12:26   Tap on "See an example first"... COMPLETED
+06:12:41   Assert that "Net savings.*" is visible... COMPLETED
+06:12:42   Take screenshot pictures/02-month... COMPLETED
+06:12:47   Tap on "Housing.*"... COMPLETED
+06:12:48   Assert that "Housing.*" is visible... COMPLETED
+06:12:48   Take screenshot pictures/02-month-housing... COMPLETED
+06:12:51   Tap on "Close"... COMPLETED
+06:13:23   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+06:13:23   Take screenshot pictures/03-month-budget... COMPLETED
+06:13:30   Tap on "Food.*left of.*"... COMPLETED
+06:13:33   Tap on "Edit this group"... COMPLETED
+06:13:36   Assert that "Planned each month" is visible... COMPLETED
+06:13:37   Take screenshot pictures/04-group... COMPLETED
+06:13:40   Tap on "Planned each month"... COMPLETED
+06:13:40   Take screenshot pictures/04-group-typing... COMPLETED
+06:13:44   Tap on "Name"... COMPLETED
+06:13:45   Press Enter key... COMPLETED
+06:13:45   Take screenshot pictures/04-group-typed... COMPLETED
+06:13:48   Tap on "Cancel"... COMPLETED
+06:13:51   Tap on "Close"... COMPLETED
+06:13:57   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+06:14:04   Tap on "Calendar", Right of "Budget"... COMPLETED
+06:14:07   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
+06:14:07   Run flow when "Money in" is visible...
+06:14:12     Swipe from (50%, 75%) to (50%, 57%) in 800 ms... COMPLETED
+06:14:12   Run flow when "Money in" is visible... COMPLETED
+06:14:14   Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+06:14:14   Take screenshot pictures/05-calendar... COMPLETED
+06:14:21   Tap on "Earlier month"... COMPLETED
+06:14:23   Assert that "Later month", enabled is visible... COMPLETED
+06:14:25   Wait for animation to end... COMPLETED
+06:14:26   Take screenshot pictures/05-calendar-earlier... COMPLETED
+06:14:30   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+06:14:32   Assert that "All of .*" is not visible... COMPLETED
+06:14:33   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
+06:14:33   Take screenshot pictures/05-calendar-day... COMPLETED
+06:14:37   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+06:14:38   Assert that "All of .*" is visible... COMPLETED
+06:14:38   Take screenshot pictures/06-earlier-month... COMPLETED
+06:14:41   Tap on "Later month"... COMPLETED
+06:14:43   Assert that "The stronger the color.*" is visible... COMPLETED
+06:14:43   Take screenshot pictures/06-later-month... COMPLETED
+06:14:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
+06:14:43 Take screenshot pictures/done-1-month... COMPLETED
+06:14:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
+06:14:50   Launch app "app.everything.q7m4x2"... COMPLETED
+06:14:59   Assert that "Bucketwise" is visible... COMPLETED
+06:15:00   Take screenshot pictures/31-home... COMPLETED
+06:15:02   Tap on "Bucketwise"... COMPLETED
+06:15:05   Assert that "Net savings.*" is visible... COMPLETED
+06:15:05   Take screenshot pictures/31-month-ask... COMPLETED
+06:15:10   Tap on "Ask"... COMPLETED
+06:15:10   Assert that "Connect Claude" is visible... COMPLETED
+06:15:11   Take screenshot pictures/32-ask-no-key... COMPLETED
+06:15:14   Tap on "Connect Claude"... COMPLETED
+06:15:17   Tap on "Claude key"... COMPLETED
+06:15:19   Input text test-key... COMPLETED
+06:15:20   Take screenshot pictures/33-ask-key... COMPLETED
+06:15:24   Tap on "Save"... COMPLETED
+06:15:25   Assert that "Your question.*" is visible... COMPLETED
+06:15:26   Wait for animation to end... COMPLETED
+06:15:26   Take screenshot pictures/34-ask-empty... COMPLETED
+06:15:30   Tap on "Your question.*"... COMPLETED
+06:15:33   Input text How much did I spend on food?... COMPLETED
+06:15:33   Assert that "How much did I spend on food." is visible... COMPLETED
+06:15:34   Take screenshot pictures/35-ask-typing... COMPLETED
+06:15:40   Tap on "Send"... COMPLETED
+06:15:40   Assert that "You spent .* on food.*" is visible... COMPLETED
+06:15:41   Take screenshot pictures/36-ask-answer... COMPLETED
+06:15:46   Tap on "Your question.*"... COMPLETED
+06:15:49   Input text Lower Food to $450 a month... COMPLETED
+06:15:50   Assert that "Lower Food to .450 a month" is visible... COMPLETED
+06:15:55   Tap on "Send"... COMPLETED
+06:15:56   Assert that "Make this change" is visible... COMPLETED
+06:15:58   Wait for animation to end... COMPLETED
+06:15:58   Take screenshot pictures/37-ask-change... COMPLETED
+06:16:00   Tap on "Make this change"... COMPLETED
+06:16:01   Assert that "Changed" is visible... COMPLETED
+06:16:04   Tap on "Undo"... COMPLETED
+06:16:04   Assert that "Undone" is visible... COMPLETED
+06:16:08   Tap on "Your question.*"... COMPLETED
+06:16:10   Input text Are you busy?... COMPLETED
+06:16:10   Assert that "Are you busy." is visible... COMPLETED
+06:16:15   Tap on "Send"... COMPLETED
+06:16:16   Assert that "Try again|Hello from the test." is visible... COMPLETED
+06:16:18   Wait for animation to end... COMPLETED
+06:16:18   Take screenshot pictures/38-ask-again... COMPLETED
+06:16:18   Run flow when "Try again" is visible...
+06:16:23     Tap on "Try again"... COMPLETED
+06:16:23   Run flow when "Try again" is visible... COMPLETED
+06:16:23   Assert that "Hello from the test." is visible... COMPLETED
+06:16:27   Tap on "Start over"... COMPLETED
+06:16:27   Assert that "Lower Food to .*" is visible... COMPLETED
+06:16:31   Tap on "Ask settings"... COMPLETED
+06:16:33   Tap on "Remove key"... COMPLETED
+06:16:39   Wait for animation to end... COMPLETED
+06:16:42   Tap on "Remove"... COMPLETED
+06:16:43   Wait for animation to end... COMPLETED
+06:16:43   Run flow when "You can add it again later." is visible...
+06:16:51   Run flow when "You can add it again later." is visible... SKIPPED
+06:16:53   Assert that "Remove key" is not visible... COMPLETED
+06:16:54   Wait for animation to end... COMPLETED
+06:16:58   Tap on "Ask|Back"... COMPLETED
+06:16:58   Assert that "Connect Claude" is visible... COMPLETED
+06:16:58 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
+06:16:59 Take screenshot pictures/done-5b-ask... COMPLETED
