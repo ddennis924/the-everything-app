@@ -113,9 +113,13 @@ it('takes choices back, as the screens can', () => {
   expect(() => lines(step('save_goal', { goal: goal.name, account: 'None', whole_account: true }))).toThrow(/which account/)
 })
 it('sorts many payments at once, and says it in one line', () => {
-  const some = exampleData(), list = Array.from({ length: 5 }, (_, i) => ({ ...some.transactions[0], id: `e${i}`, name: `E-TRANSFER ***aB${i}`, amount: -10, date: `2026-11-0${i + 1}`, ownCategory: undefined }))
+  const some = exampleData(), list = Array.from({ length: 5 }, (_, i) => ({ ...some.transactions[0], id: `e${i}`, name: `E-TRANSFER ***aB${i}`, amount: -10, category: 'transfer', date: `2026-11-0${i + 1}`, ownCategory: undefined }))
   const { apps } = setup({ ...some, transactions: [...some.transactions, ...list] }), sort = (n: number) => step('sort_payments', { payments: list.slice(0, n).map((t) => t.id), group: 'Other money in' })
-  expect(linesOf(apps, [sort(5)])).toEqual([{ what: 'E-transfer, 5 payments from Nov 1 to Nov 5, $50 in all', was: 'Not chosen by you', now: 'Other money in' }])
+  expect(linesOf(apps, [sort(5)])).toEqual([{ what: 'E-transfer, 5 payments from Nov 1 to Nov 5, $50 in all', was: 'Not sorted yet', now: 'Other money in' }])
+  const food = some.transactions.find((t) => t.category === 'dining' || t.category === 'groceries')!
+  expect(linesOf(apps, [step('sort_payments', { payments: [food.id], group: 'Fun' })])[0]).toMatchObject({ was: 'Food, sorted by the app', now: 'Fun' })
+  make(apps, [step('sort_payments', { payments: [food.id], group: 'Fun' })])
+  expect(linesOf(apps, [step('sort_payments', { payments: [food.id], group: 'Automatic' })])[0]).toMatchObject({ was: 'Fun', now: 'Food, sorted by the app' })
   expect(linesOf(apps, [sort(2)]).map((l) => l.what)).toEqual(['E-transfer, $10 on Nov 1', 'E-transfer, $10 on Nov 2'])
   expect(() => linesOf(apps, [step('sort_payments', { payments: ['e0', 'nope'], group: 'Food' })])).toThrow(/no payment with the id "nope"/)
 })
