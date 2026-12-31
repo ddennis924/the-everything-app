@@ -1,71 +1,39 @@
-07:51:27 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-07:51:27  > Flow parts
-07:51:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-07:52:20   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-07:52:32   Assert that "Bucketwise" is visible... COMPLETED
-07:52:40   Tap on "Bucketwise"... COMPLETED
-07:52:41   Assert that "See an example first" is visible... COMPLETED
-07:52:42   Wait for animation to end... COMPLETED
-07:52:45   Tap on "See an example first"... COMPLETED
-07:52:59   Assert that "Net savings.*" is visible... COMPLETED
-07:52:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-07:52:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml...
-07:53:27   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-07:53:37   Assert that "Builder" is visible... COMPLETED
-07:53:38   Wait for animation to end... COMPLETED
-07:53:42   Tap on "Builder"... COMPLETED
-07:53:42   Assert that "Connect your server" is visible... COMPLETED
-07:53:45   Tap on "Connect your server"... COMPLETED
-07:53:47   Tap on "Code"... COMPLETED
-07:53:53   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-07:53:55   Tap on "Connect"... COMPLETED
-07:53:57   Assert that "Connected" is visible... COMPLETED
-07:54:00   Tap on "Close"... COMPLETED
-07:54:00   Assert that "Talk to Claude" is visible... COMPLETED
-07:54:01   Wait for animation to end... COMPLETED
-07:54:02   Take screenshot pictures/91-voice-start... COMPLETED
-07:54:07   Tap on "What should it do\?.*"... COMPLETED
-07:54:09   Input text Help me water my plants... COMPLETED
-07:54:10   Assert that ".*Help me water my plants.*" is visible... COMPLETED
-07:54:17   Tap on "Send"... COMPLETED
-07:54:17   Assert that "Water the fern" is visible... COMPLETED
-07:54:20   Wait for animation to end... COMPLETED
-07:54:20   Take screenshot pictures/91a-voice-bar... COMPLETED
-07:54:22   Tap on "Talk to Claude"... COMPLETED
-07:54:26   Assert that "Add a counter.*" is visible... COMPLETED
-07:54:26   Take screenshot pictures/91b-voice-heard... COMPLETED
-07:54:32   Assert that "Tap me.*" is visible... COMPLETED
-07:54:32   Assert that "Stop listening" is visible... COMPLETED
-07:54:32   Take screenshot pictures/91c-voice-made... COMPLETED
-07:54:34   Tap on "Stop listening"... COMPLETED
-07:54:34   Assert that "Talk to Claude" is visible... COMPLETED
-07:54:36   Tap on "Done. Have a look."... COMPLETED
-07:54:37   Wait for animation to end... COMPLETED
-07:54:37   Take screenshot pictures/91d-voice-chat... COMPLETED
-07:54:39   Tap on "Talk to Claude"... COMPLETED
-07:54:39   Assert that "Stop listening" is visible... COMPLETED
-07:54:39   Take screenshot pictures/91e-voice-chat-listens... COMPLETED
-07:54:42   Assert that "Listening. Take your time." is not visible... COMPLETED
-07:54:47   Assert that "Listening. Take your time." is visible... COMPLETED
-07:54:47   Take screenshot pictures/91f-voice-chat-sent... COMPLETED
-07:54:50   Tap on "Stop listening"... COMPLETED
-07:54:50   Assert that "Say what to change.*" is visible... COMPLETED
-07:54:51   Stop app.everything.q7m4x2... COMPLETED
-07:54:56   Launch app "app.everything.q7m4x2"... COMPLETED
-07:55:06   Assert that "Bucketwise" is visible... COMPLETED
-07:55:10   Tap on "Bucketwise"... COMPLETED
-07:56:11   Assert that "Net savings.*" is visible... FAILED
-07:56:12 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml... FAILED
-07:56:19 
-07:56:19 Assertion is false: "Net savings.*" is visible
-07:56:19 
-07:56:19 Assertion '"Net savings.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-07:56:19 
-07:56:19 Possible causes:
-07:56:19 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-07:56:19 - Element may be temporarily unavailable due to loading state
-07:56:19 - This could be a real regression that needs to be addressed
-07:56:19 
-07:56:19 ==== Debug output (logs & screenshots) ====
-07:56:19 
-07:56:19 /Users/runner/.maestro/tests/2026-12-31_075018
+08:01:05 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+08:01:05  > Flow example
+08:01:49 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+08:01:57 Assert that "Bucketwise" is visible... COMPLETED
+08:02:31 Tap on "Bucketwise"... COMPLETED
+08:02:33 Assert that "See an example first" is visible... COMPLETED
+08:02:45 Wait for animation to end... COMPLETED
+08:02:47 Tap on "See an example first"... COMPLETED
+08:02:57 Assert that "Net savings.*" is visible... COMPLETED
+08:04:12 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+08:04:12  > Flow film-month
+08:04:36 Launch app "app.everything.q7m4x2"... COMPLETED
+08:04:48 Assert that "Net savings.*|Bucketwise" is visible... COMPLETED
+08:04:48 Run flow when "Net savings.*" is not visible...
+08:05:05   Tap on "Bucketwise"... COMPLETED
+08:05:05 Run flow when "Net savings.*" is not visible... COMPLETED
+08:05:08 Assert that "Net savings.*" is visible... COMPLETED
+08:05:32 Swipe from (50%, 75%) to (50%, 35%) in 1200 ms... COMPLETED
+08:05:50 Swipe from (50%, 75%) to (50%, 25%) in 150 ms... COMPLETED
+08:06:08 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+08:06:26 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
+08:06:37 Tap on "Housing.*"... COMPLETED
+08:06:58 Assert that "Close" is visible... COMPLETED
+08:07:09 Tap on "Close"... COMPLETED
+08:07:26 Tap on "Earlier month"... COMPLETED
+08:07:29 Assert that "Later month", enabled is visible... COMPLETED
+08:07:47 Tap on "Later month"... COMPLETED
+08:08:00 Tap on "Plan"... COMPLETED
+08:08:04 Tap on "Income"... COMPLETED
+08:08:09 Tap on "Accounts"... COMPLETED
+08:08:22 Tap on "Month"... COMPLETED
+08:08:35 Tap on "Ask.*"... COMPLETED
+08:08:36 Assert that "Ask anything.*" is visible... COMPLETED
+08:08:47 Tap on "Close"... COMPLETED
+08:08:50 Assert that "Net savings.*" is visible... COMPLETED
+08:09:01 Tap on "All apps"... COMPLETED
+08:09:02 Assert that "Ask or change anything" is visible... COMPLETED
+08:09:04 Tap on "Bucketwise"... COMPLETED
+08:09:07 Assert that "Net savings.*" is visible... COMPLETED
