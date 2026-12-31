@@ -82,10 +82,20 @@ appId: app.everything.q7m4x2
 - extendedWaitUntil:
     visible: Bucketwise
     timeout: 60000
-- tapOn: Bucketwise
+- tapOn:
+    text: Bucketwise
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 90000
+- waitForAnimationToEnd
+- tapOn:
+    text: See an example first
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Net savings.*
     timeout: 60000
+- waitForAnimationToEnd
 - tapOn: Ask
 - tapOn: Connect Claude
 - tapOn: Claude key
