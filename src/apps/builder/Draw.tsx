@@ -78,7 +78,7 @@ export function Draw({ of, paper, onSend, onClose }: { of: string; paper: Paper;
             >
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 {uri && <Image source={{ uri }} style={StyleSheet.absoluteFill} />}
-                <Svg width={box.width} height={box.height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
+                <Svg style={StyleSheet.absoluteFill} width={box.width} height={box.height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
                   {drawn(marks).map((m, i) => ('path' in m
                     ? <Path key={i} d={m.path} stroke={m.color} strokeWidth={THICK} strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     : [<Circle key={i} cx={m.at[0]} cy={m.at[1]} r={DOT} fill={m.color} />, <Text key={`${i} label`} x={m.at[0]} y={m.at[1] + 5.5} fontSize={16} fontWeight="bold" fill="#ffffff" textAnchor="middle">{m.label}</Text>]))}

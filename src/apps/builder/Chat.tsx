@@ -53,7 +53,7 @@ function Working({ app: { busy, steps = [], part, since } }: { app: Open }) {
 function Sent({ folder, id, n }: { folder: string; id: number; n: number }) {
   const c = useColors(), uri = useStore(photos)[photoKey(folder, id, n)], state = useStore(line)
   useEffect(() => { if (!uri && state === 'open') send({ type: 'photo', folder, id, n }) }, [uri, state, folder, id, n])
-  return uri ? <Image accessibilityLabel="A photo you sent" source={{ uri }} style={s.photo} /> : <View style={[s.photo, { backgroundColor: c.fill }]} />
+  return uri ? <Image accessibilityLabel="A photo you sent" source={{ uri }} style={[s.photo, { borderColor: c.line }]} /> : <View style={[s.photo, { borderColor: c.line, backgroundColor: c.fill }]} />
 }
 
 function Little({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress: () => void }) {
@@ -233,7 +233,7 @@ const s = StyleSheet.create({
   little: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 26 },
   mine: { alignItems: 'flex-end', gap: 6 },
   sent: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 },
-  photo: { width: 108, height: 108, borderRadius: 18, borderCurve: 'continuous' },
+  photo: { width: 116, height: 168, borderRadius: 18, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
   said: { maxWidth: '85%', borderRadius: 20, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 9 },
   answers: { gap: 8 },
   answer: { minHeight: 48, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center' },
