@@ -8,8 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Which version to send. Empty for the newest. To go back, name an older one
+        description: Which version to send. Empty for the newest. To go back, name an older one and tick back
         default: ''
+      back:
+        description: Go back, so what was sent later comes off the phone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,12 +32,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { ref: '${{ inputs.commit }}', fetch-depth: 0 }
+      # Two people can work on it at once. Neither may take the other's work off the phone without knowing.
+      - if: ${{ !inputs.back }}
+        run: |
+          last=$(git tag -l 'update-*' --sort=-creatordate | head -1)
+          [ -n "$last" ] || exit 0
+          # What was sent last counts only for what it changed in the app itself. An older version may not have the script.
+          git show "$GITHUB_SHA:tools/app.sh" > "$RUNNER_TEMP/app.sh"
+          sent=$(bash "$RUNNER_TEMP/app.sh" "$last") base=$(git merge-base "$last" HEAD)
+          [ -n "$sent" ] && [ "$(bash "$RUNNER_TEMP/app.sh" "$base")" = "$sent" ] || { echo "::error::This version doesn't have what was sent last ($last, $(git rev-parse --short "$last^{commit}")), so it would take that off the phone. Merge it first and test the two together. To go back on purpose, add -f back=true."; exit 1; }
       - id: waits
         if: github.event_name == 'push'
         run: |
           files=$(bash tools/needs-tour.sh | tr '\n' ' ')
+          why='The iPhone test comes first, because of'
+          last=$(git tag -l 'update-*' --sort=-creatordate | head -1)
+          # The phone has nothing to fetch when only the tests, the tools or a text changed.
+          if [ -n "$last" ] && [ "$(bash tools/app.sh)" = "$(bash tools/app.sh "$last")" ]; then files=$last why='The app is the same as in'; fi
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          [ -z "$files" ] || echo "::notice::Not sent by itself. The iPhone test comes first, because of: ${files:0:300}"
+          [ -z "$files" ] || echo "::notice::Not sent by itself. $why: ${files:0:300}"
       - uses: actions/setup-node@v7
         if: steps.waits.outputs.files == ''
         with: { node-version: 22, cache: npm }

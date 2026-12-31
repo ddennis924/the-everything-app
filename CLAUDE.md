@@ -101,7 +101,7 @@ New code reaches the phone without TestFlight, through Expo Updates. `.github/wo
 
 - **Single apps go by themselves.** When a push to `main` changes only those, the same checks run on that commit and then it is sent. `tools/needs-tour.sh` says what holds a version back.
 - **Bucketwise, the builder and shared code wait.** Pass the simulator tour on that commit first, then run the workflow by hand: `gh workflow run update.yml`.
-- **To go back,** run it with `-f commit=<an older commit>`, with its full name, because a short one fails. It is sent as the newest version.
+- **To go back,** run it with `-f commit=<an older commit> -f back=true`, with its full name, because a short one fails. Without `back`, a version that lacks what was sent last is refused, so two sessions can't undo each other's work. A push that doesn't change the app isn't sent. It is sent as the newest version.
 - **An update fits only the native part it was made for.** `tools/native.sh` names it, and every TestFlight build leaves a tag with that name. A new package with native code, a permission text or anything else in `app.json` needs a new TestFlight build before the next update. Try to bundle such changes.
 - The phone fetches new code when the app opens and runs it at the next start, or when you come back after half an hour. `fetchNewest` and `startNewest` in `src/kit/updates.ts` do it at once.
 - If new code can't start, the phone goes back to the version before it. That doesn't catch a wrong number.
