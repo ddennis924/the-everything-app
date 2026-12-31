@@ -2,6 +2,7 @@ import { AppState } from 'react-native'
 import { ears as phone, type Ears } from './ears'
 import { tick } from './feel'
 import { createStore } from './store'
+import { tidied } from './tidy'
 
 // Talking instead of typing. You talk as you would to a person, pauses and all. Nothing goes until you press send, and then it stops listening.
 
@@ -48,7 +49,10 @@ export async function sendSaid() {
   await Promise.race([sound.settle().catch(() => {}), new Promise((r) => setTimeout(r, 1000))])
   await new Promise((r) => setTimeout(r, 100))
   if (mine !== now) return
-  const text = stopListening(), went = send(text)
+  const text = await tidied(join(sure, maybe), sound.tidy)
+  if (mine !== now) return
+  stopListening()
+  const went = send(text)
   if (went === true) return
   lose(text)
   change({ problem: went })

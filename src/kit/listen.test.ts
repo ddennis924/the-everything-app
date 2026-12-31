@@ -3,7 +3,7 @@ import type { Ears, On } from './ears'
 import { calm, FORGOTTEN, listen, listening, loud, sendSaid, stopListening } from './listen'
 
 let on: On, sent: string[], lost: string[], answer: true | string, final: () => void, may: boolean
-const ears: Ears = { allowed: async () => may, start: async (o) => { on = o }, settle: async () => final(), stop: vi.fn() }
+const ears: Ears = { allowed: async () => may, start: async (o) => { on = o }, settle: async () => final(), tidy: async () => '', stop: vi.fn() }
 const begin = () => listen('here', (t) => { if (answer === true) sent.push(t); return answer }, (t) => lost.push(t), ears)
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 beforeEach(() => { vi.useFakeTimers(); sent = []; lost = []; answer = true; final = () => {}; may = true })

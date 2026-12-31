@@ -8,4 +8,4 @@ export const TOOLBOX = [
   'expo-location', 'expo-notifications', 'expo-sensors', 'expo-symbols', 'expo-video', 'expo-web-browser',
 ] as const
 /** Kit files that belong to the wrapper or open a door an app has no business with. */
-export const NOT_FOR_APPS = ['secrets', 'storage', 'updates', 'ears', 'listen', 'standin', 'Hearing']
+export const NOT_FOR_APPS = ['secrets', 'storage', 'updates', 'ears', 'listen', 'standin', 'tidy', 'Hearing']

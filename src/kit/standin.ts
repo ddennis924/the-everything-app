@@ -14,5 +14,6 @@ export const standIn: Ears = {
     later(5400, (o) => { o.loud(0); o.words('Add a counter.', false) })
   },
   settle: async () => on?.words('Add a counter.', true),
+  tidy: async () => '',
   stop() { on = null; timers.forEach(clearTimeout) },
 }
