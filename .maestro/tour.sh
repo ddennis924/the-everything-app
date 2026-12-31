@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 look=$1 out=$PWD/tour/$1 passed=$PWD/passed/$1 now=${RUNNER_TEMP:-/tmp}/now
 mkdir -p "$out" "$passed"
 # Not a part of the tour: it films how things move, which the tour can't show, because its phone has Reduce Motion on.
-case "${ONLY:-}" in film|film-month)
+case "${ONLY:-}" in film|film-*)
   if [ "${2:-}" = left ]; then echo "$ONLY"; exit 0; fi
   exec bash .maestro/film.sh "$out" "$ONLY" ;;
 esac

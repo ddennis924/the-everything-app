@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Films the app with everything moving: the builder's chat, or Bucketwise with film-month. Needs PHONE and RUNNER_TEMP. ONLY=film or ONLY=film-month in the workflow runs it.
-#   bash .maestro/film.sh <folder> [film|film-month]
+# Films the app with everything moving: the builder's chat, or Bucketwise with film-month and film-sort. Needs PHONE and RUNNER_TEMP. ONLY=film-month in the workflow runs that one.
+#   bash .maestro/film.sh <folder> [film|film-month|film-sort]
 set -uo pipefail
 out=$1 what=${2:-film}
 start=.maestro/film-start.yaml; [ $what = film ] || start=.maestro/example.yaml
