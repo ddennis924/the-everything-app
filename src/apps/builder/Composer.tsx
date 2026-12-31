@@ -4,6 +4,8 @@ import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, 
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { tick } from '../../kit/feel'
+import { Hearing } from '../../kit/Hearing'
+import { listening, sendSaid } from '../../kit/listen'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, Glyph, Meter, Row, SwitchRow } from '../../kit/ui'
@@ -12,6 +14,7 @@ import type { Paper } from './Draw'
 import { live, type More } from './link'
 import { pick } from './photos'
 import { store } from './store'
+import { earFor, stopTalking, talk } from './talk'
 import { change, MOST, post, unsent, unsentFor } from './unsent'
 import { Words } from './Write'
 
@@ -52,13 +55,16 @@ function Tile({ icon, label, onPress }: { icon: SFSymbol; label: string; onPress
 }
 
 /** A box to type in, with what Claude's own app has under it: more to add, a pen, which Claude works, and a send button that becomes a stop button while it does. */
-export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, onDraw, onVersions }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onDraw: (on: Paper) => void; onVersions?: () => void }) {
+export function Composer({ of = '', hint, busy, still, full, onSend, onStop, onScreen, onDraw, onVersions }: { /** The app it is about. */ of?: string; hint: string; busy?: boolean; /** Out of sight, so nothing moves. */ still?: boolean; /** How full the conversation is. */ full?: number; /** False keeps what you typed. */ onSend: (text: string, more: More) => boolean; onStop?: () => void; /** Takes a picture of the app. */ onScreen?: () => Promise<string>; onDraw: (on: Paper) => void; onVersions?: () => void }) {
   const c = useColors(), { can } = useStore(live), { text, photos, plan } = unsentFor(useStore(unsent), of)
   const [more, setMore] = useState(false), [wait, setWait] = useState(false), [problem, setProblem] = useState('')
-  const some = Boolean(text.trim() || photos.length), stops = Boolean(busy && !some)
+  const l = useStore(listening), mine = l.for === earFor(of), talks = mine && l.on !== 'off'
+  const some = Boolean(text.trim() || photos.length || (talks && l.text)), stops = Boolean(busy && !some)
   const go = () => {
     if (stops) return onStop?.()
     if (!some) return
+    // What you just said goes with it.
+    if (talks && l.text) return void sendSaid()
     if (!post(of, onSend)) return setProblem('Not connected right now. Your words are still here.')
     tick()
     setProblem('')
@@ -66,6 +72,7 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
     // The keyboard makes room, so you see your app change.
     Keyboard.dismiss()
   }
+  const hear = () => { tick(); setProblem(''); setMore(false); Keyboard.dismiss(); talk(of, onSend) }
   const run = async (what: () => Promise<void>) => {
     if (wait) return
     setProblem('')
@@ -87,7 +94,7 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
           <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={s.photos}>
             {photos.map((p, i) => (
               <View key={i}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}`} accessibilityHint="Draws on it" onPress={() => onDraw({ picture: p, at: i })}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}`} accessibilityHint="Draws on it" onPress={() => { stopTalking(of); onDraw({ picture: p, at: i }) }}>
                   <Image source={{ uri: `data:image/jpeg;base64,${p}` }} style={[s.photo, { borderColor: c.line }]} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Take photo ${i + 1} away`} hitSlop={10} onPress={() => change(of, { photos: photos.filter((_, j) => j !== i) })} style={[s.off, { backgroundColor: c.ink }]}><Glyph name="xmark" size={9} color={c.page} /></Pressable>
@@ -95,9 +102,10 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
             ))}
           </ScrollView>
         )}
-        <Words of={of} hint={hint} onFocus={() => setMore(false)} onSubmit={go} />
+        {talks ? <Hearing before={text} still={still} /> : <Words of={of} hint={hint} onFocus={() => setMore(false)} onSubmit={go} />}
         <View style={s.under}>
-          {extras && (
+          {talks && <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" hitSlop={6} onPress={() => { tick(); stopTalking(of) }} style={({ pressed }) => [s.round, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}><Glyph name="xmark" size={16} color={c.ink} /></Pressable>}
+          {extras && !talks && (
             <>
               <Pressable accessibilityRole="button" accessibilityLabel={more ? 'Less' : 'Add'} hitSlop={6} onPress={() => { Keyboard.dismiss(); setProblem(''); setMore(!more) }} style={({ pressed }) => [s.round, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}>
                 {wait ? <ActivityIndicator size="small" /> : <Glyph name={more ? 'xmark' : 'plus'} size={16} color={c.ink} />}
@@ -116,13 +124,18 @@ export function Composer({ of = '', hint, busy, full, onSend, onStop, onScreen, 
             </Pressable>
           )}
           <View style={s.grow} />
-          {can.includes('model') && <Model />}
-          <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: !stops && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
+          {can.includes('model') && !talks && <Model />}
+          {!talks && !text.trim() && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Talk to Claude" hitSlop={4} onPress={hear} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.pale : c.tint }, pressed && { opacity: 0.6 }]}>
+              <Glyph name="waveform" size={17} color={some || stops ? c.ink : c.page} />
+            </Pressable>
+          )}
+          {(some || stops || talks) && <Pressable accessibilityRole="button" accessibilityLabel={stops ? 'Stop' : 'Send'} accessibilityState={{ disabled: !stops && !some }} hitSlop={8} onPress={go} style={({ pressed }) => [s.round, { backgroundColor: some || stops ? c.tint : c.pale }, pressed && { opacity: 0.6 }]}>
             <Glyph name={stops ? 'stop.fill' : 'arrow.up'} size={16} color={some || stops ? c.page : c.faint} />
-          </Pressable>
+          </Pressable>}
         </View>
       </View>
-      {problem !== '' && <Body small soft style={s.problem}>{problem}</Body>}
+      {(problem || (mine && l.problem)) !== '' && <Body small soft style={s.problem}>{problem || l.problem}</Body>}
       {more && (
         <Animated.View entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} style={s.more}>
           {room && (

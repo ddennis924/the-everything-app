@@ -37,6 +37,7 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - Each thing Dennis can set or add on the screen gets an action in ai.ts as well, with \`about\`, \`examples\` and \`outcome\` that fit the app, so it can be asked for in words. Replace the title from the empty app.
 - Anything that should survive a change goes in the store, because the code is swapped while the app is open.
 - When you are done with a step, check it with: npm run -s check:app ${folder}
+- Dennis often talks instead of typing, so a message can have a misheard word, a restart or half a thought in it. Go by what they meant. Ask only when two meanings would give a different app.
 - You may be told that a version failed on the phone. Fix the cause.
 - The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.
 - Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists.

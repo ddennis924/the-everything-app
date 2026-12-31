@@ -1,15 +1,21 @@
-import { router, useLocalSearchParams, useNavigation } from 'expo-router'
+import { router, useLocalSearchParams, useFocusEffect, useNavigation } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { apps } from '../../apps'
 import { accept, again, asking, canUndo, changes, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
 import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
+import { tick } from '../../kit/feel'
+import { Hearing } from '../../kit/Hearing'
+import { listen, listening, sendSaid, stopListening } from '../../kit/listen'
 import { closeSheet } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, Card, GlassBox, GlassTile, Glyph, Notice, Opening, Screen, TextButton } from '../../kit/ui'
+
+/** What it listens for here. */
+const EAR = 'ask'
 
 /** A conversation about your apps. You see every change before it is made. */
 export default function AskScreen() {
@@ -43,6 +49,22 @@ export default function AskScreen() {
     if (!(await send(question))) setText((t) => t || question)
   }
 
+  // What you typed goes along with the first thing you say.
+  const l = useStore(listening), talks = l.for === EAR && l.on !== 'off', typed = useRef(text)
+  useEffect(() => { typed.current = text }, [text])
+  const keep = (left: string) => { if (left) setText((t) => [t.trim(), left].filter(Boolean).join(' ')) }
+  const hush = () => { if (listening.get().for === EAR) keep(stopListening()) }
+  const talk = () => {
+    tick()
+    Keyboard.dismiss()
+    void listen(EAR, (said) => {
+      if (asking.get().busy) return 'This goes once Claude has answered.'
+      void go([typed.current.trim(), said].filter(Boolean).join(' '))
+      return true
+    }, keep)
+  }
+  useFocusEffect(useCallback(() => () => { if (listening.get().for === EAR) keep(stopListening()) }, []))
+
   return (
     <>
       <Screen
@@ -56,8 +78,9 @@ export default function AskScreen() {
                 <Chip label="Copy and paste with the Claude app" icon="doc.on.doc" onPress={() => router.push({ pathname: '/ask/copy', params: { q: text } })} />
               </>
             )}
-            {empty && hasKey && !text && examples.map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
-            {hasKey && <Composer ref={box} text={text} busy={Boolean(busy)} onChange={setText} onSend={() => void go(text)} />}
+            {empty && hasKey && !text && !talks && examples.map((e) => <Chip key={e} label={e} onPress={() => void go(e)} />)}
+            {l.for === EAR && l.problem !== '' && <Body small soft style={s.why}>{l.problem}</Body>}
+            {hasKey && <Composer ref={box} text={text} said={talks ? l.text : null} busy={Boolean(busy)} onChange={setText} onSend={() => void (talks && l.text ? sendSaid() : go(text))} onTalk={talk} onHush={hush} />}
           </View>
         }
       >
@@ -82,7 +105,7 @@ export default function AskScreen() {
       <Bar
         left={[{ icon: 'xmark', label: 'Close', onPress: closeSheet }]}
         right={[
-          ...(empty ? [] : [{ icon: 'square.and.pencil' as const, label: 'Start over', onPress: () => { startOver(); setText('') } }]),
+          ...(empty ? [] : [{ icon: 'square.and.pencil' as const, label: 'Start over', onPress: () => { hush(); startOver(); setText('') } }]),
           { icon: 'gearshape', label: 'Ask settings', onPress: () => router.push('/ask/settings') },
         ]}
       />
@@ -103,11 +126,11 @@ function Chip({ label, icon, onPress }: { label: string; icon?: 'key' | 'doc.on.
   )
 }
 
-function Composer({ ref, text, busy, onChange, onSend }: { ref: React.Ref<TextInputInstance>; text: string; busy: boolean; onChange: (t: string) => void; onSend: () => void }) {
-  const c = useColors()
+function Composer({ ref, text, said, busy, onChange, onSend, onTalk, onHush }: { ref: React.Ref<TextInputInstance>; text: string; /** What you said so far. Null when it isn't listening. */ said: string | null; busy: boolean; onChange: (t: string) => void; onSend: () => void; onTalk: () => void; onHush: () => void }) {
+  const c = useColors(), talks = said !== null, some = Boolean(text.trim() || said)
   return (
     <GlassBox style={s.box}>
-      <TextInput
+      {talks ? <Hearing before={text} /> : <TextInput
         ref={ref}
         accessibilityLabel="Your question"
         multiline
@@ -119,16 +142,18 @@ function Composer({ ref, text, busy, onChange, onSend }: { ref: React.Ref<TextIn
         onChangeText={onChange}
         onSubmitEditing={busy ? undefined : onSend}
         style={[s.input, { color: c.ink }]}
-      />
-      <Pressable
+      />}
+      {talks && <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" hitSlop={4} onPress={() => { tick(); onHush() }} style={({ pressed }) => [s.send, { backgroundColor: c.pale }, pressed && { opacity: 0.6 }]}><Glyph name="xmark" size={16} color={c.ink} /></Pressable>}
+      {!talks && !some && <Pressable accessibilityRole="button" accessibilityLabel="Talk to Claude" hitSlop={4} onPress={onTalk} style={({ pressed }) => [s.send, { backgroundColor: busy ? c.pale : c.tint }, pressed && { opacity: 0.6 }]}><Glyph name="waveform" size={17} color={busy ? c.ink : c.page} /></Pressable>}
+      {(busy || some) && <Pressable
         accessibilityRole="button"
         accessibilityLabel={busy ? 'Stop' : 'Send'}
         hitSlop={8}
         onPress={() => (busy ? stop() : onSend())}
-        style={({ pressed }) => [s.send, { backgroundColor: text.trim() || busy ? c.tint : c.faint }, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [s.send, { backgroundColor: c.tint }, pressed && { opacity: 0.6 }]}
       >
         <Glyph name={busy ? 'stop.fill' : 'arrow.up'} size={16} color={c.page} />
-      </Pressable>
+      </Pressable>}
     </GlassBox>
   )
 }
@@ -203,6 +228,7 @@ const Change = ({ line: { what, was, now } }: { line: Line }) => (
 const s = StyleSheet.create({
   intro: { gap: 12, paddingTop: 12, paddingLeft: 4, paddingRight: 24 },
   foot: { gap: 10 },
+  why: { paddingHorizontal: 18 },
   chip: { alignSelf: 'flex-start', borderRadius: 22 },
   inChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22, paddingHorizontal: 6 },
   box: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderRadius: 26, borderCurve: 'continuous', paddingLeft: 18, paddingRight: 8, paddingVertical: 8 },

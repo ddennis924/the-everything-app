@@ -49,6 +49,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/apps/<name>/app.ts`: all the wrapper knows about an app. `app.json` beside it has its name, icon, color and bundle ID.
 - `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
+- `src/kit/listen.ts`: talking instead of typing, for any chat. `modules/ears` is its native half, with Apple's speech model, which a simulated iPhone doesn't have. So the tour hears `standin.ts`, and real listening has to be tried on the owner's iPhone.
 - `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
 - `src/apps/builder/`: makes and changes apps by talking, with the app on the screen. `check.ts` reads every draft before `run.ts` runs it, and `tools.ts` is all a draft can reach. Be careful there: these are what keep a draft away from the bank data.

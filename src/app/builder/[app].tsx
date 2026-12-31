@@ -9,6 +9,7 @@ import { Chat, Pill } from '../../apps/builder/Chat'
 import { Draw, type Paper } from '../../apps/builder/Draw'
 import { question } from '../../apps/builder/core'
 import { follow, line, live, lookAt, say, send, useLine, type More } from '../../apps/builder/link'
+import { stopTalking } from '../../apps/builder/talk'
 import { screenOf } from '../../apps/builder/photos'
 import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
@@ -30,6 +31,8 @@ export default function Build() {
   const l = useStore(live), state = useStore(line), app = l.app?.folder === folder ? l.app : null
   const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null), [paper, setPaper] = useState<Paper | null>(null), [trouble, setTrouble] = useState('')
   useFocusEffect(useCallback(() => follow(folder), [folder]))
+  // It only listens while you're here.
+  useFocusEffect(useCallback(() => () => stopTalking(folder), [folder]))
   const card = l.apps?.find((a) => a.folder === folder), name = app?.name ?? card?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
   const problem = l.sorry || trouble || (state === 'open' ? '' : state === 'refused' ? "Your server doesn't accept this iPhone any more. Connect it again." : app ? 'Not connected. You can still use the app.' : '')
   // A question opens the chat by itself, once.
@@ -42,6 +45,7 @@ export default function Build() {
     was.current = busy
   }, [busy]) // eslint-disable-line react-hooks/exhaustive-deps
   const speak = (text: string, more: More) => say(folder, text, more), pen = async () => {
+    stopTalking(folder)
     setTrouble('')
     try { setPaper({ picture: await screenOf(stage) }) } catch (e) { setTrouble((e as Error).message) }
   }
@@ -78,7 +82,7 @@ export default function Build() {
             <View pointerEvents="box-none" style={[s.page, s.over]}>
               {/* The glass bar stays where it is, and the chat slides over it. */}
               <View collapsable={false} pointerEvents={talking ? 'none' : 'box-none'} accessibilityElementsHidden={talking} importantForAccessibility={talking ? 'no-hide-descendants' : 'auto'} style={[s.pill, { paddingBottom: edge }]}>
-                <Pill app={app} problem={problem} covered={talking} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} />
+                <Pill folder={folder} onSend={speak} app={app} problem={problem} covered={talking} onOpen={open} onStop={() => send({ type: 'stop', folder })} onUndo={back} onDraw={l.can.includes('photos') ? () => void pen() : null} />
               </View>
               {(ready || talking) && <Chat folder={folder} app={app} problem={problem} open={talking} top={top} onSend={speak} onStop={() => send({ type: 'stop', folder })} onClose={close} onUndo={back} onLook={lookAt} onScreen={() => screenOf(stage)} onDraw={setPaper} onVersions={versions} />}
             </View>

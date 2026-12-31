@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { tick } from '../../kit/feel'
+import { Ear, hears } from '../../kit/Hearing'
+import { listening, sendSaid } from '../../kit/listen'
 import { useStore } from '../../kit/store'
 import { useColors } from '../../kit/theme'
 import { Body, GlassBox, Glyph } from '../../kit/ui'
@@ -16,6 +18,7 @@ import { lands } from './drag'
 import type { Paper } from './Draw'
 import { line, pending, photoKey, photos, retry, send, type More } from './link'
 import { Words } from './Said'
+import { earFor, stopTalking, talk } from './talk'
 import { putBack } from './unsent'
 import { inShort, lasting, plain } from './words'
 
@@ -116,30 +119,33 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
 }
 
 /** The one thing that floats over your app: what Claude is doing, and Stop or Undo. It opens the chat. */
-export function Pill({ app, problem, covered, onOpen, onStop, onUndo, onDraw }: { app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
+export function Pill({ folder, app, problem, covered, onSend, onOpen, onStop, onUndo, onDraw }: { folder: string; onSend: Doing['onSend']; app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -10 && -dy > Math.abs(dx), onPanResponderGrant: onOpen }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
-  const says = problem || app?.busy || (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting')
-  const button = app?.busy ? { label: 'Stop', onPress: onStop } : old ? { label: 'Undo', onPress: () => onUndo(old.id) } : null
+  // While it listens it shows your words, and then what Claude does with them.
+  const l = useStore(listening), mine = l.for === earFor(folder), talks = mine && l.on !== 'off'
+  const says = (mine && (l.text || l.problem)) || problem || (talks && !app?.busy && !l.sent && hears(l.on)) || app?.busy || (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting')
+  const buttons: { label: string; icon: SFSymbol; onPress: () => void; strong?: boolean }[] = talks
+    ? [...(l.text ? [{ label: 'Send', icon: 'arrow.up' as const, onPress: () => void sendSaid(), strong: true }] : []), { label: 'Stop listening', icon: 'xmark', onPress: () => { tick(); stopTalking(folder) } }]
+    : app ? [
+      ...(onDraw ? [{ label: 'Draw on the app', icon: 'pencil' as const, onPress: onDraw }] : []),
+      ...(app.busy ? [{ label: 'Stop', icon: 'stop.fill' as const, onPress: onStop }] : old ? [{ label: 'Undo', icon: 'arrow.uturn.backward' as const, onPress: () => onUndo(old.id) }] : []),
+      { label: 'Talk to Claude', icon: 'waveform', onPress: () => { tick(); talk(folder, onSend) }, strong: true },
+    ] : []
   return (
     <GlassBox style={s.pill}>
       <View {...pull} style={s.pull}>
         <Pressable accessibilityRole="button" accessibilityLabel={says} accessibilityHint="Opens the chat" onPress={onOpen} style={s.open}>
-          {app?.busy ? <ActivityIndicator size="small" animating={!covered} hidesWhenStopped={false} /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
-          <Body oneLine style={s.says}>{says}</Body>
+          {talks && !(app?.busy && !l.text) ? <Ear size={22} still={covered} /> : app?.busy ? <ActivityIndicator size="small" animating={!covered} hidesWhenStopped={false} /> : <Glyph name="bubble.left.fill" size={18} color={c.tint} />}
+          <Body oneLine={!(talks && l.text)} style={s.says}>{says}</Body>
         </Pressable>
       </View>
-      {app && onDraw && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Draw on the app" hitSlop={4} onPress={onDraw} style={({ pressed }) => [s.pen, { backgroundColor: c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
-          <Glyph name="pencil" size={19} color={c.tint} />
+      {buttons.map(({ label, icon, onPress, strong }) => (
+        <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress} style={({ pressed }) => [s.pen, { backgroundColor: strong ? c.tint : c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
+          <Glyph name={icon} size={18} color={strong ? c.page : c.tint} />
         </Pressable>
-      )}
-      {button && (
-        <Pressable accessibilityRole="button" accessibilityLabel={button.label} hitSlop={6} onPress={button.onPress} style={({ pressed }) => [s.do, { backgroundColor: c.pale }, pressed && { transform: [{ scale: 0.95 }] }]}>
-          <Body bold style={{ color: c.tint }}>{button.label}</Body>
-        </Pressable>
-      )}
+      ))}
     </GlassBox>
   )
 }
@@ -260,7 +266,7 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
           {next.map((o) => <Pressable key={o} accessibilityRole="button" onPress={() => { if (tell(o)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { transform: [{ scale: 0.97 }] }]}><Body small>{o}</Body></Pressable>)}
         </ScrollView>
       )}
-      <Composer key={folder} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
+      <Composer key={folder} still={!open} of={folder} hint={asks ? 'Or say it yourself' : app?.busy ? 'Say what comes next' : 'Say what to change'} busy={Boolean(app?.busy)} full={app?.full} onSend={tell} onStop={onStop} onScreen={onScreen} onDraw={onDraw} onVersions={onVersions} />
       </View>
     </Animated.View>
     </View>
@@ -272,7 +278,6 @@ const s = StyleSheet.create({
   pull: { flex: 1 },
   open: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10 },
   says: { flex: 1 },
-  do: { minHeight: 44, borderRadius: 22, borderCurve: 'continuous', paddingHorizontal: 18, justifyContent: 'center' },
   pen: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   panel: { flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12 },
   all: { flex: 1, justifyContent: 'flex-end' },

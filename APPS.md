@@ -30,7 +30,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 
 ## Rules
 
-- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage` or `updates`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `standin` and `Hearing`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
 - **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
 - **The page fills the whole screen,** under the buttons at the top and, in the builder, a glass bar at the bottom. `Screen` keeps its content clear of both. Without it, use `useSafeAreaInsets`.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.

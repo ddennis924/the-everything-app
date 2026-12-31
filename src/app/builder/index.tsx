@@ -6,6 +6,7 @@ import { Draw, type Paper } from '../../apps/builder/Draw'
 import type { Card } from '../../apps/builder/core'
 import { follow, line, live, start, useLine, type More } from '../../apps/builder/link'
 import { door, store } from '../../apps/builder/store'
+import { stopTalking } from '../../apps/builder/talk'
 import { putBack } from '../../apps/builder/unsent'
 import { openAsk, TabBar } from '../../kit/nav'
 import { useStore } from '../../kit/store'
@@ -45,8 +46,9 @@ export default function Builder() {
   }, [state, wishes])
   // Only when you come back here: this page stays behind the app you open.
   useFocusEffect(useCallback(() => follow(null), []))
+  useFocusEffect(useCallback(() => () => stopTalking(''), []))
 
-  const ask = (t: string, more: More) => { if (state !== 'open') { setProblem("Your server can't be reached right now."); return false } if (busy.current) return false; void make('', t, more); return true }
+  const ask = (t: string, more: More) => { if (line.get() !== 'open') { setProblem("Your server can't be reached right now."); return false } if (busy.current) return false; void make('', t, more); return true }
   const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? []
   return (
     <>
