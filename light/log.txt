@@ -1,39 +1,77 @@
-08:01:05 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-08:01:05  > Flow example
-08:01:49 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-08:01:57 Assert that "Bucketwise" is visible... COMPLETED
-08:02:31 Tap on "Bucketwise"... COMPLETED
-08:02:33 Assert that "See an example first" is visible... COMPLETED
-08:02:45 Wait for animation to end... COMPLETED
-08:02:47 Tap on "See an example first"... COMPLETED
-08:02:57 Assert that "Net savings.*" is visible... COMPLETED
-08:04:12 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-08:04:12  > Flow film-month
-08:04:36 Launch app "app.everything.q7m4x2"... COMPLETED
-08:04:48 Assert that "Net savings.*|Bucketwise" is visible... COMPLETED
-08:04:48 Run flow when "Net savings.*" is not visible...
-08:05:05   Tap on "Bucketwise"... COMPLETED
-08:05:05 Run flow when "Net savings.*" is not visible... COMPLETED
-08:05:08 Assert that "Net savings.*" is visible... COMPLETED
-08:05:32 Swipe from (50%, 75%) to (50%, 35%) in 1200 ms... COMPLETED
-08:05:50 Swipe from (50%, 75%) to (50%, 25%) in 150 ms... COMPLETED
-08:06:08 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
-08:06:26 Swipe from (50%, 30%) to (50%, 85%) in 150 ms... COMPLETED
-08:06:37 Tap on "Housing.*"... COMPLETED
-08:06:58 Assert that "Close" is visible... COMPLETED
-08:07:09 Tap on "Close"... COMPLETED
-08:07:26 Tap on "Earlier month"... COMPLETED
-08:07:29 Assert that "Later month", enabled is visible... COMPLETED
-08:07:47 Tap on "Later month"... COMPLETED
-08:08:00 Tap on "Plan"... COMPLETED
-08:08:04 Tap on "Income"... COMPLETED
-08:08:09 Tap on "Accounts"... COMPLETED
-08:08:22 Tap on "Month"... COMPLETED
-08:08:35 Tap on "Ask.*"... COMPLETED
-08:08:36 Assert that "Ask anything.*" is visible... COMPLETED
-08:08:47 Tap on "Close"... COMPLETED
-08:08:50 Assert that "Net savings.*" is visible... COMPLETED
-08:09:01 Tap on "All apps"... COMPLETED
-08:09:02 Assert that "Ask or change anything" is visible... COMPLETED
-08:09:04 Tap on "Bucketwise"... COMPLETED
-08:09:07 Assert that "Net savings.*" is visible... COMPLETED
+08:10:43 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+08:10:43  > Flow parts
+08:10:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+08:11:23   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+08:11:39   Assert that "Bucketwise" is visible... COMPLETED
+08:11:49   Tap on "Bucketwise"... COMPLETED
+08:11:49   Assert that "See an example first" is visible... COMPLETED
+08:11:51   Wait for animation to end... COMPLETED
+08:11:53   Tap on "See an example first"... COMPLETED
+08:11:58   Assert that "Net savings.*" is visible... COMPLETED
+08:11:58 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+08:11:58 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml...
+08:12:21   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+08:12:34   Assert that "Builder" is visible... COMPLETED
+08:12:38   Wait for animation to end... COMPLETED
+08:12:43   Tap on "Builder"... COMPLETED
+08:12:43   Assert that "Connect your server" is visible... COMPLETED
+08:12:45   Tap on "Connect your server"... COMPLETED
+08:12:49   Tap on "Code"... COMPLETED
+08:12:55   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+08:12:58   Tap on "Connect"... COMPLETED
+08:12:58   Assert that "Connected" is visible... COMPLETED
+08:13:01   Tap on "Close"... COMPLETED
+08:13:02   Assert that "Talk to Claude" is visible... COMPLETED
+08:13:03   Wait for animation to end... COMPLETED
+08:13:04   Take screenshot pictures/91-voice-start... COMPLETED
+08:13:07   Tap on "What should it do\?.*"... COMPLETED
+08:13:09   Input text Help me water my plants... COMPLETED
+08:13:09   Assert that ".*Help me water my plants.*" is visible... COMPLETED
+08:13:17   Tap on "Send"... COMPLETED
+08:13:17   Assert that "Water the fern" is visible... COMPLETED
+08:13:19   Wait for animation to end... COMPLETED
+08:13:20   Take screenshot pictures/91a-voice-bar... COMPLETED
+08:13:22   Tap on "Talk to Claude"... COMPLETED
+08:13:26   Assert that "Add a counter.*" is visible... COMPLETED
+08:13:26   Take screenshot pictures/91b-voice-heard... COMPLETED
+08:13:31   Assert that "Tap me.*" is visible... COMPLETED
+08:13:31   Assert that "Stop listening" is visible... COMPLETED
+08:13:32   Take screenshot pictures/91c-voice-made... COMPLETED
+08:13:34   Tap on "Stop listening"... COMPLETED
+08:13:34   Assert that "Talk to Claude" is visible... COMPLETED
+08:13:36   Tap on "Done. Have a look."... COMPLETED
+08:13:37   Wait for animation to end... COMPLETED
+08:13:37   Take screenshot pictures/91d-voice-chat... COMPLETED
+08:13:39   Tap on "Talk to Claude"... COMPLETED
+08:13:39   Assert that "Stop listening" is visible... COMPLETED
+08:13:39   Take screenshot pictures/91e-voice-chat-listens... COMPLETED
+08:13:42   Assert that "Listening. Take your time." is not visible... COMPLETED
+08:13:47   Assert that "Listening. Take your time." is visible... COMPLETED
+08:13:47   Take screenshot pictures/91f-voice-chat-sent... COMPLETED
+08:13:50   Tap on "Stop listening"... COMPLETED
+08:13:50   Assert that "Say what to change.*" is visible... COMPLETED
+08:13:51   Stop app.everything.q7m4x2... COMPLETED
+08:14:04   Launch app "app.everything.q7m4x2"... COMPLETED
+08:14:15   Assert that "Bucketwise" is visible... COMPLETED
+08:14:19   Tap on "Bucketwise"... COMPLETED
+08:14:20   Assert that "See an example first" is visible... COMPLETED
+08:14:21   Wait for animation to end... COMPLETED
+08:14:23   Tap on "See an example first"... COMPLETED
+08:14:26   Assert that "Net savings.*" is visible... COMPLETED
+08:14:29   Wait for animation to end... COMPLETED
+08:14:35   Tap on "Ask"... COMPLETED
+08:14:40   Tap on "Connect Claude"... COMPLETED
+08:14:44   Tap on "Claude key"... COMPLETED
+08:14:46   Input text test-key... COMPLETED
+08:14:52   Tap on "Save"... COMPLETED
+08:14:55   Assert that "Your question.*" is visible... COMPLETED
+08:15:04   Wait for animation to end... COMPLETED
+08:15:08   Tap on "Talk to Claude"... COMPLETED
+08:15:12   Assert that "Add a counter.*" is visible... COMPLETED
+08:15:13   Take screenshot pictures/91g-voice-ask... COMPLETED
+08:15:18   Assert that "Hello from the test." is visible... COMPLETED
+08:15:18   Take screenshot pictures/91h-voice-ask-answer... COMPLETED
+08:15:22   Tap on "Stop listening"... COMPLETED
+08:15:23   Assert that "Talk to Claude" is visible... COMPLETED
+08:15:23 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml... COMPLETED
+08:15:24 Take screenshot pictures/done-91-voice... COMPLETED
