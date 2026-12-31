@@ -18064,22 +18064,32 @@ function lines(a, b) {
 	}
 	if (a.transactions !== b.transactions) {
 		const own = new Map(a.transactions.map((t) => [t.id, t.ownCategory])), ruled = new Set(Object.keys(b.rules).filter((k) => a.rules[k] !== b.rules[k]));
-		const alike = /* @__PURE__ */ new Map();
-		for (const t of b.transactions) {
+		const changed = b.transactions.filter((t) => {
 			const was = own.get(t.id);
-			if (was === t.ownCategory || was && gone.has(was) || !t.ownCategory && ruled.has(nameKey(t.name))) continue;
+			return was !== t.ownCategory && !(was && gone.has(was)) && (t.ownCategory || !ruled.has(nameKey(t.name)));
+		});
+		const placed = (d) => {
+			const by = new Map(changed.length ? spendingOf(d, today()).sorted.map((t) => [t.id, t]) : []);
+			return (id) => {
+				const t = by.get(id);
+				return !t || t.question ? "Not sorted yet" : `${where(d, t.category)}${t.always ? ", by your rule" : t.chosen ? "" : ", sorted by the app"}`;
+			};
+		};
+		const before = placed(a), after = placed(b);
+		const alike = /* @__PURE__ */ new Map();
+		for (const t of changed) {
 			const key = [
 				tidy(t.name),
 				t.amount > 0,
-				was,
-				t.ownCategory
+				before(t.id),
+				after(t.id)
 			].join("|");
 			alike.set(key, [...alike.get(key) ?? [], t]);
 		}
 		for (const all of alike.values()) {
-			const [{ id, name, ownCategory }] = all, was = own.get(id), days = all.map((t) => t.date).sort(), sum = (list) => money(Math.abs(list.reduce((n, t) => n + t.amount, 0)));
+			const [{ id, name }] = all, days = all.map((t) => t.date).sort(), sum = (list) => money(Math.abs(list.reduce((n, t) => n + t.amount, 0)));
 			const said = all.length > 3 ? [`${tidy(name)}, ${all.length} payments from ${shortDay(days[0])} to ${shortDay(days.at(-1))}, ${sum(all)} in all`] : all.map((t) => `${tidy(name)}, ${sum([t])} on ${shortDay(t.date)}`);
-			for (const what of said) put(what, was ? where(a, was) : "Not chosen by you", ownCategory ? where(b, ownCategory) : "Automatic");
+			for (const what of said) put(what, before(id), after(id));
 		}
 	}
 	return out;
