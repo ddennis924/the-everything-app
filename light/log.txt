@@ -1,52 +1,23 @@
-Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
- > Flow film-start
-Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-Assert that "Builder" is visible... COMPLETED
-Wait for animation to end... COMPLETED
-Tap on "Builder"... COMPLETED
-Assert that "Connect your server" is visible... COMPLETED
-Tap on "Connect your server"... COMPLETED
-Tap on "Code"... COMPLETED
-Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-Tap on "Connect"... COMPLETED
-Assert that "Connected" is visible... COMPLETED
-Tap on "Close"... COMPLETED
-Tap on "What should it do\?.*"... COMPLETED
-Input text Help me water my plants... COMPLETED
-Assert that ".*Help me water my plants.*" is visible... COMPLETED
-Tap on "Send"... COMPLETED
-Assert that "Help me water my plants|Water the fern" is visible... COMPLETED
-Assert that "Water the fern" is visible... COMPLETED
-Wait for animation to end... COMPLETED
-Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
- > Flow film
-Launch app "app.everything.q7m4x2"... COMPLETED
-Assert that "Plants, Unfinished" is visible... COMPLETED
-Tap on "Plants, Unfinished"... COMPLETED
-Assert that "Done. Have a look." is visible... COMPLETED
-Tap on "Done. Have a look."... COMPLETED
-Tap on "Close the chat"... COMPLETED
-Tap on "Done. Have a look."... COMPLETED
-Tap on "Make the chat bigger"... COMPLETED
-Tap on "Make the chat smaller"... COMPLETED
-Swiping in DOWN direction on "Close the chat"... COMPLETED
-Assert that "Draw on the app" is visible... COMPLETED
-Tap on "Done. Have a look."... COMPLETED
-Swipe from (50%, 62%) to (50%, 68%) in 900 ms... COMPLETED
-Assert that "Draw on the app" is visible... COMPLETED
-Tap on "Done. Have a look."... COMPLETED
-Swipe from (50%, 62%) to (50%, 67%) in 80 ms... COMPLETED
-Assert that "Draw on the app" is visible... FAILED
-
-Assertion is false: "Draw on the app" is visible
-
-Assertion '"Draw on the app" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-
-Possible causes:
-- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-- Element may be temporarily unavailable due to loading state
-- This could be a real regression that needs to be addressed
-
-==== Debug output (logs & screenshots) ====
-
-/Users/runner/.maestro/tests/2026-12-31_050522
+05:06:26 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+05:06:26  > Flow parts
+05:06:34 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
+05:07:12   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+05:07:19   Assert that "Bucketwise" is visible... COMPLETED
+05:07:19   Take screenshot pictures/01-home... COMPLETED
+05:07:22   Wait for animation to end... COMPLETED
+05:07:31   Tap on "Ask or change anything"... COMPLETED
+05:08:32   Assert that "Ask anything.*" is visible... FAILED
+05:08:33 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... FAILED
+05:08:43 
+05:08:43 Assertion is false: "Ask anything.*" is visible
+05:08:43 
+05:08:43 Assertion '"Ask anything.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+05:08:43 
+05:08:43 Possible causes:
+05:08:43 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+05:08:43 - Element may be temporarily unavailable due to loading state
+05:08:43 - This could be a real regression that needs to be addressed
+05:08:43 
+05:08:43 ==== Debug output (logs & screenshots) ====
+05:08:43 
+05:08:43 /Users/runner/.maestro/tests/2026-12-31_050525
