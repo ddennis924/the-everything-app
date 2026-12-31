@@ -8,7 +8,7 @@ import { jobProblem, newJob, STATUSES, withStatus } from './core/profile'
 import { canRepeat, isSavings, monthOf, nameKey, tidy } from './core/sort'
 import { CATEGORIES, INCOME, NOT_COUNTED } from './core/spending'
 import { STATES, TAX_YEARS } from './core/tax'
-import type { Data, Goal, Group, Job, Profile } from './core/types'
+import type { Data, Goal, Group, Job, Profile, Transaction } from './core/types'
 import { freeLook, HOLDING } from './pipeArt'
 import { deleteGoal, deleteGroup, restoreChoices, saveGoal, saveGroup, setBudget, setCategory, setProfile, setRule, setSettings } from './core/changes'
 import { headline, planOf, spendingOf } from './core/work'
@@ -126,15 +126,18 @@ const actions: AppRules<Data>['actions'] = {
   }, (d: Data, v) => {
     const key = nameKey(v.name), like = d.transactions.find((t) => nameKey(t.name) === key || tidy(t.name).toLowerCase() === v.name.toLowerCase())
     if (!like) throw new Unclear(`No payment is called "${v.name}".`)
-    if (!canRepeat(like.name)) throw new Unclear(`"${v.name}" could be anyone, so those payments have to be sorted one by one.`)
+    if (!canRepeat(like.name)) throw new Unclear(`"${v.name}" could be anyone, so a rule for that name would be wrong. Sort those payments with sort_payments.`)
     const place = choiceFor(d, v.group)
     return place ? setRule(like.name, place)(d) : setCategory(like.id, null, true)(d)
   }),
 
-  sort_payment: action('Puts one payment in a group. Use it for a one-off. Automatic takes back what was chosen for it, and any rule for its name.', {
-    payment: { kind: 'text', about: 'The id of the payment, from find_payments.', needed: true },
+  sort_payments: action('Puts one or more payments in a group, without a rule for later ones. Automatic takes back what was chosen for them, and any rule for their names.', {
+    payments: { kind: 'list', about: 'The ids of the payments, from find_payments. All that go in the same group, at most 100 at a time.', needed: true },
     group: { kind: 'text', of: choices, about: 'A group, a kind of money that is not spending, or Automatic.', needed: true },
-  }, (d: Data, v) => setCategory(paid(d, v.payment).id, choiceFor(d, v.group))(d)),
+  }, (d: Data, v) => {
+    const place = choiceFor(d, v.group)
+    return v.payments.reduce((now, id) => setCategory(paid(d, id).id, place)(now), d)
+  }),
 
   save_job: action('Adds a job or changes one: pay, bonus, and what is taken out of the paycheck.', {
     job: { kind: 'text', of: jobsOf, about: 'The job to change. Leave it out to add a new one.' },
@@ -297,10 +300,18 @@ function lines(a: Data, b: Data): Line[] {
   }
   if (a.transactions !== b.transactions) {
     const own = new Map(a.transactions.map((t) => [t.id, t.ownCategory])), ruled = new Set(Object.keys(b.rules).filter((k) => a.rules[k] !== b.rules[k]))
+    // Many alike are one line, so you can still read it.
+    const alike = new Map<string, Transaction[]>()
     for (const t of b.transactions) {
       const was = own.get(t.id)
       if (was === t.ownCategory || (was && gone.has(was)) || (!t.ownCategory && ruled.has(nameKey(t.name)))) continue
-      put(`${tidy(t.name)}, ${money(Math.abs(t.amount))} on ${shortDay(t.date)}`, was ? where(a, was) : 'Not chosen by you', t.ownCategory ? where(b, t.ownCategory) : 'Automatic')
+      const key = [tidy(t.name), t.amount > 0, was, t.ownCategory].join('|')
+      alike.set(key, [...(alike.get(key) ?? []), t])
+    }
+    for (const all of alike.values()) {
+      const [{ id, name, ownCategory }] = all, was = own.get(id), days = all.map((t) => t.date).sort(), sum = (list: Transaction[]) => money(Math.abs(list.reduce((n, t) => n + t.amount, 0)))
+      const said = all.length > 3 ? [`${tidy(name)}, ${all.length} payments from ${shortDay(days[0])} to ${shortDay(days.at(-1)!)}, ${sum(all)} in all`] : all.map((t) => `${tidy(name)}, ${sum([t])} on ${shortDay(t.date)}`)
+      for (const what of said) put(what, was ? where(a, was) : 'Not chosen by you', ownCategory ? where(b, ownCategory) : 'Automatic')
     }
   }
   return out
