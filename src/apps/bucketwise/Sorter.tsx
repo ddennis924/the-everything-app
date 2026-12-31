@@ -19,7 +19,7 @@ interface Answer { id: string; name: string; label: string; category: string; be
 
 /** Answers that aren't one of your groups, where they are likely. */
 const ALSO: Record<Question, [out: string[], into: string[]]> = {
-  person: [[], []], out: [['saving', 'invest', 'transfer'], []], in: [[], ['income', 'moneyin', 'transfer']], card: [['card'], []], unsure: [[], []],
+  person: [[], ['moneyin']], out: [['saving', 'invest', 'transfer'], []], in: [[], ['income', 'moneyin', 'transfer']], card: [['card'], []], unsure: [[], []],
 }
 
 const open = (id: string) => router.push({ pathname: '/bucketwise/transaction', params: { id } })
@@ -83,12 +83,12 @@ export function Sorter({ list, earlier, onEarlier }: { list: Sorted[]; earlier: 
           <Body bold style={s.name}>{cents(-t.amount)}</Body>
         </View>
         <Body soft>{[shortDay(t.date), accounts.find((a) => a.id === t.accountId)?.name, t.pending && 'pending'].filter(Boolean).join(' · ')}</Body>
-        <Body style={s.ask}>{t.amount < 0 && t.question === 'person' ? 'What did they pay you back for?' : `${ASK[t.question!](t.amount > 0)}${t.question === 'card' ? '.' : ''}`}</Body>
+        <Body style={s.ask}>{t.amount < 0 && t.question === 'person' ? 'Did they pay you back for something?' : `${ASK[t.question!](t.amount > 0)}${t.question === 'card' ? '.' : ''}`}</Body>
       </Animated.View>
       <View style={s.choices}>
         {/* The same characters in the same order as at the pipe. */}
         {mine.map((g) => <Choice key={g.id} four={four} look={g.look} label={g.name} onPress={() => choose(g.id)} />)}
-        {also.map((id) => <Choice key={id} four={four} look={id} label={label(id)} onPress={() => choose(id)} />)}
+        {also.map((id) => <Choice key={id} four={four} look={id} label={t.question === 'person' ? 'No' : label(id)} onPress={() => choose(id)} />)}
       </View>
       <View style={s.skip}>
         <TextButton label="Something else" onPress={() => open(t.id)} />

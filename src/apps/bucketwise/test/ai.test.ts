@@ -62,7 +62,7 @@ it('says every difference each kind of change makes', () => {
   const d = exampleData(), job = d.profile.jobs[0].name, group = d.groups[1].name, shop = d.transactions.find((t) => t.name.length > 4 && /^[A-Za-z' ]+$/.test(t.name) && !/zelle|venmo|check|payment/i.test(t.name))!
   const all: Step[] = [
     step('save_group', { name: 'Pets', kinds: ['Medical'], amount: 60 }), step('save_group', { group, name: 'Renamed' }), step('delete_group', { group: d.groups[2].name }),
-    step('delete_goal', { goal: d.goals[0].name }), step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Left out' }),
+    step('delete_goal', { goal: d.goals[0].name }), step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payments', { payments: [d.transactions[0].id], group: 'Left out' }),
     step('save_job', { job, pay: 123456 }), step('save_job', { name: 'Side job', pay: 5000, self_employed: true }), step('delete_job', { job }),
     step('set_taxes', { state: 'New York', new_york_city: true, filing: 'Married, together', children: 2 }), step('set_plan', { bonuses_to_goals: !d.settings.bonusToGoals }),
   ]
@@ -105,12 +105,19 @@ it('lets you ask for every setting there is', () => {
 })
 it('takes choices back, as the screens can', () => {
   const { store, apps } = setup(), d = store.get(), shop = d.transactions.find((t) => t.name.length > 4 && /^[A-Za-z' ]+$/.test(t.name) && !/zelle|venmo|check|payment/i.test(t.name))!
-  make(apps, [step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Left out' })])
-  make(apps, [step('sort_name', { name: shop.name, group: 'automatic' }), step('sort_payment', { payment: d.transactions[0].id, group: 'Automatic' })])
+  make(apps, [step('sort_name', { name: shop.name, group: 'Left out' }), step('sort_payments', { payments: [d.transactions[0].id], group: 'Left out' })])
+  make(apps, [step('sort_name', { name: shop.name, group: 'automatic' }), step('sort_payments', { payments: [d.transactions[0].id], group: 'Automatic' })])
   expect(rules.lines(d, store.get())).toEqual([])
   const goal = d.goals.find((g) => g.accountId)!
   expect((tryOut(apps, [step('save_goal', { goal: goal.name, account: 'None', saved: 10 })]).get('Bucketwise') as Data).goals.find((g) => g.id === goal.id)).toMatchObject({ accountId: null, wholeAccount: false, saved: 10 })
   expect(() => lines(step('save_goal', { goal: goal.name, account: 'None', whole_account: true }))).toThrow(/which account/)
+})
+it('sorts many payments at once, and says it in one line', () => {
+  const some = exampleData(), list = Array.from({ length: 5 }, (_, i) => ({ ...some.transactions[0], id: `e${i}`, name: `E-TRANSFER ***aB${i}`, amount: -10, date: `2026-11-0${i + 1}`, ownCategory: undefined }))
+  const { apps } = setup({ ...some, transactions: [...some.transactions, ...list] }), sort = (n: number) => step('sort_payments', { payments: list.slice(0, n).map((t) => t.id), group: 'Other money in' })
+  expect(linesOf(apps, [sort(5)])).toEqual([{ what: 'E-transfer, 5 payments from Nov 1 to Nov 5, $50 in all', was: 'Not chosen by you', now: 'Other money in' }])
+  expect(linesOf(apps, [sort(2)]).map((l) => l.what)).toEqual(['E-transfer, $10 on Nov 1', 'E-transfer, $10 on Nov 2'])
+  expect(() => linesOf(apps, [step('sort_payments', { payments: ['e0', 'nope'], group: 'Food' })])).toThrow(/no payment with the id "nope"/)
 })
 it('gives a new group a character that suits it', () => {
   const d = { ...exampleData(), groups: exampleData().groups.slice(0, 3) }
