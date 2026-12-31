@@ -8,8 +8,14 @@ appId: app.everything.q7m4x2
     visible: Bucketwise
     timeout: 60000
 - takeScreenshot: pictures/01-home
-- tapOn: Ask or change anything
-- assertVisible: Ask anything.*
+# Right after the start, a busy Mac can show the bar before it hears a tap.
+- waitForAnimationToEnd
+- tapOn:
+    text: Ask or change anything
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Ask anything.*
+    timeout: 60000
 - takeScreenshot: pictures/01-ask
 - tapOn: Close
 - tapOn:
