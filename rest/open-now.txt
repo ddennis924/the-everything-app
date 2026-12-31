@@ -1,19 +1,9 @@
-09:04:53 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-09:04:53  > Flow example
-09:05:44 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-09:06:01 Assert that "Bucketwise" is visible... COMPLETED
-09:06:23 Tap on "Bucketwise"... COMPLETED
-09:07:55 Assert that "See an example first" is visible... FAILED
-09:08:07 
-09:08:07 Assertion is false: "See an example first" is visible
-09:08:07 
-09:08:07 Assertion '"See an example first" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-09:08:07 
-09:08:07 Possible causes:
-09:08:07 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-09:08:07 - Element may be temporarily unavailable due to loading state
-09:08:07 - This could be a real regression that needs to be addressed
-09:08:07 
-09:08:07 ==== Debug output (logs & screenshots) ====
-09:08:07 
-09:08:07 /Users/runner/.maestro/tests/2026-12-31_090238
+12:10:18 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+12:10:18  > Flow example
+12:12:03 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+12:12:16 Assert that "Bucketwise" is visible... COMPLETED
+12:12:32 Tap on "Bucketwise"... COMPLETED
+12:12:33 Assert that "See an example first" is visible... COMPLETED
+12:12:35 Wait for animation to end... COMPLETED
+12:12:39 Tap on "See an example first"... COMPLETED
+12:12:43 Assert that "Net savings.*" is visible... COMPLETED
