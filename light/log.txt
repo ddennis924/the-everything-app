@@ -1,58 +1,4 @@
-03:17:31 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-03:17:31  > Flow parts
-03:17:39 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
-03:18:22   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-03:18:38   Assert that "Bucketwise" is visible... COMPLETED
-03:18:39   Take screenshot pictures/01-home... COMPLETED
-03:18:42   Wait for animation to end... COMPLETED
-03:18:48   Tap on "Ask or change anything"... COMPLETED
-03:18:49   Assert that "Ask anything.*" is visible... COMPLETED
-03:18:49   Take screenshot pictures/01-ask... COMPLETED
-03:18:52   Tap on "Close"... COMPLETED
-03:18:57   Tap on "Bucketwise"... COMPLETED
-03:18:58   Assert that "See an example first" is visible... COMPLETED
-03:18:59   Wait for animation to end... COMPLETED
-03:19:02   Tap on "See an example first"... COMPLETED
-03:19:06   Assert that "Net savings.*" is visible... COMPLETED
-03:19:07   Take screenshot pictures/02-month... COMPLETED
-03:19:13   Tap on "Housing.*"... COMPLETED
-03:19:14   Assert that "Housing.*" is visible... COMPLETED
-03:19:14   Take screenshot pictures/02-month-housing... COMPLETED
-03:19:19   Tap on "Close"... COMPLETED
-03:20:05   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-03:20:05   Take screenshot pictures/03-month-budget... COMPLETED
-03:20:16   Tap on "Food.*left of.*"... COMPLETED
-03:20:21   Tap on "Edit this group"... COMPLETED
-03:20:22   Assert that "Planned each month" is visible... COMPLETED
-03:20:23   Take screenshot pictures/04-group... COMPLETED
-03:20:27   Tap on "Planned each month"... COMPLETED
-03:20:28   Take screenshot pictures/04-group-typing... COMPLETED
-03:20:36   Tap on "Name"... COMPLETED
-03:20:38   Press Enter key... COMPLETED
-03:20:38   Take screenshot pictures/04-group-typed... COMPLETED
-03:20:42   Tap on "Cancel"... COMPLETED
-03:20:46   Tap on "Close"... COMPLETED
-03:20:55   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-03:21:07   Tap on "Calendar", Right of "Budget"... COMPLETED
-03:21:11   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
-03:21:20   Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-03:21:21   Take screenshot pictures/05-calendar... COMPLETED
-03:21:28   Tap on "Earlier month"... COMPLETED
-03:21:30   Assert that "Later month", enabled is visible... COMPLETED
-03:21:32   Wait for animation to end... COMPLETED
-03:21:32   Take screenshot pictures/05-calendar-earlier... COMPLETED
-03:21:37   Tap on "Friday, .* out.*", Below "Earlier month", Index: 1... COMPLETED
-03:21:40   Assert that "All of .*" is not visible... COMPLETED
-03:21:41   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
-03:21:41   Take screenshot pictures/05-calendar-day... COMPLETED
-03:21:45   Tap on "Friday, .* out.*", Below "Earlier month", Index: 1... COMPLETED
-03:21:47   Assert that "All of .*" is visible... COMPLETED
-03:21:48   Take screenshot pictures/06-earlier-month... COMPLETED
-03:21:53   Tap on "Later month"... COMPLETED
-03:21:55   Assert that "The stronger the color.*" is visible... COMPLETED
-03:21:55   Take screenshot pictures/06-later-month... COMPLETED
-03:21:55 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
-03:21:55 Take screenshot pictures/done-1-month... COMPLETED
+light: 2-sort already passed on this app, run 52891021320
 03:21:55 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml...
 03:22:10   Launch app "app.everything.q7m4x2"... COMPLETED
 03:22:22   Assert that "Bucketwise" is visible... COMPLETED
@@ -73,6 +19,7 @@
 03:23:22   Tap on "Close"... COMPLETED
 03:23:22 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml... COMPLETED
 03:23:23 Take screenshot pictures/done-2-sort... COMPLETED
+light: 3-plan already passed on this app, run 52891021320
 03:23:23 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml...
 03:23:34   Launch app "app.everything.q7m4x2"... COMPLETED
 03:23:47   Assert that "Bucketwise" is visible... COMPLETED
@@ -90,6 +37,7 @@
 03:24:14   Tap on "Cancel"... COMPLETED
 03:24:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml... COMPLETED
 03:24:14 Take screenshot pictures/done-3-plan... COMPLETED
+light: 4-accounts already passed on this app, run 52891021320
 03:24:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
 03:24:23   Launch app "app.everything.q7m4x2"... COMPLETED
 03:24:30   Assert that "Bucketwise" is visible... COMPLETED
@@ -111,6 +59,7 @@
 03:25:00   Tap on "Close"... COMPLETED
 03:25:00 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
 03:25:00 Take screenshot pictures/done-4-accounts... COMPLETED
+light: 5-link already passed on this app, run 52891021320
 03:25:00 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml...
 03:25:07   Launch app "app.everything.q7m4x2"... COMPLETED
 03:25:14   Assert that "Bucketwise" is visible... COMPLETED
@@ -131,6 +80,7 @@
 03:25:43   Assert that "Everything" is visible... COMPLETED
 03:25:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml... COMPLETED
 03:25:43 Take screenshot pictures/done-5-link... COMPLETED
+light: 5b-ask already passed on this app, run 52891021320
 03:25:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
 03:25:47   Launch app "app.everything.q7m4x2"... COMPLETED
 03:25:55   Assert that "Bucketwise" is visible... COMPLETED
@@ -190,6 +140,7 @@
 03:28:10   Assert that "Connect Claude" is visible... COMPLETED
 03:28:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
 03:28:10 Take screenshot pictures/done-5b-ask... COMPLETED
+light: 6-save already passed on this app, run 52891021320
 03:28:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml...
 03:28:19   Launch app "app.everything.q7m4x2"... COMPLETED
 03:28:28   Assert that "Bucketwise" is visible... COMPLETED
@@ -272,6 +223,7 @@
 03:31:53   Assert that "More for Bike" is not visible... COMPLETED
 03:31:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml... COMPLETED
 03:31:53 Take screenshot pictures/done-6-save... COMPLETED
+light: 7-mine already passed on this app, run 52891021320
 03:31:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml...
 03:32:02   Launch app "app.everything.q7m4x2"... COMPLETED
 03:32:11   Assert that "Bucketwise" is visible... COMPLETED
@@ -320,6 +272,7 @@
 03:33:45   Assert that "Left to save each month" is visible... COMPLETED
 03:33:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml... COMPLETED
 03:33:45 Take screenshot pictures/done-7-mine... COMPLETED
+light: 90-builder already passed on this app, run 52891021320
 03:33:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
 03:33:48   Launch app "app.everything.q7m4x2"... COMPLETED
 03:33:55   Assert that "Builder" is visible... COMPLETED
@@ -457,3 +410,58 @@
 03:36:53   Assert that "Tapped 2" is visible... COMPLETED
 03:36:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... COMPLETED
 03:36:53 Take screenshot pictures/done-90-builder... COMPLETED
+04:00:45 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+04:00:45  > Flow parts
+04:00:51 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
+04:02:03   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+04:02:15   Assert that "Bucketwise" is visible... COMPLETED
+04:02:17   Take screenshot pictures/01-home... COMPLETED
+04:02:24   Wait for animation to end... COMPLETED
+04:02:29   Tap on "Ask or change anything"... COMPLETED
+04:02:30   Assert that "Ask anything.*" is visible... COMPLETED
+04:02:31   Take screenshot pictures/01-ask... COMPLETED
+04:02:34   Tap on "Close"... COMPLETED
+04:02:37   Tap on "Bucketwise"... COMPLETED
+04:02:38   Assert that "See an example first" is visible... COMPLETED
+04:02:40   Wait for animation to end... COMPLETED
+04:02:42   Tap on "See an example first"... COMPLETED
+04:02:46   Assert that "Net savings.*" is visible... COMPLETED
+04:02:46   Take screenshot pictures/02-month... COMPLETED
+04:02:51   Tap on "Housing.*"... COMPLETED
+04:02:52   Assert that "Housing.*" is visible... COMPLETED
+04:02:52   Take screenshot pictures/02-month-housing... COMPLETED
+04:02:56   Tap on "Close"... COMPLETED
+04:03:34   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+04:03:35   Take screenshot pictures/03-month-budget... COMPLETED
+04:03:42   Tap on "Food.*left of.*"... COMPLETED
+04:03:46   Tap on "Edit this group"... COMPLETED
+04:03:46   Assert that "Planned each month" is visible... COMPLETED
+04:03:47   Take screenshot pictures/04-group... COMPLETED
+04:03:51   Tap on "Planned each month"... COMPLETED
+04:03:52   Take screenshot pictures/04-group-typing... COMPLETED
+04:03:55   Tap on "Name"... COMPLETED
+04:03:56   Press Enter key... COMPLETED
+04:03:56   Take screenshot pictures/04-group-typed... COMPLETED
+04:04:00   Tap on "Cancel"... COMPLETED
+04:04:03   Tap on "Close"... COMPLETED
+04:04:10   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+04:04:18   Tap on "Calendar", Right of "Budget"... COMPLETED
+04:04:22   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
+04:04:31   Scrolling DOWN until "All of .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+04:04:31   Take screenshot pictures/05-calendar... COMPLETED
+04:04:39   Tap on "Earlier month"... COMPLETED
+04:04:41   Assert that "Later month", enabled is visible... COMPLETED
+04:04:44   Wait for animation to end... COMPLETED
+04:04:44   Take screenshot pictures/05-calendar-earlier... COMPLETED
+04:04:48   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+04:04:50   Assert that "All of .*" is not visible... COMPLETED
+04:04:52   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
+04:04:52   Take screenshot pictures/05-calendar-day... COMPLETED
+04:04:55   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+04:04:57   Assert that "All of .*" is visible... COMPLETED
+04:04:57   Take screenshot pictures/06-earlier-month... COMPLETED
+04:05:03   Tap on "Later month"... COMPLETED
+04:05:04   Assert that "The stronger the color.*" is visible... COMPLETED
+04:05:04   Take screenshot pictures/06-later-month... COMPLETED
+04:05:05 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
+04:05:05 Take screenshot pictures/done-1-month... COMPLETED
