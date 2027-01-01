@@ -101,6 +101,11 @@ appId: app.everything.q7m4x2
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/05-calendar-earlier
+# In some months the last Friday is under the top bar too, where a tap would change the month.
+- swipe:
+    start: 50%, 65%
+    end: 50%, 75%
+    duration: 1500
 # The last Friday with spending. An earlier one can be under the top bar, where a tap takes the page back to the top.
 # Its payments take the place of the whole month's, until it's tapped again.
 - tapOn:
