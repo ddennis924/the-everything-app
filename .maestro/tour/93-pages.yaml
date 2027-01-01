@@ -108,6 +108,12 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - tapOn: Make the chat bigger
 - waitForAnimationToEnd
+# The tapping tool also sees what is scrolled out of sight, and then taps next to it. So the chat is read back first.
+- swipe:
+    start: 30%, 40%
+    end: 30%, 75%
+    duration: 600
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: Look at 2 pages
     timeout: 15000
