@@ -62,6 +62,8 @@ it('adds an app to the lists the way the server does', async () => {
     expect(now).not.toBe(was[f])
     expect(listed(f, was[f], 'plants', 'Plant care')).toBe(now)
     expect(listed(f, now, 'plants', 'Plant care')).toBe(now)
+    expect(listed(f, now, 'plants', 'Ferns')).toBe(now.replace('"Plant care"', 'Ferns'))
+    expect(listed(f, now.replace('"Plant care"', 'Everything'), 'plants', 'Plant care')).toBe(now)
   }
 })
 it('lets a finished app change only its own files and the lists', () => {

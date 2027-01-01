@@ -84,15 +84,16 @@ export function readCode(text: string): Door | null {
 export const allowed = (folder: string, path: string) =>
   /^[a-z]{2,24}$/.test(folder) && !path.includes('..') && !path.includes('//') && (path.startsWith(`src/apps/${folder}/`) || path.startsWith(`src/app/${folder}/`) || ['src/apps/index.ts', 'src/apps/rules.ts', 'supabase/functions/everything/index.ts'].includes(path))
 
-/** Adds a finished app to one of the two lists of apps. The phone works this out itself, so the server can't put anything else in there. */
+/** Adds a finished app to one of the two lists of apps, or lists it under its new name. The phone works this out itself, so the server can't put anything else in there. */
 export function listed(file: 'index.ts' | 'rules.ts', text: string, folder: string, name: string): string {
-  if (text.includes(`'./${folder}/`)) return text
+  const key = /^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)
+  if (text.includes(`'./${folder}/`)) return file === 'index.ts' ? text : text.replace(new RegExp(`([{,]\\s*)(?:"[^"]*"|\\w+): ${folder}(?=\\s*[,}])`), (_, before: string) => `${before}${key}: ${folder}`)
   const at = text.lastIndexOf('\nimport ') + 1, end = text.indexOf('\n', at) + 1
   const line = file === 'index.ts' ? `import { ${folder} } from './${folder}/app'\n` : `import { rules as ${folder} } from './${folder}/ai'\n`
   const next = text.slice(0, end) + line + text.slice(end)
   return file === 'index.ts'
     ? next.replace(/(const all: App\[\] = \[[^\]]*)\]/, `$1, ${folder}]`)
-    : next.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${/^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)}: ${folder} }`)
+    : next.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${key}: ${folder} }`)
 }
 
 /** Who builds. Automatic leaves it to Claude Code. */
