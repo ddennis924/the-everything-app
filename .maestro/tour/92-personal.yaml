@@ -1,5 +1,5 @@
 # An unfinished app that uses your contacts, calendar, reminders, photos and Face ID, after iOS asked for each. They come from src/kit/personal.ts.
-# A simulated iPhone has a few made-up contacts and photos. It has no face, so it asks for the passcode instead, and takes any.
+# A simulated iPhone has a few made-up contacts and photos. It has no face, so it asks for the passcode instead.
 # Uses: .maestro/builder.mjs .maestro/drafts.json
 appId: app.everything.q7m4x2
 ---
@@ -83,14 +83,9 @@ appId: app.everything.q7m4x2
 - extendedWaitUntil:
     visible: "Save: saved"
     timeout: 20000
-- tapOn: "Face ID: try it"
-- extendedWaitUntil:
-    visible: Enter iPhone Passcode.*
-    timeout: 20000
-- inputText: "1111"
-- pressKey: Enter
-- extendedWaitUntil:
-    visible: "Face ID: you"
-    timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4-personal-all
+# iOS hides this sheet from the tapping tool, so only the picture shows that it came.
+- tapOn: "Face ID: try it"
+- waitForAnimationToEnd
+- takeScreenshot: pictures/A5-personal-passcode
