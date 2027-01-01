@@ -46,13 +46,21 @@ appId: app.everything.q7m4x2
 - pressKey: home
 - waitForAnimationToEnd
 - takeScreenshot: pictures/C0-widget-home
-- longPressOn:
-    point: 50%,72%
-- waitForAnimationToEnd
-- takeScreenshot: pictures/C1-widget-edit
+# Holding the empty Home Screen doesn't always work here, and the menu of an app gets to the same place.
+- longPressOn: Fitness
+- extendedWaitUntil:
+    visible: Edit Home Screen
+    timeout: 20000
+- takeScreenshot: pictures/C1-widget-menu-of-app
+- tapOn: Edit Home Screen
+- extendedWaitUntil:
+    visible: Edit
+    timeout: 20000
 - tapOn: Edit
 - tapOn: Add Widget
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: Search Widgets
+    timeout: 30000
 - takeScreenshot: pictures/C2-widget-gallery
 - tapOn: Search Widgets
 - inputText: Everything
