@@ -100,11 +100,13 @@ export function exampleData(): Data {
     }
     add(on(28), -9.12, 'Interest payment', 'interest', 'checking')
     if (back % 2 === 0) add(on(19), -32, 'Online Store', 'shopping')
+    // What is left for you to sort is there from the first day of a month.
+    const open = (d: number) => (back || on(d) <= today(now) ? on(d) : today(now))
     // Banks can't always tell what a shop sells.
-    add(on(22), 64.5, 'SQ *BLUE DOOR 0418', 'other', 'card', back ? 'g-fun' : undefined)
+    add(open(22), 64.5, 'SQ *BLUE DOOR 0418', 'other', 'card', back ? 'g-fun' : undefined)
     // Payments to a person can't be sorted by a computer. This month's are left for you.
-    add(on(6), 45, 'ZELLE PAYMENT TO SAM', 'transfer', 'checking', back ? 'g-food' : undefined)
-    add(on(2), -30, 'ZELLE PAYMENT FROM ALEX', 'transfer', 'checking', back ? 'g-food' : undefined)
+    add(open(6), 45, 'ZELLE PAYMENT TO SAM', 'transfer', 'checking', back ? 'g-food' : undefined)
+    add(open(2), -30, 'ZELLE PAYMENT FROM ALEX', 'transfer', 'checking', back ? 'g-food' : undefined)
   }
   data.transactions = list.sort((a, b) => b.date.localeCompare(a.date))
   return data
