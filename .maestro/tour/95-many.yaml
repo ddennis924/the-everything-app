@@ -68,14 +68,20 @@ appId: app.everything.q7m4x2
     visible: Net savings.*
     timeout: 20000
 # A page further in, with a search field, and back.
-- scrollUntilVisible:
-    element: See every month
-    timeout: 180000
-    centerElement: true
-# Near the end of the page it stops under the title bar, where a tap doesn't reach it.
+# Scrolling starts beside the cards, because a switch under the finger doesn't scroll the page.
+- repeat:
+    times: 15
+    while:
+      notVisible: See every month
+    commands:
+      - swipe:
+          start: 3%, 70%
+          end: 3%, 40%
+          duration: 1000
+# Clear of the bars at the bottom.
 - swipe:
-    start: 50%, 45%
-    end: 50%, 58%
+    start: 3%, 70%
+    end: 3%, 35%
     duration: 1000
 - waitForAnimationToEnd
 - tapOn: See every month
@@ -111,11 +117,31 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - tapOn: Close the chat
 - waitForAnimationToEnd
-- scrollUntilVisible:
-    element: Money that left
-    timeout: 180000
-    centerElement: true
+- repeat:
+    times: 15
+    while:
+      notVisible: Net savings.*
+    commands:
+      - swipe:
+          start: 3%, 40%
+          end: 3%, 75%
+          duration: 600
+- repeat:
+    times: 15
+    while:
+      notVisible: Money that left
+    commands:
+      - swipe:
+          start: 3%, 70%
+          end: 3%, 40%
+          duration: 1000
+# Clear of the bars at the bottom.
+- swipe:
+    start: 3%, 70%
+    end: 3%, 35%
+    duration: 1000
 - waitForAnimationToEnd
+- assertVisible: Money that left
 - takeScreenshot: pictures/C6-many-changed
 # Keeping it means the whole iPhone test first.
 - tapOn: More
