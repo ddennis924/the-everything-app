@@ -7,7 +7,7 @@ on:
       to:
         description: Where the build goes
         type: choice
-        options: [simulator, updates, testflight, sign, rest]
+        options: [simulator, updates, testflight, sign, ids, rest]
         default: simulator
       mac:
         description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
@@ -290,6 +290,19 @@ jobs:
         with: { path: tour/rest.txt, key: 'rest-${{ needs.javascript.outputs.passed }}' }
       - if: always()
         run: bash .github/pictures.sh rest tour
+
+  # Registers the app and its widget at Apple, and lets them share a folder. Needs no Mac. What only you can do there is in CLAUDE.md.
+  ids:
+    if: inputs.to == 'ids'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KEY: ${{ secrets.ASC_KEY }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/apple-ids.mjs
 
   # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
   # With "sign" it stops before sending, to try whether Apple allows something new, such as an entitlement.
