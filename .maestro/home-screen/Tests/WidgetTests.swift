@@ -31,6 +31,10 @@ final class WidgetTests: XCTestCase {
   func tryWidget() throws {
     XCUIDevice.shared.press(.home)
     sleep(2)
+    // The first page is full of Apple's own widgets.
+    home.swipeLeft()
+    sleep(2)
+    picture("C0-home")
     try find("label == 'Fitness'").press(forDuration: 1.5)
     picture("C1-menu-of-an-app")
     try find("label == 'Edit Home Screen'").tap()
@@ -48,8 +52,8 @@ final class WidgetTests: XCTestCase {
     if let done = try? find("label == 'Done'", 5) { done.tap() }
     sleep(5)
     picture("C5-there")
-    let widget = home.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.18))
-    widget.press(forDuration: 1.5)
+    let widget = "label == 'Everything' AND value == 'Widget'"
+    try find(widget).press(forDuration: 1.5)
     picture("C6-menu")
     try find("label == 'Edit Widget'").tap()
     picture("C7-choose")
@@ -60,7 +64,7 @@ final class WidgetTests: XCTestCase {
     XCUIDevice.shared.press(.home)
     sleep(6)
     picture("C9-chosen")
-    widget.tap()
+    try find(widget).tap()
     let heard = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'You tapped water'")).firstMatch.waitForExistence(timeout: 60)
     picture("C10-tapped")
     XCTAssert(heard, "The app didn't hear what was tapped")
