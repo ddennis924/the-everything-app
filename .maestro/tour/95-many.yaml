@@ -72,14 +72,26 @@ appId: app.everything.q7m4x2
     element: See every month
     timeout: 180000
     centerElement: true
+# Near the end of the page it stops under the title bar, where a tap doesn't reach it.
+- swipe:
+    start: 50%, 45%
+    end: 50%, 58%
+    duration: 1000
+- waitForAnimationToEnd
 - tapOn: See every month
+- extendedWaitUntil:
+    visible: .*from all your accounts
+    timeout: 30000
 - tapOn: Search payments
 - inputText: coffee
 - extendedWaitUntil:
     visible: .*found.*
     timeout: 30000
 - takeScreenshot: pictures/C5-many-search
-- tapOn: Back
+# Not the Builder's own, which is above it.
+- tapOn:
+    text: Back
+    below: Pages
 - extendedWaitUntil:
     visible: See every month
     timeout: 20000
