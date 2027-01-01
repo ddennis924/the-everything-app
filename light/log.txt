@@ -1,74 +1,74 @@
-05:52:48 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:52:48  > Flow parts
-05:52:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-05:53:38   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-05:53:48   Assert that "Bucketwise" is visible... COMPLETED
-05:53:54   Tap on "Bucketwise"... COMPLETED
-05:53:55   Assert that (Optional) "See an example first" is visible... COMPLETED
-05:53:55   Run flow when "Ask or change anything" is visible...
-05:54:01   Run flow when "Ask or change anything" is visible... SKIPPED
-05:54:01   Assert that "See an example first" is visible... COMPLETED
-05:54:03   Wait for animation to end... COMPLETED
-05:54:04   Tap on "See an example first"... COMPLETED
-05:54:13   Assert that "Net savings.*" is visible... COMPLETED
-05:54:13 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-05:54:13 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
-05:54:32   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-05:54:41   Assert that "Builder" is visible... COMPLETED
-05:54:43   Wait for animation to end... COMPLETED
-05:54:48   Tap on "Builder"... COMPLETED
-05:54:51   Assert that "Connect your server" is visible... COMPLETED
-05:54:53   Tap on "Connect your server"... COMPLETED
-05:54:58   Tap on "Code"... COMPLETED
-05:55:03   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-05:55:07   Tap on "Connect"... COMPLETED
-05:55:08   Assert that "Connected" is visible... COMPLETED
-05:55:12   Tap on "Close"... COMPLETED
-05:55:17   Tap on "What should it do\?.*"... COMPLETED
-05:55:19   Input text Use my things... COMPLETED
-05:55:19   Assert that ".*Use my things.*" is visible... COMPLETED
-05:55:25   Tap on "Send"... COMPLETED
-05:55:26   Assert that "Contacts: try it" is visible... COMPLETED
-05:55:27   Wait for animation to end... COMPLETED
-05:55:29   Tap on "Contacts: try it"... COMPLETED
-05:55:31   Wait for animation to end... COMPLETED
-05:55:32   Take screenshot pictures/A0-personal-contacts... COMPLETED
-05:55:36   Tap on (Optional) "Continue"... COMPLETED
-05:55:39   Wait for animation to end... COMPLETED
-05:55:40   Take screenshot pictures/A1-personal-contacts-which... COMPLETED
-05:55:43   Tap on (Optional) "Share All.*|Allow Full Access"... COMPLETED
-05:55:43   Assert that "Contacts: some, such as .*" is visible... COMPLETED
-05:55:45   Tap on "Calendar: try it"... COMPLETED
-05:55:49   Wait for animation to end... COMPLETED
-05:55:49   Take screenshot pictures/A2-personal-calendar... COMPLETED
-05:55:52   Tap on (Optional) "Allow Full Access"... COMPLETED
-05:55:53   Assert that "Calendar: added" is visible... COMPLETED
-05:55:55   Tap on "Reminders: try it"... COMPLETED
-05:55:56   Wait for animation to end... COMPLETED
-05:55:59   Tap on (Optional) "Allow Full Access|Allow"... COMPLETED
-05:55:59   Assert that "Reminders: ticked off, on time" is visible... COMPLETED
-05:56:01   Tap on "Photos: try it"... COMPLETED
-05:56:03   Wait for animation to end... COMPLETED
-05:56:04   Take screenshot pictures/A3-personal-photos... COMPLETED
-05:56:07   Tap on (Optional) "Allow Full Access"... COMPLETED
-05:56:09   Assert that "Photos: some" is visible... COMPLETED
-05:56:11   Tap on "Save: try it"... COMPLETED
-05:56:12   Wait for animation to end... COMPLETED
-05:56:21   Tap on (Optional) "Allow"... WARNED
-05:56:21   Assert that "Save: saved" is visible... COMPLETED
-05:56:23   Tap on "Face ID: try it"... COMPLETED
-05:56:45   Assert that "Face ID: not you" is visible... FAILED
-05:56:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... FAILED
-05:56:53 
-05:56:53 Assertion is false: "Face ID: not you" is visible
-05:56:53 
-05:56:53 Assertion '"Face ID: not you" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-05:56:53 
-05:56:53 Possible causes:
-05:56:53 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-05:56:53 - Element may be temporarily unavailable due to loading state
-05:56:53 - This could be a real regression that needs to be addressed
-05:56:53 
-05:56:53 ==== Debug output (logs & screenshots) ====
-05:56:53 
-05:56:53 /Users/runner/.maestro/tests/2027-01-01_055154
+06:17:44 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:17:44  > Flow parts
+06:17:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+06:18:09   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+06:18:18   Assert that "Bucketwise" is visible... COMPLETED
+06:18:24   Tap on "Bucketwise"... COMPLETED
+06:18:25   Assert that (Optional) "See an example first" is visible... COMPLETED
+06:18:25   Run flow when "Ask or change anything" is visible...
+06:18:32   Run flow when "Ask or change anything" is visible... SKIPPED
+06:18:32   Assert that "See an example first" is visible... COMPLETED
+06:18:33   Wait for animation to end... COMPLETED
+06:18:35   Tap on "See an example first"... COMPLETED
+06:18:38   Assert that "Net savings.*" is visible... COMPLETED
+06:18:38 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+06:18:38 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
+06:19:01   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+06:19:13   Assert that "Builder" is visible... COMPLETED
+06:19:15   Wait for animation to end... COMPLETED
+06:19:18   Tap on "Builder"... COMPLETED
+06:19:19   Assert that "Connect your server" is visible... COMPLETED
+06:19:22   Tap on "Connect your server"... COMPLETED
+06:19:24   Tap on "Code"... COMPLETED
+06:19:30   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+06:19:32   Tap on "Connect"... COMPLETED
+06:19:33   Assert that "Connected" is visible... COMPLETED
+06:19:36   Tap on "Close"... COMPLETED
+06:19:39   Tap on "What should it do\?.*"... COMPLETED
+06:19:41   Input text Use my things... COMPLETED
+06:19:41   Assert that ".*Use my things.*" is visible... COMPLETED
+06:19:51   Tap on "Send"... COMPLETED
+06:19:52   Assert that "Contacts: try it" is visible... COMPLETED
+06:19:53   Wait for animation to end... COMPLETED
+06:19:55   Tap on "Contacts: try it"... COMPLETED
+06:20:01   Wait for animation to end... COMPLETED
+06:20:02   Take screenshot pictures/A0-personal-contacts... COMPLETED
+06:20:04   Tap on (Optional) "Continue"... COMPLETED
+06:20:10   Wait for animation to end... COMPLETED
+06:20:11   Take screenshot pictures/A1-personal-contacts-which... COMPLETED
+06:20:16   Tap on (Optional) "Share All.*|Allow Full Access"... COMPLETED
+06:20:16   Assert that "Contacts: some, such as .*" is visible... COMPLETED
+06:20:18   Tap on "Calendar: try it"... COMPLETED
+06:20:20   Wait for animation to end... COMPLETED
+06:20:21   Take screenshot pictures/A2-personal-calendar... COMPLETED
+06:20:27   Tap on (Optional) "Allow Full Access"... COMPLETED
+06:20:28   Assert that "Calendar: added" is visible... COMPLETED
+06:20:30   Tap on "Reminders: try it"... COMPLETED
+06:20:32   Wait for animation to end... COMPLETED
+06:20:34   Tap on (Optional) "Allow Full Access|Allow"... COMPLETED
+06:20:34   Assert that "Reminders: ticked off, on time" is visible... COMPLETED
+06:20:36   Tap on "Photos: try it"... COMPLETED
+06:20:40   Wait for animation to end... COMPLETED
+06:20:40   Take screenshot pictures/A3-personal-photos... COMPLETED
+06:20:43   Tap on (Optional) "Allow Full Access"... COMPLETED
+06:20:44   Assert that "Photos: some" is visible... COMPLETED
+06:20:45   Tap on "Save: try it"... COMPLETED
+06:20:54   Wait for animation to end... COMPLETED
+06:21:02   Tap on (Optional) "Allow"... WARNED
+06:21:02   Assert that "Save: saved" is visible... COMPLETED
+06:21:04   Tap on "Face ID: try it"... COMPLETED
+06:21:26   Assert that "Enter iPhone Passcode.*" is visible... FAILED
+06:21:27 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... FAILED
+06:21:38 
+06:21:38 Assertion is false: "Enter iPhone Passcode.*" is visible
+06:21:38 
+06:21:38 Assertion '"Enter iPhone Passcode.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+06:21:38 
+06:21:38 Possible causes:
+06:21:38 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+06:21:38 - Element may be temporarily unavailable due to loading state
+06:21:38 - This could be a real regression that needs to be addressed
+06:21:38 
+06:21:38 ==== Debug output (logs & screenshots) ====
+06:21:38 
+06:21:38 /Users/runner/.maestro/tests/2027-01-01_061647
