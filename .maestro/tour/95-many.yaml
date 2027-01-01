@@ -143,11 +143,11 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - assertVisible: Money that left
 - takeScreenshot: pictures/C6-many-changed
-# Keeping it means the whole iPhone test first.
+# The page to have it tested and kept. This iPhone has no key for GitHub yet, so that comes first.
 - tapOn: More
 - tapOn: Test and keep
 - extendedWaitUntil:
-    visible: .*made-up data.*|.*iPhone test.*
+    visible: Open GitHub
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/C7-many-keep
