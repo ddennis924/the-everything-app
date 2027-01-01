@@ -17954,7 +17954,7 @@ const where = (d, category) => d.groups.find((g) => g.id === category)?.name ?? 
 }[category ?? ""] ?? "Not sorted";
 /** Whole dollars when it is, and cents when it isn't, so no difference is hidden by rounding. */
 const money = (n) => Number.isInteger(n) ? dollars(n) : cents(n).replace("+", "");
-const yes = (v) => v ? "Yes" : "No", percent = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${money(n)} a month`;
+const yes = (v) => v ? "Yes" : "No", percent$1 = (n) => `${n}%`, monthly = (n) => n == null ? "the usual amount" : `${money(n)} a month`;
 const kinds = (holds) => holds.map((k) => CATEGORIES[k] ?? k).join(", ") || "only what you put in it";
 /** Everything that differs, worked out from the two versions themselves. */
 function lines(a, b) {
@@ -18003,7 +18003,7 @@ function lines(a, b) {
 			put(name, goal(was), goal(now));
 			put(`${name}: type`, was.kind === "bucket" ? "Bucket" : "Long-term", now.kind === "bucket" ? "Bucket" : "Long-term");
 			put(`${name}: money so far`, kept(was, a), kept(now, b));
-			put(`${name}: yearly return`, percent(was.returnPct), percent(now.returnPct));
+			put(`${name}: yearly return`, percent$1(was.returnPct), percent$1(now.returnPct));
 			put(`${name}: grows with inflation`, yes(was.inflate), yes(now.inflate));
 			put(`${name}: counts workplace retirement`, yes(was.payroll), yes(now.payroll));
 		}
@@ -18034,9 +18034,9 @@ function lines(a, b) {
 		if (now.unit === "hour") put(`${name}: hours a week`, String(from.hoursPerWeek), String(now.hoursPerWeek));
 		put(`${name}: bonus`, money(from.bonus), money(now.bonus));
 		if (now.bonus) put(`${name}: bonus month`, MONTHS[from.bonusMonth - 1], MONTHS[now.bonusMonth - 1]);
-		put(`${name}: into retirement`, percent(from.retirementPct), percent(now.retirementPct));
+		put(`${name}: into retirement`, percent$1(from.retirementPct), percent$1(now.retirementPct));
 		put(`${name}: Roth`, yes(from.retirementRoth), yes(now.retirementRoth));
-		put(`${name}: employer match`, percent(from.matchPct), percent(now.matchPct));
+		put(`${name}: employer match`, percent$1(from.matchPct), percent$1(now.matchPct));
 		put(`${name}: health premiums`, monthly(from.healthMonthly), monthly(now.healthMonthly));
 		put(`${name}: HSA`, monthly(from.hsaMonthly), monthly(now.hsaMonthly));
 		put(`${name}: other after-tax`, monthly(from.afterTaxMonthly), monthly(now.afterTaxMonthly));
@@ -18047,13 +18047,13 @@ function lines(a, b) {
 	put("New York City", yes(p.nyc), yes(q.nyc));
 	put("Filing", filing(p), filing(q));
 	put("Children under 17", String(p.kids), String(q.kids));
-	put("City or county income tax", percent(p.localPct), percent(q.localPct));
+	put("City or county income tax", percent$1(p.localPct), percent$1(q.localPct));
 	put("50 or older", yes(p.over50You), yes(q.over50You));
 	put("Spouse 50 or older", yes(p.over50Spouse), yes(q.over50Spouse));
 	put("Other income a year", money(p.otherIncome), money(q.otherIncome));
 	put("Property tax a year", money(p.propertyTax), money(q.propertyTax));
 	put("Other deductions a year", money(p.itemized), money(q.itemized));
-	put("Inflation a year", percent(a.settings.inflationPct), percent(b.settings.inflationPct));
+	put("Inflation a year", percent$1(a.settings.inflationPct), percent$1(b.settings.inflationPct));
 	put("Bonuses go to goals", yes(a.settings.bonusToGoals), yes(b.settings.bonusToGoals));
 	put("Usual spending is averaged over", plural(a.settings.spendingMonths, "month"), plural(b.settings.spendingMonths, "month"));
 	const gone = new Set(a.groups.filter((g) => !b.groups.some((h) => h.id === g.id)).map((g) => g.id));
@@ -18102,297 +18102,738 @@ function outcome(d) {
 	const late = plan.goals.filter((g) => g.goal.mode === "target" && (g.status === "late" || g.status === "short")).map((g) => g.goal.name);
 	return `Take-home pay is ${dollars(income.month.net)} a month and spending ${dollars(spend)}. ${before} ${dollars(amount)} ${after}.${late.length ? ` Behind: ${late.join(", ")}.` : ""}`;
 }
+const rules$3 = {
+	about: "Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings. Plaid keys, connecting or disconnecting a bank, and erasing everything are done by hand, under Accounts.",
+	shares: "groups, goals, income, account balances and monthly totals",
+	examples: ["Can I afford $300 a month for a car?", "Lower Food to $500 a month"],
+	actions,
+	outcome,
+	lines,
+	restore: (before) => (d) => ({
+		...restoreChoices(before)(d),
+		profile: before.profile,
+		settings: before.settings,
+		goals: before.goals,
+		groups: before.groups,
+		budgets: before.budgets
+	}),
+	setup(d) {
+		const day = today(), { sorted, summary } = spendingOf(d, day), { plan, income } = planOf(d, summary, day), now = day.slice(0, 7);
+		const { jobs, taxYear, status, kids, state, nyc, localPct, over50You, over50Spouse, otherIncome, propertyTax, itemized } = d.profile;
+		const first = sorted.at(-1)?.date.slice(0, 7) ?? now;
+		return {
+			today: day,
+			groups: d.groups.map((g) => ({
+				name: g.name,
+				monthly_amount: d.budgets[g.id] ?? null,
+				usually: Math.round(summary.categories.find((c) => c.id === g.id)?.average ?? 0),
+				kinds: g.holds.map((k) => CATEGORIES[k]),
+				character: HOLDING[g.look]
+			})),
+			goals_most_important_first: plan.goals.map(({ goal: g, saved, required, funded, status: state, finish }) => ({
+				name: g.name,
+				type: g.kind === "bucket" ? "bucket" : "long-term",
+				...g.mode === "monthly" ? { monthly: g.monthlyAmount } : {
+					amount: g.target,
+					by: g.targetDate
+				},
+				saved: Math.round(saved),
+				account: holders(d).find((a) => a.id === g.accountId)?.name ?? null,
+				whole_account: g.wholeAccount,
+				needs_monthly: Math.round(required),
+				gets_monthly: Math.round(funded),
+				state,
+				ready_in: finish,
+				...g.kind === "long" && {
+					yearly_return: g.returnPct,
+					in_todays_money: g.inflate,
+					workplace_retirement: g.payroll
+				}
+			})),
+			accounts: d.accounts.map((a) => ({
+				name: accountName(a),
+				type: a.subtype ?? a.type,
+				balance: Math.round(a.balance),
+				in_canadian_dollars: a.canadian === void 0 ? void 0 : Math.round(a.canadian),
+				not_in_a_goal: a.type === "credit" || a.type === "loan" ? void 0 : Math.round(a.balance - d.goals.filter((g) => g.accountId === a.id).reduce((n, g) => n + savedFor(g, d.accounts), 0)),
+				only_for_a_bucket: d.goals.some((g) => g.accountId === a.id && isBucket(g)) || void 0
+			})),
+			jobs: jobs.map((j) => ({
+				name: j.name,
+				whose: j.who,
+				self_employed: j.kind === "self",
+				pay: j.amount,
+				per: j.unit,
+				bonus: j.bonus,
+				retirement_percent: j.retirementPct,
+				match_percent: j.matchPct,
+				health_monthly: j.healthMonthly,
+				hsa_monthly: j.hsaMonthly,
+				after_tax_monthly: j.afterTaxMonthly
+			})),
+			taxes: {
+				tax_year: taxYear,
+				filing: STATUSES.find(([k]) => k === status)[1],
+				children: kids,
+				state: STATES[state],
+				new_york_city: nyc,
+				city_or_county_percent: localPct,
+				over_50: over50You,
+				spouse_over_50: over50Spouse,
+				other_income: otherIncome,
+				property_tax: propertyTax,
+				other_deductions: itemized
+			},
+			take_home_monthly: Math.round(income.month.net),
+			plan: {
+				inflation_percent: d.settings.inflationPct,
+				bonuses_to_goals: d.settings.bonusToGoals,
+				usual_months: d.settings.spendingMonths
+			},
+			recent_months: [
+				0,
+				1,
+				2,
+				3
+			].map((back) => addMonths(now, -back)).filter((m) => m >= first).map((m) => {
+				const { spent, income: came, totals } = monthOf(sorted, m);
+				return {
+					month: m,
+					so_far: m === now || void 0,
+					money_in: Math.round(came),
+					money_out: Math.round(spent),
+					...Object.fromEntries(d.groups.map((g) => [g.name, Math.round(totals[g.id] ?? 0)]))
+				};
+			}),
+			payments_to_sort: sorted.filter((t) => t.question).length,
+			outcome: outcome(d)
+		};
+	},
+	find: {
+		name: "find_payments",
+		what: "payments",
+		detail: "name, date, amount and account",
+		about: "Looks up payments and adds them up, over everything the app has. Use it when the setup does not have the answer, such as for one shop or a longer time, or to sort payments that wait.",
+		takes: {
+			text: {
+				kind: "text",
+				about: "Part of the payment name."
+			},
+			group: {
+				kind: "text",
+				about: "Only this group."
+			},
+			month: {
+				kind: "month",
+				about: "Only this month."
+			},
+			since: {
+				kind: "month",
+				about: "This month and later."
+			},
+			until: {
+				kind: "month",
+				about: "This month and earlier."
+			},
+			account: {
+				kind: "text",
+				about: "Part of the name of the account."
+			},
+			to_sort: {
+				kind: "yes",
+				about: "Only payments that wait to be sorted."
+			}
+		},
+		run(d, v) {
+			const { sorted } = spendingOf(d, today()), { text, group, month, since, until, account, to_sort } = v;
+			const place = group === void 0 ? null : placeFor(d, group), like = text?.toLowerCase(), held = account?.toLowerCase();
+			const holder = new Map(d.accounts.map((a) => [a.id, accountName(a)]));
+			const list = sorted.filter((t) => (!like || `${tidy(t.name)} ${t.name}`.toLowerCase().includes(like)) && (!place || t.category === place) && (!month || t.date.startsWith(month)) && (!since || t.date.slice(0, 7) >= since) && (!until || t.date.slice(0, 7) <= until) && (!held || (holder.get(t.accountId) ?? "").toLowerCase().includes(held)) && (!to_sort || t.question));
+			const add = (key) => {
+				const sums = /* @__PURE__ */ new Map();
+				for (const t of list) sums.set(key(t), (sums.get(key(t)) ?? 0) + t.amount);
+				return [...sums].map(([k, n]) => [k, rounded(n)]);
+			};
+			return {
+				found: plural(list.length, "payment"),
+				total: rounded(list.reduce((n, t) => n + t.amount, 0)),
+				by_month: Object.fromEntries(add((t) => t.date.slice(0, 7))),
+				most_by_name: Object.fromEntries(add((t) => tidy(t.name)).sort((a, b) => b[1] - a[1]).slice(0, 15)),
+				note: "Amounts are money out, in US dollars. Below zero is money in." + (list.length > 80 ? " Only the newest 80 are listed; the total covers all." : ""),
+				payments: list.slice(0, 80).map((t) => ({
+					id: t.id,
+					date: t.date,
+					name: tidy(t.name),
+					amount: t.amount,
+					in_canadian_dollars: t.canadian,
+					group: t.question ? "waits to be sorted" : where(d, t.category),
+					bank_says: {
+						...CATEGORIES,
+						...INCOME,
+						...NOT_COUNTED
+					}[t.bankSays],
+					account: holder.get(t.accountId) ?? ""
+				}))
+			};
+		}
+	}
+};
+// src/apps/builder/ai.ts
+/** What an AI can see here, and every change it may make. */
+const rules$2 = {
+	about: "The Builder makes new apps inside Everything, and changes ones that are there, by talking with Claude while the app is on the screen.",
+	examples: ["Make me an app for the plants I have to water"],
+	actions: {
+		start_app: action("Starts building a new app. It begins when the person opens the Builder.", {
+			name: {
+				kind: "text",
+				about: "A short name for the app, one or two words.",
+				needed: true
+			},
+			wish: {
+				kind: "text",
+				about: "What the app should do and how it should feel, in up to 200 characters.",
+				needed: true
+			}
+		}, (d, { name, wish }) => ({
+			...d,
+			wishes: [...d.wishes, {
+				name,
+				wish
+			}]
+		})),
+		cancel_app: action("Takes back an app that was asked for and has not been started yet.", { name: {
+			kind: "text",
+			about: "The name of the app.",
+			needed: true,
+			of: (d) => d.wishes
+		} }, (d, { name }) => {
+			const w = find(d.wishes, name, "app");
+			return {
+				...d,
+				wishes: d.wishes.filter((x) => x !== w)
+			};
+		}),
+		show_unfinished: action("Shows or hides unfinished apps on the home screen.", { show: {
+			kind: "yes",
+			about: "True shows them.",
+			needed: true
+		} }, (d, { show }) => ({
+			...d,
+			home: show
+		})),
+		choose_model: action("Chooses which Claude builds the apps, and how long it thinks. It starts with the next thing the person says in the Builder.", {
+			model: {
+				kind: "text",
+				options: [
+					"Automatic",
+					"Opus",
+					"Sonnet",
+					"Haiku"
+				],
+				about: "Opus is the most capable, Sonnet is quicker, Haiku is the quickest. Automatic is the usual choice."
+			},
+			effort: {
+				kind: "text",
+				options: [
+					"Automatic",
+					"Low",
+					"Medium",
+					"High"
+				],
+				about: "Low answers sooner and uses less of the plan. Automatic is the usual choice, and thinks as long as High."
+			}
+		}, (d, { model, effort }) => ({
+			...d,
+			model: model ?? d.model,
+			effort: effort ?? d.effort
+		}))
+	},
+	setup: (d) => ({
+		waiting_to_start: d.wishes,
+		unfinished: d.drafts?.map((x) => x.name),
+		unfinished_on_home_screen: d.home,
+		model: d.model,
+		effort: d.effort
+	}),
+	outcome: (d) => d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(", ")}.` : "Nothing is waiting to be built.",
+	lines: (a, b) => [
+		...b.wishes.filter((w) => !a.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({
+			what: `New app: ${w.name}`,
+			was: "",
+			now: w.wish
+		})),
+		...a.wishes.filter((w) => !b.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({
+			what: `New app: ${w.name}`,
+			was: w.wish,
+			now: "Not started"
+		})),
+		...a.home === b.home ? [] : [{
+			what: "Unfinished apps on the home screen",
+			was: a.home ? "Shown" : "Hidden",
+			now: b.home ? "Shown" : "Hidden"
+		}],
+		...a.model === b.model ? [] : [{
+			what: "Claude that builds",
+			was: a.model,
+			now: b.model
+		}],
+		...a.effort === b.effort ? [] : [{
+			what: "How long it thinks",
+			was: a.effort,
+			now: b.effort
+		}]
+	],
+	restore: (before) => (d) => ({
+		...d,
+		wishes: before.wishes,
+		home: before.home,
+		model: before.model,
+		effort: before.effort
+	}),
+	shares: "the names of your unfinished apps, and what you asked for"
+};
+// src/apps/everything/core.ts
+const WEIGHT = {
+	seen: 1,
+	call: .5,
+	text: .2
+};
+/** A text that went both ways says more than one that got no answer. */
+const weigh = (c) => c.kind === "text" && c.by === "both" ? .35 : WEIGHT[c.kind];
+/** Where someone starts when nobody said how close they are. */
+const START = .25;
+const DAY = 864e5;
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+const dayBefore = (day, n) => (/* @__PURE__ */ new Date(Date.parse(day) - n * DAY)).toISOString().slice(0, 10);
+const real = (f) => f.contacts.filter((c) => !c.off);
+/** The usual number of days between two times in touch. Null until there is enough to tell. */
+function rhythm(f) {
+	const days = [...new Set(real(f).map((c) => c.day))].sort().slice(-24);
+	if (days.length < 4) return null;
+	const gaps = days.slice(1).map((d, i) => daysBetween(days[i], d)).sort((a, b) => a - b);
+	return gaps[gaps.length >> 1];
+}
+/** In how many quiet days warmth halves. */
+const halfLife = (f) => Math.min(120, 20 + 1.5 * (rhythm(f) ?? 14));
+const contactWarmth = (f, day, half) => {
+	const best = /* @__PURE__ */ new Map();
+	for (const c of real(f)) if (c.day <= day) best.set(c.day, Math.max(best.get(c.day) ?? 0, weigh(c)));
+	return [...best].reduce((sum, [d, w]) => sum + w * 2 ** (-daysBetween(d, day) / half), 0);
+};
+function warmth(f, day = today()) {
+	const half = halfLife(f);
+	return Math.max(0, f.base * 2 ** (-Math.max(0, daysBetween(f.placed, day)) / half) + contactWarmth(f, day, half));
+}
+/** 0 is gone, 1 is as close as it gets. */
+const closeOf = (warm) => warm / (warm + 3);
+const warmOf = (close) => 3 * close / (1 - close);
+const closeness = (f, day = today()) => closeOf(warmth(f, day));
+const lastTime = (f) => real(f).reduce((a, c) => !a || c.day >= a.day ? c : a, null);
+/** Which way it went in the last month. */
+function trend(f, day = today()) {
+	const moved = closeness(f, day) - closeness(f, dayBefore(day, 30));
+	return moved > .04 ? "closer" : moved < -.04 ? "apart" : "steady";
+}
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const keep = (d, id, change) => ({
+	...d,
+	friends: d.friends.map((f) => f.id === id ? change(f) : f)
+});
+const byName = (d, name) => d.friends.find((f) => [f.name, ...f.also].some((n) => same(n, name)));
+/** The middle of the widest gap between friends, for someone who has no place yet. */
+function freeAngle(friends) {
+	if (!friends.length) return -Math.PI / 3;
+	const turn = 2 * Math.PI, all = friends.map((f) => (f.angle % turn + turn) % turn).sort((a, b) => a - b);
+	let best = 0, at = 0;
+	all.forEach((a, i) => {
+		const gap = (all[i + 1] ?? all[0] + turn) - a;
+		if (gap > best) {
+			best = gap;
+			at = a + gap / 2;
+		}
+	});
+	return at;
+}
+function addFriend(d, name, close, angle = freeAngle(d.friends), day = today()) {
+	const friend = {
+		id: d.next,
+		name: name.trim(),
+		also: [],
+		color: d.next - 1,
+		angle,
+		base: warmOf(close ?? START),
+		placed: day,
+		contacts: [],
+		...close === void 0 && { guess: true }
+	};
+	const out = {
+		...d,
+		next: d.next + 1,
+		friends: [...d.friends, friend]
+	};
+	const waiting = d.strangers.find((s) => same(s.name, name));
+	return waiting ? isFriend(out, waiting.name, friend.id) : out;
+}
+/** Puts someone where you feel they are. What happened before still counts, so only the difference is kept. */
+const place = (d, id, close, angle, day = today()) => keep(d, id, ({ guess: _, ...f }) => ({
+	...f,
+	angle: angle ?? f.angle,
+	placed: day,
+	base: warmOf(Math.min(.95, Math.max(0, close))) - contactWarmth(f, day, halfLife(f))
+}));
+const log = (d, id, contact) => keep(d, id, (f) => {
+	const at = f.contacts.findIndex((c) => c.day === contact.day && c.kind === contact.kind);
+	if (at < 0) {
+		const now = {
+			...f,
+			contacts: [...f.contacts, contact]
+		};
+		if (contact.from === "hand" || f.guess || contact.day >= f.placed) return now;
+		return {
+			...now,
+			base: f.base + contactWarmth(f, f.placed, halfLife(f)) - contactWarmth(now, f.placed, halfLife(now))
+		};
+	}
+	const had = f.contacts[at];
+	if (had.off && contact.from !== "hand") return f;
+	const by = had.by && contact.by && had.by !== contact.by ? "both" : had.by ?? contact.by;
+	const { off: _, ...on } = had;
+	return {
+		...f,
+		contacts: f.contacts.map((c, i) => i === at ? {
+			...on,
+			...by && { by }
+		} : c)
+	};
+});
+/** When you both wrote, only your half goes. Theirs did come in. */
+const without = (c) => c.by === "both" ? {
+	...c,
+	by: "them"
+} : {
+	...c,
+	off: true
+};
+const takeBack = (d, id) => keep(d, id, (f) => {
+	const last = lastTime(f);
+	return last ? {
+		...f,
+		contacts: f.contacts.map((c) => c === last ? without(c) : c)
+	} : f;
+});
+/** A number or a Messenger name as people paste it. Empty takes it away. */
+function setReach(d, id, how, value) {
+	const clean = how === "phone" ? value.replace(/[^\d+]/g, "") : value.trim().replace(/^(https?:\/\/)?(www\.)?(m\.me|messenger\.com\/t|facebook\.com)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+	return {
+		...d,
+		reach: {
+			...d.reach,
+			[id]: {
+				...d.reach?.[id],
+				[how]: clean || void 0
+			}
+		}
+	};
+}
+const rename = (d, id, name) => keep(d, id, (f) => ({
+	...f,
+	name: name.trim()
+}));
+const remove = (d, id) => ({
+	...d,
+	friends: d.friends.filter((f) => f.id !== id)
+});
+/** A name from a chat belongs to someone on the map. What waited under it counts for them. */
+function isFriend(d, name, id) {
+	const waiting = d.strangers.find((s) => same(s.name, name));
+	const named = keep({
+		...d,
+		strangers: d.strangers.filter((s) => s !== waiting)
+	}, id, (f) => [f.name, ...f.also].some((n) => same(n, name)) ? f : {
+		...f,
+		also: [...f.also, name.trim()]
+	});
+	return (waiting?.hits ?? []).reduce((all, h) => log(all, id, {
+		...h,
+		from: "notice",
+		...h.kind === "text" && { by: "them" }
+	}), named);
+}
+const ignore = (d, name) => ({
+	...d,
+	strangers: d.strangers.filter((s) => !same(s.name, name)),
+	ignored: d.ignored.some((n) => same(n, name)) ? d.ignored : [...d.ignored, name.trim()]
+});
+// src/apps/everything/ai.ts
+const percent = (f) => Math.round(closeness(f) * 100);
+const who = {
+	kind: "text",
+	of: (d) => d.friends,
+	about: "The friend, by the name on the map.",
+	needed: true
+};
+const at = (d, name) => find(d.friends, name, "friend").id;
+const SAID = {
+	seen: "Saw each other",
+	call: "Called",
+	text: "Texted"
+};
+const wrote = (c) => c.by === "both" ? "You both wrote" : c.by === "me" ? "You wrote" : c.by === "them" ? "They wrote" : "One of you wrote";
+const told = (c) => `${SAID[c.kind]}, ${c.day}`;
 // src/apps/rules.ts
 /** What an AI can see and change in every app. It has nothing from the phone in it, so the server and the tools can use it. */
 const rules = {
-	Bucketwise: {
-		about: "Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings. Plaid keys, connecting or disconnecting a bank, and erasing everything are done by hand, under Accounts.",
-		shares: "groups, goals, income, account balances and monthly totals",
-		examples: ["Can I afford $300 a month for a car?", "Lower Food to $500 a month"],
-		actions,
-		outcome,
-		lines,
-		restore: (before) => (d) => ({
-			...restoreChoices(before)(d),
-			profile: before.profile,
-			settings: before.settings,
-			goals: before.goals,
-			groups: before.groups,
-			budgets: before.budgets
-		}),
-		setup(d) {
-			const day = today(), { sorted, summary } = spendingOf(d, day), { plan, income } = planOf(d, summary, day), now = day.slice(0, 7);
-			const { jobs, taxYear, status, kids, state, nyc, localPct, over50You, over50Spouse, otherIncome, propertyTax, itemized } = d.profile;
-			const first = sorted.at(-1)?.date.slice(0, 7) ?? now;
-			return {
-				today: day,
-				groups: d.groups.map((g) => ({
-					name: g.name,
-					monthly_amount: d.budgets[g.id] ?? null,
-					usually: Math.round(summary.categories.find((c) => c.id === g.id)?.average ?? 0),
-					kinds: g.holds.map((k) => CATEGORIES[k]),
-					character: HOLDING[g.look]
-				})),
-				goals_most_important_first: plan.goals.map(({ goal: g, saved, required, funded, status: state, finish }) => ({
-					name: g.name,
-					type: g.kind === "bucket" ? "bucket" : "long-term",
-					...g.mode === "monthly" ? { monthly: g.monthlyAmount } : {
-						amount: g.target,
-						by: g.targetDate
-					},
-					saved: Math.round(saved),
-					account: holders(d).find((a) => a.id === g.accountId)?.name ?? null,
-					whole_account: g.wholeAccount,
-					needs_monthly: Math.round(required),
-					gets_monthly: Math.round(funded),
-					state,
-					ready_in: finish,
-					...g.kind === "long" && {
-						yearly_return: g.returnPct,
-						in_todays_money: g.inflate,
-						workplace_retirement: g.payroll
-					}
-				})),
-				accounts: d.accounts.map((a) => ({
-					name: accountName(a),
-					type: a.subtype ?? a.type,
-					balance: Math.round(a.balance),
-					in_canadian_dollars: a.canadian === void 0 ? void 0 : Math.round(a.canadian),
-					not_in_a_goal: a.type === "credit" || a.type === "loan" ? void 0 : Math.round(a.balance - d.goals.filter((g) => g.accountId === a.id).reduce((n, g) => n + savedFor(g, d.accounts), 0)),
-					only_for_a_bucket: d.goals.some((g) => g.accountId === a.id && isBucket(g)) || void 0
-				})),
-				jobs: jobs.map((j) => ({
-					name: j.name,
-					whose: j.who,
-					self_employed: j.kind === "self",
-					pay: j.amount,
-					per: j.unit,
-					bonus: j.bonus,
-					retirement_percent: j.retirementPct,
-					match_percent: j.matchPct,
-					health_monthly: j.healthMonthly,
-					hsa_monthly: j.hsaMonthly,
-					after_tax_monthly: j.afterTaxMonthly
-				})),
-				taxes: {
-					tax_year: taxYear,
-					filing: STATUSES.find(([k]) => k === status)[1],
-					children: kids,
-					state: STATES[state],
-					new_york_city: nyc,
-					city_or_county_percent: localPct,
-					over_50: over50You,
-					spouse_over_50: over50Spouse,
-					other_income: otherIncome,
-					property_tax: propertyTax,
-					other_deductions: itemized
-				},
-				take_home_monthly: Math.round(income.month.net),
-				plan: {
-					inflation_percent: d.settings.inflationPct,
-					bonuses_to_goals: d.settings.bonusToGoals,
-					usual_months: d.settings.spendingMonths
-				},
-				recent_months: [
-					0,
-					1,
-					2,
-					3
-				].map((back) => addMonths(now, -back)).filter((m) => m >= first).map((m) => {
-					const { spent, income: came, totals } = monthOf(sorted, m);
-					return {
-						month: m,
-						so_far: m === now || void 0,
-						money_in: Math.round(came),
-						money_out: Math.round(spent),
-						...Object.fromEntries(d.groups.map((g) => [g.name, Math.round(totals[g.id] ?? 0)]))
-					};
-				}),
-				payments_to_sort: sorted.filter((t) => t.question).length,
-				outcome: outcome(d)
-			};
-		},
-		find: {
-			name: "find_payments",
-			what: "payments",
-			detail: "name, date, amount and account",
-			about: "Looks up payments and adds them up, over everything the app has. Use it when the setup does not have the answer, such as for one shop or a longer time, or to sort payments that wait.",
-			takes: {
-				text: {
-					kind: "text",
-					about: "Part of the payment name."
-				},
-				group: {
-					kind: "text",
-					about: "Only this group."
-				},
-				month: {
-					kind: "month",
-					about: "Only this month."
-				},
-				since: {
-					kind: "month",
-					about: "This month and later."
-				},
-				until: {
-					kind: "month",
-					about: "This month and earlier."
-				},
-				account: {
-					kind: "text",
-					about: "Part of the name of the account."
-				},
-				to_sort: {
-					kind: "yes",
-					about: "Only payments that wait to be sorted."
-				}
-			},
-			run(d, v) {
-				const { sorted } = spendingOf(d, today()), { text, group, month, since, until, account, to_sort } = v;
-				const place = group === void 0 ? null : placeFor(d, group), like = text?.toLowerCase(), held = account?.toLowerCase();
-				const holder = new Map(d.accounts.map((a) => [a.id, accountName(a)]));
-				const list = sorted.filter((t) => (!like || `${tidy(t.name)} ${t.name}`.toLowerCase().includes(like)) && (!place || t.category === place) && (!month || t.date.startsWith(month)) && (!since || t.date.slice(0, 7) >= since) && (!until || t.date.slice(0, 7) <= until) && (!held || (holder.get(t.accountId) ?? "").toLowerCase().includes(held)) && (!to_sort || t.question));
-				const add = (key) => {
-					const sums = /* @__PURE__ */ new Map();
-					for (const t of list) sums.set(key(t), (sums.get(key(t)) ?? 0) + t.amount);
-					return [...sums].map(([k, n]) => [k, rounded(n)]);
-				};
-				return {
-					found: plural(list.length, "payment"),
-					total: rounded(list.reduce((n, t) => n + t.amount, 0)),
-					by_month: Object.fromEntries(add((t) => t.date.slice(0, 7))),
-					most_by_name: Object.fromEntries(add((t) => tidy(t.name)).sort((a, b) => b[1] - a[1]).slice(0, 15)),
-					note: "Amounts are money out, in US dollars. Below zero is money in." + (list.length > 80 ? " Only the newest 80 are listed; the total covers all." : ""),
-					payments: list.slice(0, 80).map((t) => ({
-						id: t.id,
-						date: t.date,
-						name: tidy(t.name),
-						amount: t.amount,
-						in_canadian_dollars: t.canadian,
-						group: t.question ? "waits to be sorted" : where(d, t.category),
-						bank_says: {
-							...CATEGORIES,
-							...INCOME,
-							...NOT_COUNTED
-						}[t.bankSays],
-						account: holder.get(t.accountId) ?? ""
-					}))
-				};
-			}
-		}
-	},
-	Builder: {
-		about: "The Builder makes new apps inside Everything, and changes ones that are there, by talking with Claude while the app is on the screen.",
-		examples: ["Make me an app for the plants I have to water"],
+	Bucketwise: rules$3,
+	Builder: rules$2,
+	Orbit: {
+		about: "A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Once a day the app asks who you talked to. Notifications and a calendar can fill in more. Faces and the address of the calendar are added by hand.",
+		examples: [
+			"I had dinner with Sam last night",
+			"Who am I drifting away from?",
+			"Add my friend Alex, pretty close"
+		],
 		actions: {
-			start_app: action("Starts building a new app. It begins when the person opens the Builder.", {
+			add_friend: action("Puts a new friend on the map.", {
 				name: {
 					kind: "text",
-					about: "A short name for the app, one or two words.",
+					about: "What to call them.",
 					needed: true
 				},
-				wish: {
-					kind: "text",
-					about: "What the app should do and how it should feel, in up to 200 characters.",
-					needed: true
+				closeness: {
+					kind: "number",
+					max: 95,
+					about: "How close they feel now, 0 to 95. Leave it out when nothing was said about it."
 				}
-			}, (d, { name, wish }) => ({
-				...d,
-				wishes: [...d.wishes, {
-					name,
-					wish
-				}]
-			})),
-			cancel_app: action("Takes back an app that was asked for and has not been started yet.", { name: {
-				kind: "text",
-				about: "The name of the app.",
-				needed: true,
-				of: (d) => d.wishes
-			} }, (d, { name }) => {
-				const w = find(d.wishes, name, "app");
-				return {
-					...d,
-					wishes: d.wishes.filter((x) => x !== w)
-				};
+			}, (d, { name, closeness: close }) => {
+				if (byName(d, name)) throw new Unclear(`${name} is already on the map.`);
+				return addFriend(d, name, close === void 0 ? void 0 : close / 100);
 			}),
-			show_unfinished: action("Shows or hides unfinished apps on the home screen.", { show: {
-				kind: "yes",
-				about: "True shows them.",
-				needed: true
-			} }, (d, { show }) => ({
-				...d,
-				home: show
-			})),
-			choose_model: action("Chooses which Claude builds the apps, and how long it thinks. It starts with the next thing the person says in the Builder.", {
-				model: {
+			log_contact: action("Counts a day you were in touch with a friend.", {
+				friend: who,
+				how: {
 					kind: "text",
 					options: [
-						"Automatic",
-						"Opus",
-						"Sonnet",
-						"Haiku"
+						"seen",
+						"call",
+						"text"
 					],
-					about: "Opus is the most capable, Sonnet is quicker, Haiku is the quickest. Automatic is the usual choice."
+					about: "seen: in person. call: by phone or video. text: any written message.",
+					needed: true
 				},
-				effort: {
+				days_ago: {
+					kind: "number",
+					whole: true,
+					max: 365,
+					about: "0 is today, and so is leaving it out."
+				},
+				by: {
 					kind: "text",
 					options: [
-						"Automatic",
-						"Low",
-						"Medium",
-						"High"
+						"me",
+						"them",
+						"both"
 					],
-					about: "Low answers sooner and uses less of the plan. Automatic is the usual choice, and thinks as long as High."
+					about: "Who wrote, for a text, when known."
+				},
+				automatic: {
+					kind: "yes",
+					about: "True only when a linked chat service reports it, not the person."
 				}
-			}, (d, { model, effort }) => ({
+			}, (d, { friend, how, days_ago = 0, by, automatic }) => log(d, at(d, friend), {
+				day: dayBefore(today(), days_ago),
+				kind: how,
+				from: automatic ? "chats" : "hand",
+				...by && { by }
+			})),
+			take_back: action("Takes back the last time in touch with a friend, when it was counted by mistake.", { friend: who }, (d, { friend }) => takeBack(d, at(d, friend))),
+			place_friend: action("Moves a friend to how close they feel right now.", {
+				friend: who,
+				closeness: {
+					kind: "number",
+					max: 95,
+					about: "0 is far away, 95 is right next to you.",
+					needed: true
+				}
+			}, (d, { friend, closeness: close }) => place(d, at(d, friend), close / 100)),
+			set_reach: action("Sets where a friend can be written to, so their chat opens from the map.", {
+				friend: who,
+				through: {
+					kind: "text",
+					options: ["phone", "messenger"],
+					about: "phone: a number, for iMessage. messenger: their Messenger name.",
+					needed: true
+				},
+				value: {
+					kind: "text",
+					about: "The number or the name.",
+					needed: true
+				}
+			}, (d, { friend, through, value }) => setReach(d, at(d, friend), through, value)),
+			rename_friend: action("Changes the name of a friend.", {
+				friend: who,
+				name: {
+					kind: "text",
+					about: "The new name.",
+					needed: true
+				}
+			}, (d, { friend, name }) => {
+				const id = at(d, friend), other = byName(d, name);
+				if (other && other.id !== id) throw new Unclear(`${name} is already on the map.`);
+				return rename(d, id, name);
+			}),
+			also_called: action("Says that a name from a chat or calendar is a friend on the map, so it counts for them.", {
+				friend: who,
+				name: {
+					kind: "text",
+					about: "The name as the chat shows it.",
+					needed: true
+				}
+			}, (d, { friend, name }) => {
+				const id = at(d, friend), other = byName(d, name);
+				if (other && other.id !== id) throw new Unclear(`${name} already belongs to ${other.name}.`);
+				return isFriend(d, name, id);
+			}),
+			ignore_name: action("Leaves out a name that gets in touch, such as a shop or a group.", { name: {
+				kind: "text",
+				about: "The name as the notification shows it.",
+				needed: true
+			} }, (d, { name }) => ignore(d, name)),
+			stop_ignoring: action("Lets a name that was left out count again.", { name: {
+				kind: "text",
+				about: "The name.",
+				needed: true
+			} }, (d, { name }) => ({
 				...d,
-				model: model ?? d.model,
-				effort: effort ?? d.effort
-			}))
+				ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase())
+			})),
+			set_question_time: action("Sets when the app asks each day who you talked to.", { hour: {
+				kind: "number",
+				whole: true,
+				max: 23,
+				orNone: true,
+				needed: true,
+				about: "The hour, 0 to 23. Null stops asking."
+			} }, (d, { hour }) => ({
+				...d,
+				hour
+			})),
+			remove_friend: action("Takes a friend off the map, with everything counted for them.", { friend: who }, (d, { friend }) => remove(d, at(d, friend)))
 		},
 		setup: (d) => ({
-			waiting_to_start: d.wishes,
-			unfinished: d.drafts?.map((x) => x.name),
-			unfinished_on_home_screen: d.home,
-			model: d.model,
-			effort: d.effort
+			today: today(),
+			asks_daily_at_hour: d.hour,
+			last_day_answered: d.asked || null,
+			friends: d.friends.map((f) => ({
+				name: f.name,
+				also_called: f.also,
+				closeness: percent(f),
+				last_month: trend(f),
+				last_in_touch: lastTime(f)?.day ?? null,
+				usual_days_between: rhythm(f),
+				recent: real(f).slice(-12).map((c) => ({
+					day: c.day,
+					how: c.kind,
+					by: c.by,
+					from: c.from
+				}))
+			})),
+			not_on_the_map_yet: d.strangers.map((s) => ({
+				name: s.name,
+				through: s.source,
+				days: s.hits.length
+			})),
+			ignored: d.ignored
 		}),
-		outcome: (d) => d.wishes.length ? `Open the Builder to start on ${d.wishes.map((w) => w.name).join(", ")}.` : "Nothing is waiting to be built.",
-		lines: (a, b) => [
-			...b.wishes.filter((w) => !a.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({
-				what: `New app: ${w.name}`,
-				was: "",
-				now: w.wish
-			})),
-			...a.wishes.filter((w) => !b.wishes.some((x) => x.name === w.name && x.wish === w.wish)).map((w) => ({
-				what: `New app: ${w.name}`,
-				was: w.wish,
-				now: "Not started"
-			})),
-			...a.home === b.home ? [] : [{
-				what: "Unfinished apps on the home screen",
-				was: a.home ? "Shown" : "Hidden",
-				now: b.home ? "Shown" : "Hidden"
-			}],
-			...a.model === b.model ? [] : [{
-				what: "Claude that builds",
-				was: a.model,
-				now: b.model
-			}],
-			...a.effort === b.effort ? [] : [{
-				what: "How long it thinks",
-				was: a.effort,
-				now: b.effort
-			}]
-		],
+		outcome: (d) => {
+			if (!d.friends.length) return "Nobody is on the map yet.";
+			const near = [...d.friends].sort((a, b) => closeness(b) - closeness(a)), away = d.friends.filter((f) => trend(f) === "apart").map((f) => f.name);
+			return `${near[0].name} is closest, at ${percent(near[0])} of 100. ${away.length ? `Drifting away: ${away.join(", ")}.` : "Nobody is drifting away."}`;
+		},
+		lines: (a, b) => {
+			const out = [];
+			for (const f of b.friends) {
+				const was = a.friends.find((x) => x.id === f.id);
+				if (!was) {
+					out.push({
+						what: f.name,
+						was: "",
+						now: `On the map, ${percent(f)} of 100 close`
+					});
+					continue;
+				}
+				if (was.name !== f.name) out.push({
+					what: "Name",
+					was: was.name,
+					now: f.name
+				});
+				if (was.also.join() !== f.also.join()) out.push({
+					what: `${f.name} is also`,
+					was: was.also.join(", ") || "None",
+					now: f.also.join(", ") || "None"
+				});
+				const had = new Map(real(was).map((c) => [told(c), c])), has = new Map(real(f).map((c) => [told(c), c]));
+				for (const [k, c] of has) if (!had.has(k)) out.push({
+					what: f.name,
+					was: "",
+					now: k
+				});
+				else if (had.get(k).by !== c.by) out.push({
+					what: `${f.name}, ${c.day}`,
+					was: wrote(had.get(k)),
+					now: wrote(c)
+				});
+				for (const k of had.keys()) if (!has.has(k)) out.push({
+					what: f.name,
+					was: k,
+					now: "Taken back"
+				});
+				for (const [how, what] of [["phone", "number"], ["messenger", "Messenger name"]]) {
+					const old = a.reach?.[f.id]?.[how], now = b.reach?.[f.id]?.[how];
+					if (old !== now) out.push({
+						what: `${f.name}'s ${what}`,
+						was: old ?? "None",
+						now: now ?? "None"
+					});
+				}
+				if (was.base !== f.base || was.placed !== f.placed) out.push({
+					what: `How close ${f.name} is`,
+					was: `${percent(was)} of 100`,
+					now: `${percent(f)} of 100`
+				});
+			}
+			for (const f of a.friends) if (!b.friends.some((x) => x.id === f.id)) out.push({
+				what: f.name,
+				was: "On the map",
+				now: "Gone"
+			});
+			if (a.hour !== b.hour) out.push({
+				what: "Daily question",
+				was: a.hour === null ? "Never" : `${a.hour}:00`,
+				now: b.hour === null ? "Never" : `${b.hour}:00`
+			});
+			if (a.ignored.join() !== b.ignored.join()) out.push({
+				what: "Left out",
+				was: a.ignored.join(", ") || "Nobody",
+				now: b.ignored.join(", ") || "Nobody"
+			});
+			return out;
+		},
 		restore: (before) => (d) => ({
 			...d,
-			wishes: before.wishes,
-			home: before.home,
-			model: before.model,
-			effort: before.effort
+			ignored: before.ignored,
+			reach: before.reach,
+			hour: before.hour,
+			strangers: [...d.strangers, ...before.strangers.filter((s) => !d.strangers.some((x) => x.name === s.name))],
+			friends: before.friends.map((f) => {
+				const now = d.friends.find((x) => x.id === f.id);
+				return {
+					...f,
+					contacts: [...f.contacts, ...(now?.contacts ?? []).filter((c) => (c.from === "notice" || c.from === "calendar") && !f.contacts.some((x) => x.day === c.day && x.kind === c.kind))]
+				};
+			})
 		}),
-		shares: "the names of your unfinished apps, and what you asked for"
+		shares: "the names of your friends, how close they are and which days you were in touch"
 	}
 };
 // src/server/server.ts
