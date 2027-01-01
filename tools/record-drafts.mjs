@@ -13,7 +13,7 @@ for (const d of ['src/apps', 'src/kit', 'src/app', 'tsconfig.json', 'package.jso
 symlinkSync(join(here, 'node_modules'), join(root, 'node_modules'))
 const folder = create(root, 'Plants'), drafts = { new: pack(root, folder) }
 const say = (text) => new Promise((good) => standin({ cwd: root, folder }, { doing() {}, saved() {}, heard() {}, say() {}, part() {}, full() {}, end: good }).say(text))
-for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it'], ['personal', 'Use my things']]) { await say(text); drafts[name] = pack(root, folder) }
+for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it'], ['personal', 'Use my things'], ['widget', 'Put it on my Home Screen']]) { await say(text); drafts[name] = pack(root, folder) }
 await say('Draw two ideas')
 // How they look in the list, as the server sends them.
 const pages = Object.entries(packPages(root, folder).pages).map(([id, p]) => ({ id, ...p }))

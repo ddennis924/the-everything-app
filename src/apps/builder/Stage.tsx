@@ -3,13 +3,15 @@ import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, typ
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext, type EdgeInsets } from 'react-native-safe-area-context'
 import { Popup } from '../../kit/Sheet'
-import { createStore } from '../../kit/store'
+import { hideDraft, showDraft } from '../../kit/onHome'
+import { createStore, type Store } from '../../kit/store'
 import { Body, Held, TextButton } from '../../kit/ui'
+import type { Widgets } from '../../kit/widgets'
 import type { Draft } from './core'
 import { live, send } from './link'
 import { LayerContext, Overlay, Overlays, type Layer } from './Overlay'
-import { run } from './run'
-import { good, trying } from './store'
+import { open, pageOf, run, type Opened } from './run'
+import { good, store, trying } from './store'
 import { toolsFor } from './tools'
 
 /** Catches what goes wrong while a draft draws itself. */
@@ -20,7 +22,7 @@ class Net extends Component<{ onFail: (e: Error) => void; children: ReactNode },
   render() { return this.state.failed ? null : this.props.children }
 }
 
-interface Shown { draft: Draft; Page: ComponentType; layer: Layer }
+interface Shown { draft: Draft; Page: ComponentType; layer: Layer; opened?: Opened }
 interface Handler { getGlobalHandler: () => (e: unknown, fatal?: boolean) => void; setGlobalHandler: (f: (e: unknown, fatal?: boolean) => void) => void }
 
 /** How long a version has to hold before it counts as working. */
@@ -52,7 +54,8 @@ export const Stage = memo(function Stage({ folder, draft, room }: { folder: stri
     if (trying.get() === `${folder} ${d.id}`) return fail(d.id, 'This version froze or closed the whole app when it started.')
     trying.set(`${folder} ${d.id}`)
     try {
-      show({ draft: d, Page: run(d, toolsFor(folder)) as ComponentType, layer: createStore({}) })
+      const opened = open(d, toolsFor(folder))
+      show({ draft: d, Page: pageOf(opened) as ComponentType, layer: createStore({}), opened })
     } catch (e) {
       fail(d.id, e)
     }
@@ -74,6 +77,26 @@ export const Stage = memo(function Stage({ folder, draft, room }: { folder: stri
     }, HOLDS)
     return () => clearTimeout(timer)
   }, [shown, folder])
+
+  // Its widgets are on the Home Screen as well, and follow what you do here. One that can't be drawn goes to Claude, and the page stays.
+  useEffect(() => {
+    const opened = shown?.opened
+    if (!opened) return
+    let timer: ReturnType<typeof setTimeout> | undefined, stop = () => {}
+    const draw = () => {
+      try {
+        const widgets = opened('./widgets.ts')?.widgets as Widgets | undefined, data = opened('./store.ts')?.store as Store<unknown> | undefined
+        if (!widgets) return hideDraft(folder)
+        showDraft(folder, live.get().app?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? folder, widgets, data?.get())
+        stop()
+        stop = data?.subscribe(() => { clearTimeout(timer); timer = setTimeout(draw, 500) }) ?? stop
+      } catch (e) {
+        report(shown.draft.id, e)
+      }
+    }
+    timer = setTimeout(draw, HOLDS)
+    return () => { clearTimeout(timer); stop() }
+  }, [shown, folder, report])
 
   // A mistake after a tap would close the whole app. While you build, it goes to Claude instead.
   // One in an older version you're looking at isn't the newest one's, so Claude has nothing to fix.

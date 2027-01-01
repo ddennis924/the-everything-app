@@ -42,6 +42,27 @@ export default function Page() {
 }
 `
 
+/** What it shows on the Home Screen: a pot with plants around it. A tap tells the page what was tapped. */
+const WIDGETS = `import type { Piece, Widgets } from '../../kit/widgets'
+import type { Data } from './core'
+
+const GREENS = ['#2f8f5b', '#7bbf6a', '#e0a53f', '#c8553d', '#5a8fc8']
+export const widgets: Widgets<Data> = {
+  pots: {
+    name: 'Your pots',
+    draw: (d, _at, { size, w, h }) => {
+      if (size === 'circle' || size === 'wide') return { says: 'Plants', tap: 'water', show: { symbol: 'leaf.fill', size: 30 } }
+      const far = Math.min(w, h) / 2 - 24
+      const pots = GREENS.map((color, i): Piece => ({ shape: 'circle', color, w: 20 + i * 3, h: 20 + i * 3, at: [Math.cos(i * 1.26) * far, Math.sin(i * 1.26) * far] }))
+      return {
+        says: 'Five pots around you', tap: 'water', back: ['#eef6ea', '#14251a'],
+        show: { layers: [{ shape: 'circle', color: ['#2f8f5b55', '#7bbf6a55'], line: 1.5, w: far * 2, h: far * 2 }, ...pots, { column: [{ symbol: 'leaf.fill', size: 22, color: '#2f8f5b' }, { text: d.title || 'Water', size: 12, weight: 'bold', font: 'rounded' }], gap: 2 }] },
+      }
+    },
+  },
+}
+`
+
 /** Two pages, as a wireframe. One takes a part from the app's own folder. */
 const WIRE = (title, note, blocks) => `// ${title} | ${note}
 import { useState } from 'react'
@@ -96,6 +117,19 @@ export function standin({ cwd, folder, model, session, resume }, on) {
       if (/failed/.test(text)) step(() => { edit(/\{\(null as any\)\.oops\}/, ''); edit(/<Body soft>\{broken/, '<Body soft>{fixed') })
       else if (/break it/i.test(text)) step(() => edit('</Screen>', '{(null as any).oops}</Screen>'))
       else if (/^call it/i.test(text)) step(() => { const file = join(cwd, 'src/apps', folder, 'app.json'); writeFileSync(file, readFileSync(file, 'utf8').replace(/"name": "[^"]*"/, `"name": "${text.replace(/^call it /i, '')}"`)) })
+      else if (/home screen/i.test(text)) {
+        step(() => writeFileSync(join(cwd, 'src/apps', folder, 'widgets.ts'), WIDGETS))
+        step(() => writeFileSync(page, `import { useState } from 'react'
+import { useTap } from '../../kit/widgets'
+import { Body, Opening, Screen } from '../../kit/ui'
+
+export default function Page() {
+  const [heard, setHeard] = useState('')
+  useTap('${folder}', setHeard)
+  return <Screen><Opening>Plants</Opening><Body>{heard ? \`You tapped \${heard}\` : 'Not tapped yet'}</Body></Screen>
+}
+`))
+      }
       else if (/^use my things/i.test(text)) step(() => writeFileSync(page, PERSONAL))
       else if (/words are/i.test(text)) step(() => edit(/<Body soft>[^<]*<\/Body>/, `<Body soft>${text.replace(/.*words are /i, '').replace(/[{}<>]/g, '')}</Body>`))
       else if (/counter/i.test(text)) {

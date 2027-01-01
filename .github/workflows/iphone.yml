@@ -7,7 +7,7 @@ on:
       to:
         description: Where the build goes
         type: choice
-        options: [simulator, updates, testflight, rest]
+        options: [simulator, updates, testflight, sign, rest]
         default: simulator
       mac:
         description: Which kind of Mac. Apple wants apps built with Xcode 27 from April 2027
@@ -286,8 +286,9 @@ jobs:
         run: bash .github/pictures.sh rest tour
 
   # Signs the app with your Apple account and sends it to TestFlight, which installs it on your iPhone.
+  # With "sign" it stops before sending, to try whether Apple allows something new, such as an entitlement.
   testflight:
-    if: inputs.to == 'testflight'
+    if: inputs.to == 'testflight' || inputs.to == 'sign'
     needs: check
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 75
@@ -329,7 +330,8 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s\n' "$KEY" > ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/Everything/Info.plist
+          # The widget is an app of its own inside this one, and Apple wants the same number on both.
+          for part in Everything ExpoWidgetsTarget; do /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" ios/$part/Info.plist; done
       - name: Build and sign
         shell: bash
         run: |
@@ -340,12 +342,24 @@ jobs:
           app=build/Everything.xcarchive/Products/Applications/Everything.app
           [ "$(cat "$app/EXUpdates.bundle/fingerprint")" = "$EXPO_UPDATES_FINGERPRINT_OVERRIDE" ] && [ -s "$app/EXUpdates.bundle/app.manifest" ] || { echo 'error: this app could not take updates' | tee -a build.log; exit 1; }
           echo "::notice::The app is $(du -sh "$app" | cut -f1) on the phone"
+          # An unsigned archive doesn't say what the app may do, such as share a folder with its widget. So that is written on it first, and the export asks Apple for it.
+          codesign -f -s - --entitlements ios/ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$app/PlugIns/ExpoWidgetsTarget.appex"
+          codesign -f -s - --entitlements ios/Everything/Everything.entitlements "$app"
           plutil -create xml1 export.plist
           plutil -insert method -string app-store-connect export.plist
           plutil -insert teamID -string "$TEAM" export.plist
           plutil -insert signingStyle -string automatic export.plist
           xcodebuild -exportArchive -archivePath build/Everything.xcarchive -exportPath build/out -exportOptionsPlist export.plist "${auth[@]}" 2>&1 | tee -a build.log
+      # Without the shared folder the widget would stay empty, and nothing else would say why.
+      - name: Check that the app and its widget share a folder
+        run: |
+          unzip -q build/out/*.ipa -d signed
+          for part in signed/Payload/Everything.app signed/Payload/Everything.app/PlugIns/ExpoWidgetsTarget.appex; do
+            codesign -d --entitlements - --xml "$part" > part.plist 2>/dev/null
+            plutil -extract 'com\.apple\.security\.application-groups.0' raw part.plist | grep -q '^group\.' || { echo "error: $(basename "$part") was signed without the shared folder" | tee -a build.log; exit 1; }
+          done
       - name: Send to TestFlight
+        if: inputs.to == 'testflight'
         shell: bash
         run: |
           xcrun altool --upload-app --type ios --file build/out/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee -a build.log
@@ -361,6 +375,7 @@ jobs:
 
   # Remembers which native part is on TestFlight, so update.yml knows what an update has to fit.
   remember:
+    if: inputs.to == 'testflight'
     needs: testflight
     runs-on: ubuntu-latest
     timeout-minutes: 5

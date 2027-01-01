@@ -3,6 +3,7 @@ import * as jsx from 'react/jsx-runtime'
 import * as RN from 'react-native'
 import { createStore } from '../../kit/store'
 import { savedIn } from '../../kit/saved'
+import { draftOf } from '../../kit/widgetData'
 import { lottie } from './lottie'
 import { Overlay } from './Overlay'
 import type { Tools } from './run'
@@ -121,6 +122,8 @@ const list = (folder: string, look: boolean): Tools => ({
   'kit/text': () => part(require('../../kit/text')),
   'kit/theme': () => part(require('../../kit/theme')),
   'kit/ui': () => part(require('../../kit/ui')),
+  // An unfinished app hears only what was tapped on its own widgets, and not what was meant for the finished one.
+  'kit/widgets': () => only(require('../../kit/widgets'), ['SIZES'], { useTap: (_: string, hear: (what: string) => void) => (require('../../kit/widgets') as Any).useTap(draftOf(folder), hear) }),
   'kit/useToday': () => part(require('../../kit/useToday')),
 })
 

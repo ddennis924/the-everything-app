@@ -52,6 +52,8 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/kit/personal.ts`: contacts, calendar, reminders, photos and Face ID, for any app.
 - `src/kit/listen.ts`: talking instead of typing, for any chat. `modules/ears` is its native half, with Apple's speech model, which a simulated iPhone doesn't have. So the tour hears `standin.ts`, and real listening has to be tried on the owner's iPhone.
 - `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
+- `src/kit/widgets.ts`: what an app can show on the Home Screen and the Lock Screen, as plain data (`APPS.md` says how). `widgetData.ts` checks a drawing and works out a week in advance, and `onHome.tsx` hands it to iOS through `expo-widgets`. There is one native widget, `AppWidget` in `app.json`, and you choose in Edit Widget what it shows. So a new widget, and also a new kind of piece in `onHome.tsx`, goes out as an update. Another size, or a button in Control Center, is native and needs TestFlight.
+- `src/app/+native-intent.tsx`: where a tapped widget goes.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
 - `src/apps/builder/`: makes and changes apps by talking, with the app on the screen. `check.ts` reads every draft before `run.ts` runs it, and `tools.ts` is all a draft can reach. Be careful there: these are what keep a draft away from the bank data.
 - `src/apps/builder/Pages.tsx`: the Pages tab beside the app, with what Claude draws to show something. Each page is a file in the app's `pages/` on the builder's server, runs by the same checks as a draft, and stays out of this repository. `packPages` in `builder/pack.cjs` keeps each page as it was drawn, also when the app moves on.
@@ -106,7 +108,7 @@ The Builder can't add native code, a permission or an entitlement. When an app n
 1. Look for an official Expo package first. Anything else is read before it goes in, because it can reach the bank data.
 2. Install it, and put its plugin in `app.json` with a permission text in plain words that fits every app. `expo-secure-store` has the Face ID text too, and would take it out again.
 3. Personal things, such as contacts, get small functions in `src/kit/personal.ts` that give plain data and can't delete anything. A package with nothing personal goes in `src/kit/toolbox.ts` and in the list in `src/apps/builder/tools.ts`. Say in the rules in `builder/agent.mjs` that it is there.
-4. An entitlement, such as Apple Health, also has to be allowed for the bundle ID at Apple, and the archive is built unsigned. Check that the signed app really has it.
+4. An entitlement, such as Apple Health, also has to be allowed for the bundle ID at Apple, and the archive is built unsigned. The workflow writes the entitlements on it before the export, and Apple is asked for them then. Try that first with `tools/iphone.sh sign xcode-27 my-branch`, which stops before sending, and add a check that the signed app really has it, like the one for the widget's shared folder.
 5. Try it in the part `92-personal` of the tour, then run the whole tour, push to `main` and send it to TestFlight.
 6. Unfinished apps get the newest shared code when the Builder's server starts again, which it does by itself within an hour.
 

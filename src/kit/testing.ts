@@ -12,3 +12,5 @@ export const getRandomBytes = (n: number) => crypto.getRandomValues(new Uint8Arr
 export const digestStringAsync = async (_how: string, text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('')
 export const AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) }
 export const ears = { allowed: async () => true, start: async () => {}, settle: async () => {}, tidy: async () => '', stop() {} }
+export const showDraft = () => {}
+export const hideDraft = () => {}
