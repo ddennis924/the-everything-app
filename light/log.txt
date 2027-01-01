@@ -1,114 +1,79 @@
-08:17:38 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-08:17:38  > Flow parts
-08:17:38 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
-08:17:42   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-08:17:48   Assert that "Bucketwise" is visible... COMPLETED
-08:17:49   Take screenshot pictures/01-home... COMPLETED
-08:17:50   Wait for animation to end... COMPLETED
-08:17:53   Tap on "Ask or change anything"... COMPLETED
-08:17:53   Assert that (Optional) "Ask anything.*" is visible... COMPLETED
-08:17:53   Run flow when "Ask anything.*" is not visible...
-08:18:00   Run flow when "Ask anything.*" is not visible... SKIPPED
-08:18:00   Assert that "Ask anything.*" is visible... COMPLETED
-08:18:01   Take screenshot pictures/01-ask... COMPLETED
-08:18:03   Tap on "Close"... COMPLETED
-08:18:05   Tap on "Bucketwise"... COMPLETED
-08:18:05   Assert that "See an example first" is visible... COMPLETED
-08:18:06   Wait for animation to end... COMPLETED
-08:18:07   Tap on "See an example first"... COMPLETED
-08:18:08   Assert that "Net savings.*" is visible... COMPLETED
-08:18:08   Take screenshot pictures/02-month... COMPLETED
-08:18:11   Tap on "Housing.*"... COMPLETED
-08:18:12   Assert that "Housing.*" is visible... COMPLETED
-08:18:12   Take screenshot pictures/02-month-housing... COMPLETED
-08:18:14   Tap on "Close"... COMPLETED
-08:18:40   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
-08:18:40   Take screenshot pictures/03-month-budget... COMPLETED
-08:18:46   Tap on "Food.*left of.*"... COMPLETED
-08:18:50   Tap on "Edit this group"... COMPLETED
-08:18:51   Assert that "Planned each month" is visible... COMPLETED
-08:18:51   Take screenshot pictures/04-group... COMPLETED
-08:18:54   Tap on "Planned each month"... COMPLETED
-08:18:54   Take screenshot pictures/04-group-typing... COMPLETED
-08:18:58   Tap on "Name"... COMPLETED
-08:19:00   Press Enter key... COMPLETED
-08:19:01   Take screenshot pictures/04-group-typed... COMPLETED
-08:19:03   Tap on "Cancel"... COMPLETED
-08:19:07   Tap on "Close"... COMPLETED
-08:19:13   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-08:19:18   Tap on "Calendar", Right of "Budget"... COMPLETED
-08:19:21   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
-08:19:21   Run flow when "Money in" is visible...
-08:19:25     Swipe from (50%, 75%) to (50%, 57%) in 800 ms... COMPLETED
-08:19:25   Run flow when "Money in" is visible... COMPLETED
-08:19:26   Scrolling DOWN until "Payments in .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
-08:19:26   Take screenshot pictures/05-calendar... COMPLETED
-08:19:32   Tap on "Earlier month"... COMPLETED
-08:19:33   Assert that "Later month", enabled is visible... COMPLETED
-08:19:34   Wait for animation to end... COMPLETED
-08:19:34   Take screenshot pictures/05-calendar-earlier... COMPLETED
-08:19:38   Swipe from (50%, 65%) to (50%, 75%) in 1500 ms... COMPLETED
-08:19:42   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-08:19:44   Assert that "Payments in .*" is not visible... COMPLETED
-08:19:45   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
-08:19:45   Take screenshot pictures/05-calendar-day... COMPLETED
-08:19:47   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
-08:19:48   Assert that "Payments in .*" is visible... COMPLETED
-08:19:49   Take screenshot pictures/06-earlier-month... COMPLETED
-08:19:52   Tap on "Later month"... COMPLETED
-08:19:53   Assert that "The stronger the color.*" is visible... COMPLETED
-08:19:53   Take screenshot pictures/06-later-month... COMPLETED
-08:19:54   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... COMPLETED
-08:19:57   Tap on "Budget", Left of "Calendar"... COMPLETED
-08:20:09   Scrolling DOWN until "See every month" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
-08:20:09   Take screenshot pictures/06-payments-month... COMPLETED
-08:20:13   Tap on "See every month"... COMPLETED
-08:20:15   Assert that ".*from all your accounts" is visible... COMPLETED
-08:20:15   Take screenshot pictures/06-payments... COMPLETED
-08:20:18   Tap on "Search payments"... COMPLETED
-08:20:21   Input text tst... COMPLETED
-08:20:21   Assert that ".* found" is visible... COMPLETED
-08:20:21   Assert that "Noodle House.*" is visible... COMPLETED
-08:20:23   Assert that "Oakline Apartments.*" is not visible... COMPLETED
-08:20:23   Take screenshot pictures/06-payments-found... COMPLETED
-08:20:25   Tap on "Noodle House.*", Index: 0... COMPLETED
-08:20:46   Assert that "Bank's text.*" is visible... FAILED
-08:20:46 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... FAILED
-08:20:50 
-08:20:50 Assertion is false: "Bank's text.*" is visible
-08:20:50 
-08:20:50 Assertion '"Bank's text.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-08:20:50 
-08:20:50 Possible causes:
-08:20:50 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-08:20:50 - Element may be temporarily unavailable due to loading state
-08:20:50 - This could be a real regression that needs to be addressed
-08:20:50 
-08:20:50 ==== Debug output (logs & screenshots) ====
-08:20:50 
-08:20:50 /Users/runner/.maestro/tests/2027-01-01_081724
-08:21:01 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-08:21:01  > Flow parts
-08:21:01 Run flow when "Open in .*" is visible...
-08:21:08 Run flow when "Open in .*" is visible... SKIPPED
-08:21:08 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
-08:21:10   Launch app "app.everything.q7m4x2"... COMPLETED
-08:21:15   Assert that "Bucketwise" is visible... COMPLETED
-08:21:17   Tap on "Bucketwise"... COMPLETED
-08:21:19   Assert that "Net savings.*" is visible... COMPLETED
-08:21:22   Tap on "Income"... COMPLETED
-08:21:22   Assert that "Take-home pay each month" is visible... COMPLETED
-08:21:23   Take screenshot pictures/11-income... COMPLETED
-08:21:25   Tap on "Accounts"... COMPLETED
-08:21:25   Assert that "Sample Bank" is visible... COMPLETED
-08:21:25   Take screenshot pictures/12-accounts... COMPLETED
-08:21:28   Tap on "Checking.*"... COMPLETED
-08:21:28   Assert that "Sample Bank.*updated.*" is visible... COMPLETED
-08:21:28   Take screenshot pictures/13-account... COMPLETED
-08:21:30   Tap on "Oakline Apartments.*"... COMPLETED
-08:21:31   Assert that "Paid from.*" is visible... COMPLETED
-08:21:31   Take screenshot pictures/14-payment... COMPLETED
-08:21:33   Tap on "Close"... COMPLETED
-08:21:35   Tap on "Close"... COMPLETED
-08:21:35 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
-08:21:35 Take screenshot pictures/done-4-accounts... COMPLETED
+09:08:05 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+09:08:05  > Flow parts
+09:08:09 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
+09:08:35   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+09:09:26   Assert that "Bucketwise" is visible... COMPLETED
+09:09:27   Take screenshot pictures/01-home... COMPLETED
+09:09:31   Wait for animation to end... COMPLETED
+09:09:35   Tap on "Ask or change anything"... COMPLETED
+09:09:36   Assert that (Optional) "Ask anything.*" is visible... COMPLETED
+09:09:36   Run flow when "Ask anything.*" is not visible...
+09:09:42   Run flow when "Ask anything.*" is not visible... SKIPPED
+09:09:43   Assert that "Ask anything.*" is visible... COMPLETED
+09:09:43   Take screenshot pictures/01-ask... COMPLETED
+09:09:47   Tap on "Close"... COMPLETED
+09:09:51   Tap on "Bucketwise"... COMPLETED
+09:10:01   Assert that "See an example first" is visible... COMPLETED
+09:10:04   Wait for animation to end... COMPLETED
+09:10:07   Tap on "See an example first"... COMPLETED
+09:10:13   Assert that "Net savings.*" is visible... COMPLETED
+09:10:13   Take screenshot pictures/02-month... COMPLETED
+09:10:18   Tap on "Housing.*"... COMPLETED
+09:10:19   Assert that "Housing.*" is visible... COMPLETED
+09:10:20   Take screenshot pictures/02-month-housing... COMPLETED
+09:10:24   Tap on "Close"... COMPLETED
+09:11:14   Scrolling DOWN until "Transport.*left of.*" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering disabled... COMPLETED
+09:11:14   Take screenshot pictures/03-month-budget... COMPLETED
+09:11:22   Tap on "Food.*left of.*"... COMPLETED
+09:11:28   Tap on "Edit this group"... COMPLETED
+09:11:29   Assert that "Planned each month" is visible... COMPLETED
+09:11:29   Take screenshot pictures/04-group... COMPLETED
+09:11:32   Tap on "Planned each month"... COMPLETED
+09:11:33   Take screenshot pictures/04-group-typing... COMPLETED
+09:11:38   Tap on "Name"... COMPLETED
+09:11:41   Press Enter key... COMPLETED
+09:11:41   Take screenshot pictures/04-group-typed... COMPLETED
+09:11:46   Tap on "Cancel"... COMPLETED
+09:11:50   Tap on "Close"... COMPLETED
+09:11:58   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+09:12:06   Tap on "Calendar", Right of "Budget"... COMPLETED
+09:12:10   Swipe from (50%, 75%) to (50%, 57%) in 1500 ms... COMPLETED
+09:12:10   Run flow when "Money in" is visible...
+09:12:15     Swipe from (50%, 75%) to (50%, 57%) in 800 ms... COMPLETED
+09:12:15   Run flow when "Money in" is visible... COMPLETED
+09:12:17   Scrolling DOWN until "Payments in .*" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering disabled... COMPLETED
+09:12:17   Take screenshot pictures/05-calendar... COMPLETED
+09:12:25   Tap on "Earlier month"... COMPLETED
+09:12:28   Assert that "Later month", enabled is visible... COMPLETED
+09:12:31   Wait for animation to end... COMPLETED
+09:12:31   Take screenshot pictures/05-calendar-earlier... COMPLETED
+09:12:35   Swipe from (50%, 65%) to (50%, 75%) in 1500 ms... COMPLETED
+09:12:43   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+09:12:46   Assert that "Payments in .*" is not visible... COMPLETED
+09:12:48   Assert that "Friday, [A-Za-z]+ [0-9]+" is visible... COMPLETED
+09:12:48   Take screenshot pictures/05-calendar-day... COMPLETED
+09:12:52   Tap on "Friday, .* out.*", Below "Earlier month", Index: -1... COMPLETED
+09:12:54   Assert that "Payments in .*" is visible... COMPLETED
+09:12:54   Take screenshot pictures/06-earlier-month... COMPLETED
+09:13:00   Tap on "Later month"... COMPLETED
+09:13:02   Assert that "The stronger the color.*" is visible... COMPLETED
+09:13:02   Take screenshot pictures/06-later-month... COMPLETED
+09:13:04   Scrolling UP until "Budget" is visible with speed 40, visibility percentage 100%, timeout 60000 ms, with centering enabled... COMPLETED
+09:13:09   Tap on "Budget", Left of "Calendar"... COMPLETED
+09:13:29   Scrolling DOWN until "See every month" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+09:13:29   Take screenshot pictures/06-payments-month... COMPLETED
+09:13:36   Tap on "See every month"... COMPLETED
+09:13:40   Assert that ".*from all your accounts" is visible... COMPLETED
+09:13:40   Take screenshot pictures/06-payments... COMPLETED
+09:13:45   Tap on "Search payments"... COMPLETED
+09:13:49   Input text tst... COMPLETED
+09:13:50   Assert that ".* found" is visible... COMPLETED
+09:13:50   Assert that "Noodle House.*" is visible... COMPLETED
+09:13:52   Assert that "Oakline Apartments.*" is not visible... COMPLETED
+09:13:52   Take screenshot pictures/06-payments-found... COMPLETED
+09:13:55   Tap on "Noodle House.*", Index: 0... COMPLETED
+09:13:56   Assert that "Bank's text.*" is visible... COMPLETED
+09:13:56   Take screenshot pictures/06-payment... COMPLETED
+09:14:02   Tap on "Close"... COMPLETED
+09:14:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
+09:14:03 Take screenshot pictures/done-1-month... COMPLETED
