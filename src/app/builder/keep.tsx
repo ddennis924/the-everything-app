@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { follow, keep, keeping } from '../../apps/builder/github'
 import { live, useLine } from '../../apps/builder/link'
 import { pen } from '../../apps/builder/store'
-import { trials } from '../../kit/app'
+import { openable, trials } from '../../kit/app'
 import { SheetHeader } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { startNewest } from '../../kit/updates'
@@ -19,6 +19,8 @@ export default function Keep() {
   const [text, setText] = useState(''), [problem, setProblem] = useState('')
   const mine = app?.folder === folder ? app : null, now = all?.folder === folder ? all : null, going = Boolean(all && !all.done)
   const trial = Boolean(useStore(trials)[folder])
+  // Keeping it again changes the app you have. It never makes another one.
+  const again = useStore(openable).includes(folder)
   useEffect(() => void follow(), [])
   const save = () => {
     const t = text.trim()
@@ -33,10 +35,10 @@ export default function Keep() {
         {problem !== '' && <Notice warning>{problem}</Notice>}
         {key ? (
           <>
-            <Body soft>{trial ? `First, a test on GitHub taps through all of ${mine?.name ?? 'the app'} on a simulated iPhone. Your iPhone gets your changes only if it passes, with your own data as it was. It takes an hour or more. The code goes in your public repository.` : `${mine?.name ?? 'This app'} becomes a real app in Everything, and shows up on your home screen. The code goes in your public repository. What you put into the app does not.`}</Body>
+            <Body soft>{trial ? `First, a test on GitHub taps through all of ${mine?.name ?? 'the app'} on a simulated iPhone. Your iPhone gets your changes only if it passes, with your own data as it was. It takes an hour or more. The code goes in your public repository.` : again ? `This updates the ${mine?.name ?? 'app'} you already have. It stays one app, in the same place, and what you put into it stays as it is. The code goes in your public repository.` : `${mine?.name ?? 'This app'} becomes a real app in Everything, and shows up on your home screen. The code goes in your public repository. What you put into the app does not.`}</Body>
             <Section>
               {now && <Row label={now.says} />}
-              {now?.done === 'ready' ? <ActionRow label="Open it now" onPress={() => void startNewest()} /> : <ActionRow label={now?.done === 'failed' ? 'Try again' : trial ? (now?.done === 'waits' ? 'Test this version instead' : 'Test and keep') : 'Keep in Everything'} busy={going} disabled={!mine || Boolean(mine.busy)} onPress={() => void keep(folder, mine!.name)} />}
+              {now?.done === 'ready' ? <ActionRow label="Open it now" onPress={() => void startNewest()} /> : <ActionRow label={now?.done === 'failed' ? 'Try again' : trial ? (now?.done === 'waits' ? 'Test this version instead' : 'Test and keep') : again ? 'Update the app' : 'Keep in Everything'} busy={going} disabled={!mine || Boolean(mine.busy)} onPress={() => void keep(folder, mine!.name)} />}
             </Section>
             <Section><ActionRow danger label="Remove the GitHub key" disabled={going} onPress={() => pen.set(() => null)} /></Section>
           </>

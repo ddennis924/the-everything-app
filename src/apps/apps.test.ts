@@ -54,6 +54,13 @@ it('keeps keys, the bank and the internet in the files the builder may not chang
     }
   }
 })
+it('stays the same app to Apple and to Expo, so a new version updates the one on the phone', () => {
+  const { expo } = JSON.parse(readFileSync('app.json', 'utf8'))
+  // Another bundle ID is a second app beside this one, without its data. Another project or channel, and updates no longer arrive.
+  expect([expo.ios.bundleIdentifier, expo.slug, expo.updates.url.split('/').pop(), expo.updates.requestHeaders['expo-channel-name']]).toEqual(['app.everything.q7m4x2', 'everything', expo.extra.eas.projectId, 'main'])
+  const ids = apps.map((a) => JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8')).bundleIdentifier)
+  expect(new Set([expo.ios.bundleIdentifier, ...ids]).size).toBe(ids.length + 1)
+})
 it('keeps the wrapper from knowing any one app', () => {
   const names = apps.map((a) => a.folder), inside = (path: string) => names.some((n) => path.startsWith(`src/apps/${n}`) || path.startsWith(`src/app/${n}`))
   for (const from of ['src/ask', 'src/server', 'src/app']) expect(imports(from).filter(([file, uses]) => !inside(file) && inside(uses))).toEqual([])

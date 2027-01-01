@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { asked, doing, RULES, soFar } from '../../../builder/agent.mjs'
 import { rules } from './ai'
-import { confirmed, empty, hear, nothing, sets, type Drawn, type Entry, type Live, type Open } from './core'
+import { confirmed, empty, hear, nothing, sets, unfinished, type Drawn, type Entry, type Live, type Open } from './core'
 import { drawn, fit, isDot, trace } from './marks'
 import { change, post, unsent, unsentFor } from './unsent'
 import { blocks, inShort, lasting, plain } from './words'
@@ -108,4 +108,10 @@ it('knows which words the server has', () => {
   expect(confirmed(all, { type: 'chat', folder: 'plants', entry: entry(1, 'you', { mid: 'a' }) })).toEqual([all[1]])
   expect(confirmed(all, { type: 'app', ...app, chat: [entry(1, 'you', { mid: 'b' })] })).toEqual([all[0]])
   expect(confirmed(all, { type: 'busy', folder: 'plants', busy: '' })).toEqual(all)
+})
+
+it('shows an app once, also while you change one you kept', () => {
+  const drafts = [{ folder: 'orbit' }, { folder: 'hydra' }]
+  expect(unfinished(drafts, ['bucketwise'])).toEqual(drafts)
+  expect(unfinished(drafts, ['bucketwise', 'orbit'])).toEqual([{ folder: 'hydra' }])
 })

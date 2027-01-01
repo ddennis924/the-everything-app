@@ -116,6 +116,9 @@ export function listed(file: 'index.ts' | 'rules.ts', text: string, folder: stri
 /** Who builds. Automatic leaves it to Claude Code. */
 export const MODELS = ['Automatic', 'Opus', 'Sonnet', 'Haiku'] as const, EFFORTS = ['Automatic', 'Low', 'Medium', 'High'] as const
 
+/** The drafts that aren't in Everything yet. A change to an app that is already here belongs to that app, and never becomes a second one beside it. */
+export const unfinished = <T extends { folder: string }>(drafts: readonly T[], here: readonly string[]): T[] => drafts.filter((d) => !here.includes(d.folder))
+
 /** What you asked for in Ask, waiting for the server. */
 export interface Wish { name: string; wish: string }
 export interface Data { wishes: Wish[]; /** Drafts, for the home screen. */ drafts: Pick<Card, 'folder' | 'name' | 'symbol' | 'color'>[]; /** Show unfinished apps on the home screen. */ home: boolean; model: (typeof MODELS)[number]; /** How long Claude thinks. */ effort: (typeof EFFORTS)[number] }

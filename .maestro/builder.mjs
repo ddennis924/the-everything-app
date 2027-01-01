@@ -21,7 +21,7 @@ export function builder(req, socket) {
   const later = (ms, m) => setTimeout(() => send(m), ms)
   const does = {
     hello: (m) => {
-      if (m.key === MANY && m.can?.includes('trial')) { state = Object.assign(bucketwise, asIs()); folder = 'bucketwise'; card = { folder, name: 'Bucketwise', symbol: 'basket.fill', color: '#5546c8', draft: false }; can = [...can, 'trial'] }
+      if (m.key === MANY && m.can?.includes('trial')) { state = Object.assign(bucketwise, asIs()); folder = 'bucketwise'; card = { folder, name: 'Bucketwise', symbol: 'basket.fill', color: '#5546c8', draft: true }; can = [...can, 'trial'] }
       return m.key === KEY || state === bucketwise ? send({ type: 'apps', can, apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))
     },
     open: () => send({ type: 'app', ...state.app(), draft: draft(state.now) }),

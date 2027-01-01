@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { Composer } from '../../apps/builder/Composer'
 import { Draw, type Paper } from '../../apps/builder/Draw'
-import type { Card } from '../../apps/builder/core'
+import { unfinished, type Card } from '../../apps/builder/core'
 import { follow, line, live, start, useLine, type More } from '../../apps/builder/link'
-import { door, store } from '../../apps/builder/store'
+import { door, hereNow, store } from '../../apps/builder/store'
 import { stopTalking } from '../../apps/builder/talk'
 import { putBack } from '../../apps/builder/unsent'
 import { trials } from '../../kit/app'
@@ -50,7 +50,9 @@ export default function Builder() {
   useFocusEffect(useCallback(() => () => stopTalking(''), []))
 
   const ask = (t: string, more: More) => { if (line.get() !== 'open') { setProblem("Your server can't be reached right now."); return false } if (busy.current) return false; void make('', t, more); return true }
-  const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? [], careful = useStore(trials), guarded = others.filter((a) => careful[a.folder])
+  const all: Card[] = apps ?? drafts.map((a) => ({ ...a, draft: true })), careful = useStore(trials)
+  // One you kept is listed once, also while you try changes in it.
+  const mine = unfinished(all.filter((a) => a.draft), hereNow()), others = all.filter((a) => !mine.includes(a)), guarded = others.filter((a) => careful[a.folder])
   return (
     <>
       <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={ask} onDraw={setPaper} /></View> : undefined}>

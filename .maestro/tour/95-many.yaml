@@ -151,3 +151,12 @@ appId: app.everything.q7m4x2
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/C7-many-keep
+# A change you're trying belongs to the app you have. There is never a second Bucketwise on the home screen.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- waitForAnimationToEnd
+- assertNotVisible: Bucketwise, Unfinished
+- takeScreenshot: pictures/C8-many-home

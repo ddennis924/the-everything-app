@@ -16,7 +16,7 @@ import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
 import { plain } from '../../apps/builder/words'
 import { follow as followTest } from '../../apps/builder/github'
-import { trials } from '../../kit/app'
+import { openable, trials } from '../../kit/app'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
 import { done, tick } from '../../kit/feel'
@@ -38,7 +38,7 @@ export default function Build() {
   useFocusEffect(useCallback(() => follow(folder), [folder]))
   // A test that was running while you were away may be done.
   useEffect(() => void followTest(), [])
-  const trial = Boolean(useStore(trials)[folder])
+  const trial = Boolean(useStore(trials)[folder]), again = useStore(openable).includes(folder)
   // It only listens while you're here.
   useFocusEffect(useCallback(() => () => stopTalking(folder), [folder]))
   const card = l.apps?.find((a) => a.folder === folder), name = app?.name ?? card?.name ?? store.get().drafts.find((a) => a.folder === folder)?.name ?? ''
@@ -128,7 +128,7 @@ export default function Build() {
         ] },
       ] : [
         { icon: 'ellipsis', label: 'More', menu: [
-          { icon: 'checkmark.circle', label: trial ? 'Test and keep' : 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
+          { icon: 'checkmark.circle', label: trial ? 'Test and keep' : again ? 'Update the app' : 'Keep in Everything', onPress: () => router.push({ pathname: '/builder/keep', params: { app: folder } }) },
           { icon: 'clock.arrow.circlepath', label: 'Look at a version', onPress: versions },
           { icon: 'eraser', label: 'Clear what I tried', onPress: () => confirm('Clear what you tried?', trial ? 'What you did here is removed, and the made-up data starts again. Your own data is not touched.' : 'What you put into this unfinished version is removed. The finished app keeps its own.', 'Clear', () => { forgetDraft(folder); setRound(round + 1) }) },
           ...(card?.draft ? [{ icon: 'trash' as const, label: 'Throw away', onPress: () => confirm(`Throw away ${name}?`, 'The unfinished version, its chat and its older versions are gone for good. If you kept this app before, that one stays.', 'Throw away', () => { if (send({ type: 'remove', folder })) { forgetDraft(folder); router.back() } }) }] : []),

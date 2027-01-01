@@ -4,14 +4,16 @@ import { savedIn } from '../../kit/saved'
 import { secrets } from '../../kit/secrets'
 import { storage } from '../../kit/storage'
 import { createStore } from '../../kit/store'
-import { empty, type Data, type Door, type Draft } from './core'
+import { empty, unfinished, type Data, type Door, type Draft } from './core'
 
 export const store = savedIn(storage)<Data>('builder', empty)
 
-const tilesOf = (d: Data): Tile[] => (d.home ? d.drafts.map((x) => ({ name: x.name, symbol: x.symbol, color: x.color, open: { pathname: '/builder/[app]', params: { app: x.folder } }, note: 'Unfinished' })) : [])
+/** The apps in this version of Everything that can be changed here. */
+export const hereNow = () => [...openable.get(), ...Object.keys(trials.get())]
+const tilesOf = (d: Data): Tile[] => (d.home ? unfinished(d.drafts, hereNow()).map((x) => ({ name: x.name, symbol: x.symbol, color: x.color, open: { pathname: '/builder/[app]', params: { app: x.folder } }, note: 'Unfinished' })) : [])
 /** Unfinished apps, for the home screen. */
 export const tiles = createStore<Tile[]>(tilesOf(store.get()))
-store.subscribe(() => tiles.set(() => tilesOf(store.get())))
+for (const s of [store, openable, trials]) s.subscribe(() => tiles.set(() => tilesOf(store.get())))
 
 const read = <T>(key: string): T | null => {
   try { return JSON.parse(secrets.get(key) ?? 'null') as T | null } catch { return null }
