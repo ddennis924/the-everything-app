@@ -38,6 +38,22 @@ it('keeps an app made the way of APPS.md to its own folder, the kit and the tool
     }
   }
 })
+it('keeps keys, the bank and the internet in the files the builder may not change', () => {
+  expect(apps.some((a) => a.trial)).toBe(true)
+  for (const { folder, trial } of apps.filter((a) => a.trial)) {
+    const { held, tour } = trial!
+    for (const f of [...held, ...tour.map((t) => `.maestro/tour/${t}.yaml`)]) expect(existsSync(f), f).toBe(true)
+    // Without these, a change made there could take its own rules away.
+    for (const f of ['app.json', 'app.ts', 'store.ts', 'trial.ts']) expect(held).toContain(`src/apps/${folder}/${f}`)
+    for (const from of [`src/apps/${folder}`, `src/app/${folder}`]) for (const f of readdirSync(from, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x)).map((x) => `${from}/${x}`)) {
+      if (/\.test\.|\/pages\//.test(f) || held.some((h) => f === h || (h.endsWith('/') && f.startsWith(h)))) continue
+      const code = readFileSync(f, 'utf8').replace(/import type [^\n]+/g, ''), uses = [...code.matchAll(/(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"]([\w@./()-]+)['"]/g)].map((m) => m[1])
+      expect(uses.filter((u) => !u.startsWith('.') && !(TOOLBOX as readonly string[]).includes(u) && !/^expo-router(\/(react-navigation|native-tabs))?$/.test(u)), f).toEqual([])
+      expect(uses.filter((u) => NOT_FOR_APPS.some((n) => u.endsWith(`kit/${n}`))), f).toEqual([])
+      expect(code, f).not.toMatch(/\b(fetch|XMLHttpRequest|WebSocket|EventSource|globalThis|NativeModules|TurboModuleRegistry|requireNativeModule|eval|WebView)\b(?!:)|\bFunction\s*\(|\.constructor\b/)
+    }
+  }
+})
 it('keeps the wrapper from knowing any one app', () => {
   const names = apps.map((a) => a.folder), inside = (path: string) => names.some((n) => path.startsWith(`src/apps/${n}`) || path.startsWith(`src/app/${n}`))
   for (const from of ['src/ask', 'src/server', 'src/app']) expect(imports(from).filter(([file, uses]) => !inside(file) && inside(uses))).toEqual([])

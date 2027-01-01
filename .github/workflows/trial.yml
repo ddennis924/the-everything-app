@@ -1,0 +1,26 @@
+name: Trial
+
+# A change that was made in the builder to an app with something to protect, such as Bucketwise. The phone puts it on a branch of its own.
+# It gets the whole iPhone test there. Only when that passes does it go to main and to the phone.
+on:
+  push:
+    branches: ['trial/*']
+
+permissions:
+  contents: read
+
+concurrency: { group: 'trial-${{ github.ref }}', cancel-in-progress: true }
+
+jobs:
+  # Runs nothing of the app itself, because it may write to this repository. The tests run in the iPhone workflow, which may not.
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: bash tools/trial.sh "$GITHUB_REF_NAME"
+        env: { GH_TOKEN: '${{ github.token }}' }

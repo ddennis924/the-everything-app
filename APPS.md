@@ -32,7 +32,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 ## Rules
 
 - **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `tidy`, `standin` and `Hearing`, or `onHome` and `widgetData`, which bring widgets to iOS), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
-- **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
+- **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule. It has `trial` in its `app.json` instead: the builder shows its routes with a stand-in for `expo-router` (`src/apps/builder/Routes.tsx`), on made-up data from its `trial.ts`, and a change there gets the whole iPhone test before it is kept. `held` names the files the builder may not change, and `tour` its own parts of that test.
 - **The page fills the whole screen,** under the buttons at the top and, in the builder, a glass bar at the bottom. `Screen` keeps its content clear of both. Without it, use `useSafeAreaInsets`.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
 - **Data grows, never breaks.** An older version's data has to open in a newer one. `saved` fills in missing top-level fields from `empty`; the rest is yours to handle.

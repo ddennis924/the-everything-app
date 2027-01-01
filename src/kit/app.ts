@@ -23,6 +23,10 @@ export interface App<D = any> extends AppRules<D>, Copied<D> {
   color: string
   /** Its first screen. */ open: Href
   /** All of it is in `Page.tsx`, so the builder can open it and try changes on a copy of its data. */ page?: true
+  /**
+   * It has many pages and something to protect, such as your bank. The builder then tries changes on made-up data, from `trial.ts`, and a
+   * change reaches your phone only after the iPhone test. `held`: files of its own that can't be changed there. `tour`: its parts of that test.
+   */ trial?: Trial
   /** More things of its own for the home screen, such as apps that aren't finished. */ tiles?: Store<Tile[]>
   /** Takes what the Shortcuts action "Send to an app" passes on. `skip` is a pattern over "title, new line, details" for what to leave out. iOS checks it before anything is kept. */
   takes?: { skip: (d: D) => string; add: (item: Arrival) => (d: D) => D }
@@ -32,6 +36,7 @@ export interface App<D = any> extends AppRules<D>, Copied<D> {
   widgets?: Widgets<D>
 }
 
+export interface Trial { held: string[]; tour: string[] }
 export interface Tile { name: string; symbol: SFSymbol; color: string; open: Href; /** A word under its name. */ note?: string }
 
 /** This build holds one app and nothing around it. */
@@ -40,5 +45,7 @@ export const alone = Boolean(process.env.EXPO_PUBLIC_ONLY)
 export const copied = createStore(false)
 /** The folders of the apps with `page`. `src/apps/index.ts` fills this in. */
 export const openable = createStore<string[]>([])
+/** The apps with `trial`, by folder. `src/apps/index.ts` fills this in. */
+export const trials = createStore<Record<string, Trial>>({})
 /** Where an app can be changed while you use it. Whatever can do that fills this in, once it is set up. */
 export const changeIt = createStore<((folder: string) => Href) | null>(null)

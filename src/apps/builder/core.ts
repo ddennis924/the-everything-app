@@ -1,4 +1,5 @@
 import type { SFSymbol } from 'sf-symbols-typescript'
+import type { Trial } from '../../kit/app'
 import type { Packed } from './run'
 
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
@@ -91,6 +92,10 @@ export function readCode(text: string): Door | null {
     return null
   }
 }
+
+/** The only places an app with `trial` may change: its own files without the held ones, and its own parts of the iPhone test. */
+export const allowedInTrial = (folder: string, path: string, { held, tour }: Trial) =>
+  (allowed(folder, path) && !['src/apps/index.ts', 'src/apps/rules.ts'].includes(path) && !held.some((h) => path === h || (h.endsWith('/') && path.startsWith(h)))) || tour.some((t) => path === `.maestro/tour/${t}.yaml`)
 
 /** The only places a finished app may change, so that nothing the server sends can touch another app, the checks or the workflows. */
 export const allowed = (folder: string, path: string) =>

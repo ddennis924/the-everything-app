@@ -100,6 +100,10 @@ jobs:
           node node_modules/expo-updates/utils/build/createUpdatesResources.js ios "$PWD" javascript/EXUpdates.bundle all "" production
       - uses: actions/upload-artifact@v7
         with: { name: javascript, path: javascript }
+      # Bucketwise the way the builder's server would send it, for the part 95-many.
+      - run: node tools/record-drafts.mjs --many
+      - uses: actions/upload-artifact@v7
+        with: { name: many, path: .maestro/many.json, include-hidden-files: true }
 
   # The native part of the app, for a simulated iPhone. Only when it changed. Needs no Apple account.
   native:
@@ -144,6 +148,8 @@ jobs:
         with: { native: '${{ needs.javascript.outputs.native }}' }
       - uses: ./.github/passed
         with: { app: '${{ needs.javascript.outputs.passed }}' }
+      - uses: actions/download-artifact@v7
+        with: { name: many, path: .maestro }
       - name: Take pictures
         env:
           LOOK: ${{ matrix.look }}

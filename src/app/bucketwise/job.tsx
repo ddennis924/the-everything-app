@@ -22,7 +22,7 @@ export default function JobScreen() {
     setProblem('')
     setJob((old) => ({ ...old, ...change }))
   }
-  const self = job.kind === 'self'
+  const ownBoss = job.kind === 'self'
 
   const save = () => {
     const wrong = jobProblem(job)
@@ -69,10 +69,10 @@ export default function JobScreen() {
           onChange={(unit) => set({ unit })}
         />
         <Section>
-          <NumberRow label={self ? 'Profit' : 'Pay before tax'} hint={self ? 'After business costs' : undefined} prefix="$" value={job.amount} onChange={(amount) => set({ amount })} />
+          <NumberRow label={ownBoss ? 'Profit' : 'Pay before tax'} hint={ownBoss ? 'After business costs' : undefined} prefix="$" value={job.amount} onChange={(amount) => set({ amount })} />
           {job.unit === 'hour' && <NumberRow label="Hours per week" value={job.hoursPerWeek} onChange={(hoursPerWeek) => set({ hoursPerWeek })} />}
         </Section>
-        {!self && (
+        {!ownBoss && (
           <>
             <Section title="Retirement, as a share of pay">
               <NumberRow label="You put in" suffix="%" value={job.retirementPct} onChange={(retirementPct) => set({ retirementPct })} />

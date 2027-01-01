@@ -4,5 +4,19 @@
   "symbol": "basket.fill",
   "color": "#5546c8",
   "open": "/bucketwise/month",
-  "bundleIdentifier": "app.bucketwise.q7m4x2"
+  "bundleIdentifier": "app.bucketwise.q7m4x2",
+  "trial": {
+    "held": [
+      "src/apps/bucketwise/app.json",
+      "src/apps/bucketwise/app.ts",
+      "src/apps/bucketwise/banks.ts",
+      "src/apps/bucketwise/plaid.ts",
+      "src/apps/bucketwise/rates.ts",
+      "src/apps/bucketwise/store.ts",
+      "src/apps/bucketwise/trial.ts",
+      "src/apps/bucketwise/test/",
+      "src/app/bucketwise/keys.tsx"
+    ],
+    "tour": ["1-month", "2-sort", "3-plan", "4-accounts", "6-save", "7-mine"]
+  }
 }

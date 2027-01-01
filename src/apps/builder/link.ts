@@ -37,7 +37,7 @@ function connect() {
   // React Native's own third part: exe.dev lets nobody through its front door without this pass.
   const Socket = WebSocket as unknown as new (url: string, protocols?: string[], options?: { headers: Record<string, string> }) => WebSocket
   const mine = (ws = d.pass ? new Socket(d.url, undefined, { headers: { 'X-Exedev-Authorization': `Bearer ${d.pass}` } }) : new Socket(d.url))
-  mine.onopen = () => mine.send(JSON.stringify({ type: 'hello', key: d.key }))
+  mine.onopen = () => mine.send(JSON.stringify({ type: 'hello', key: d.key, can: ['trial'] }))
   mine.onmessage = (e) => {
     let m: Heard
     try { m = JSON.parse(String(e.data)) as Heard } catch { return }

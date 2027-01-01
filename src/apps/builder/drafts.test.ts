@@ -48,7 +48,7 @@ it('can open every app that says the builder can', async () => {
   const { pack } = createRequire(import.meta.url)('../../../builder/pack.cjs') as { pack: (root: string, app: string) => Packed }
   const { apps } = await import('../index')
   const { toolsFor } = await import('./tools')
-  const mine = apps.filter((a) => a.page).map((a) => a.folder)
+  const mine = apps.filter((a) => a.page || a.trial).map((a) => a.folder)
   for (const folder of mine) {
     const { files } = pack(process.cwd(), folder), known = toolsFor(folder)
     for (const [file, { code, uses }] of Object.entries(files)) {

@@ -32,7 +32,7 @@ const PAGES = (folder, drawn) => `
   - While you only draw pages, leave the app alone. End with an ASK line when Dennis has to choose, with the titles as answers.
   - You are told when Dennis says something while looking at a page. Then it is about that page. When they want it built, build it into the app, as good as you would any screen, and leave the page where it is.${drawn.length ? `
   - Drawn before this conversation was picked up: ${drawn.join(', ')}.` : ''}`
-export const RULES = (folder, name, /** @type {string[] | null} */ pages = null) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
+export const RULES = (folder, name, /** @type {string[] | null} */ pages = null, /** @type {{ held: string[], tour: string[] } | null} */ trial = null) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
 
 - Work only in src/apps/${folder}/. Read APPS.md first, and src/kit/ui.tsx and src/kit/theme.ts for what is already there.
 - Judge the size of what Dennis asks before you touch a file. A detail ("bigger number", "blue pots") is a small edit, and everything else stays. When they don't like it, or ask for another style, feel or way of using it, or a big new part, it is about the whole app. Then:
@@ -65,7 +65,15 @@ ASK: What should it feel like? | Drawn plants that react to you | A calm list
   Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.
 - When you finished a change and asked nothing, you may end with one line of two or three small things that would really make this app better, each in a few words, said the way Dennis would ask for them:
 NEXT: Make the plants sway | Add a photo of each plant
-- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely. Lines and numbered dots in one bright color are what Dennis drew on top: they point at things, move them or sketch something new, and are never part of the design.${pages ? PAGES(folder, pages) : ''}`
+- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely. Lines and numbered dots in one bright color are what Dennis drew on top: they point at things, move them or sketch something new, and are never part of the design.${pages ? PAGES(folder, pages) : ''}${trial ? TRIAL(folder, trial) : ''}`
+
+/** Only for an app that says what may not be changed here, such as Bucketwise. */
+const TRIAL = (folder, { held, tour }) => `
+- This app is older and bigger than the others, and where this differs from what is above, this wins. It has many pages: its screens are in src/app/${folder}/, with Expo Router, and everything else is in src/apps/${folder}/. You may change both, and add pages. There is no Page.tsx, and you must not make one.
+- Here it runs on made-up data, and nothing you can do reaches Dennis's own. So never conclude anything about Dennis's money from what the app shows, and never tell Dennis that a number in it is real. The made-up data is in example.ts. Add to it when a new screen needs something to show.
+- Dennis sees plain bars and tabs here instead of the iPhone's own. Design for the real ones: Stack, NativeTabs, and TabBar and SheetHeader from src/kit/nav.tsx. A page with a list of its own may look a little different at the top and bottom.
+- You can't change these, because they hold the bank sign-in, the keys or what must stay true: ${held.join(', ')}. Only those may use fetch, the Keychain or the phone's storage. If Dennis wants something that needs one of them, say that a Claude in the project has to do it, and build the rest.
+- Keep does not put it on Dennis's iPhone at once. First a whole test taps through the app on a simulated iPhone, which takes an hour or more. Its steps for this app are in .maestro/tour/: ${tour.join(', ')}. They find things by their words on the screen. So when you change words, move something to another page or take it away, change those steps with it, and add steps for what is new. Never take out a step only because it is in the way: what it makes sure of has to stay true.`
 
 /** Goes before what you say when you want to hear the plan first. */
 export const PLAN = (pages) => `Plan this first and change nothing in the app yet. Look at what is there, then tell Dennis in a few short, plain sentences or a short list what you would build and how it would feel to use.${pages ? ' If seeing it says more than words, draw it in pages/ too.' : ''} End with this line:
@@ -117,14 +125,15 @@ export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => 
 const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ type, data }) => ({ type: 'image', source: { type: 'base64', media_type: type, data } })), { type: 'text', text }] : text)
 
 /** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, typed(text) for what you said in the Claude app instead, end({ ok, text }). */
-export function claude({ cwd, folder, name, session, resume, model, effort, pages, command = 'claude' }, on) {
-  const own = `src/apps/${folder}/**`
+export function claude({ cwd, folder, name, session, resume, model, effort, pages, trial, command = 'claude' }, on) {
+  const own = [`src/apps/${folder}/**`, ...(trial ? [`src/app/${folder}/**`, ...trial.tour.map((t) => `.maestro/tour/${t}.yaml`)] : [])], edits = (files) => files.flatMap((f) => [`Edit(${f})`, `Write(${f})`])
   // The model is always named, because a conversation goes on with the last one otherwise.
   // It thinks harder than usual unless you chose otherwise, because design needs it. The rules are sent fresh, or an app that was begun earlier would keep the old ones.
   const args = ['-p', '--verbose', '--effort', EFFORTS.includes(effort) ? effort : 'high', '--model', MODELS.includes(model) ? model : 'default', '--system-prompt-snapshot', 'off',
     '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
-    '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name, pages), resume ? '--resume' : '--session-id', session,
-    '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
+    '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name, pages, trial), resume ? '--resume' : '--session-id', session,
+    '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', ...edits(own), `Bash(npm run -s check:app ${folder})`,
+    ...(trial ? ['--disallowedTools', ...edits(trial.held.map((h) => (h.endsWith('/') ? `${h}**` : h)))] : [])]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
   let last = '', trouble = '', over = false, part = '', used = 0
   const sent = new Set(), tell = (m) => run.stdin.write(`${JSON.stringify(m)}\n`)

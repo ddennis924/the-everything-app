@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as jsx from 'react/jsx-runtime'
 import * as RN from 'react-native'
+import { trials } from '../../kit/app'
 import { createStore } from '../../kit/store'
 import { savedIn } from '../../kit/saved'
 import { draftOf } from '../../kit/widgetData'
@@ -127,13 +128,28 @@ const list = (folder: string, look: boolean): Tools => ({
   'kit/useToday': () => part(require('../../kit/useToday')),
 })
 
+/**
+ * What an app with many pages gets on top of that, such as Bucketwise. Its own code asks for the phone's storage and Keychain.
+ * It gets a place of its own with made-up data, and a Keychain that is always empty.
+ */
+const many = (folder: string, look: boolean): Tools => {
+  // One for all of them, because they share where you are.
+  let made: ReturnType<typeof import('./Routes').routesFor> | undefined
+  const routes = () => (made ??= (require('./Routes') as typeof import('./Routes')).routesFor(folder))
+  return {
+    ...Object.fromEntries((['builder/routes', 'expo-router', 'expo-router/react-navigation', 'expo-router/native-tabs', 'kit/bar', 'kit/nav'] as const).map((name) => [name, () => routes()[name]])),
+    'kit/storage': () => ({ storage: look ? placeToLook(folder) : placeFor(folder) }),
+    'kit/secrets': () => ({ secrets: { get: () => null, set: () => { throw new Error('Keys stay out of the Builder. Add them in the finished app.') }, remove: () => {} } }),
+  }
+}
+
 const kept = new Map<string, Tools>()
 /** `look` is for an older version you only look at: it gets tools of its own each time, and saves nothing. */
 export function toolsFor(folder: string, look = false): Tools {
   const had = look ? undefined : kept.get(folder)
   if (had) return had
   const made = new Map<string, unknown>()
-  const tools = Object.fromEntries(Object.entries(list(folder, look)).map(([name, load]) => [name, () => {
+  const tools = Object.fromEntries(Object.entries({ ...list(folder, look), ...(trials.get()[folder] && many(folder, look)) }).map(([name, load]) => [name, () => {
     if (!made.has(name)) {
       const tool = load() as Any
       if (name.startsWith('kit/')) for (const k of Object.keys(tool)) if (k !== 'default') still(tool[k])

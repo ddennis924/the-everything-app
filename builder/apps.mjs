@@ -129,9 +129,16 @@ export function create(root, name) {
   return folder
 }
 
-/** Every app the builder can open: the ones made the way `APPS.md` says. */
+/** What an app with many pages and something to protect says about changing it here, such as Bucketwise. Null for every other app. */
+export const trialOf = (root, folder) => {
+  try { return JSON.parse(readFileSync(join(root, 'src/apps', folder, 'app.json'), 'utf8')).trial ?? null } catch { return null }
+}
+/** All that belongs to an app. Its steps in the iPhone test belong to it too, when it says so. */
+export const ownOf = (root, folder) => [`src/apps/${folder}`, `src/app/${folder}`, ...(trialOf(root, folder)?.tour ?? []).map((t) => `.maestro/tour/${t}.yaml`)]
+
+/** Every app the builder can open: the ones made the way `APPS.md` says, and those with `trial`. */
 export const list = (root) =>
-  readdirSync(join(root, 'src/apps')).filter((f) => f !== 'builder' && existsSync(join(root, 'src/apps', f, 'Page.tsx'))).map((f) => {
+  readdirSync(join(root, 'src/apps')).filter((f) => f !== 'builder' && (existsSync(join(root, 'src/apps', f, 'Page.tsx')) || trialOf(root, f))).map((f) => {
     const { name, folder, symbol, color } = JSON.parse(readFileSync(join(root, 'src/apps', f, 'app.json'), 'utf8'))
-    return { name, folder, symbol, color }
+    return { name, folder, symbol, color, ...(trialOf(root, f) && { trial: true }) }
   })

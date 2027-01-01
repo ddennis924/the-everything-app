@@ -44,3 +44,6 @@ example
 
 # Pages Claude draws beside an app in the builder. They stay on its server.
 src/apps/*/pages/
+
+# Made for each run of the iPhone test.
+.maestro/many.json

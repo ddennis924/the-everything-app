@@ -1,0 +1,110 @@
+# Bucketwise in the Builder: all its pages with made-up data, a change while you look at it, and the page to have it tested and kept.
+# The app is the real one, packed for each run by tools/record-drafts.mjs --many.
+# Uses: .maestro/builder.mjs builder/pack.cjs builder/standin.mjs
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: Builder
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    text: Builder
+    retryTapIfNoChange: true
+- waitForAnimationToEnd
+# A slow Mac loses the first tap now and then.
+- runFlow:
+    when:
+      visible: Ask or change anything
+    commands:
+      - tapOn: Builder
+- extendedWaitUntil:
+    visible: Connect your server
+    timeout: 30000
+- tapOn: Connect your server
+- tapOn: Code
+- inputText: evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJtYW55LXBhZ2VzLWZvci10aGUtaXBob25lLXRlc3QtbWFueS1wYWdlcyJ9
+- tapOn: Connect
+- extendedWaitUntil:
+    visible: Connected
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    visible: Change an app
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C0-many-list
+- tapOn:
+    text: Bucketwise
+    below: Change an app
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C1-many-month
+# Its own bar with tabs.
+- tapOn: Plan
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C2-many-plan
+- tapOn: Accounts
+- extendedWaitUntil:
+    visible: Checking.*
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C3-many-accounts
+# A sheet, and closing it.
+- tapOn: Checking.*
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C4-many-sheet
+- tapOn: Close
+- waitForAnimationToEnd
+- tapOn: Month
+# A page further in, with a search field, and back.
+- scrollUntilVisible:
+    element: See every month
+    timeout: 180000
+    centerElement: true
+- tapOn: See every month
+- tapOn: Search payments
+- inputText: coffee
+- extendedWaitUntil:
+    visible: .*found.*
+    timeout: 30000
+- takeScreenshot: pictures/C5-many-search
+- tapOn: Back
+- extendedWaitUntil:
+    visible: See every month
+    timeout: 20000
+- waitForAnimationToEnd
+# A change arrives while you look at it.
+- tapOn: Say what to change.*
+- waitForAnimationToEnd
+- tapOn: Say what to change.*
+- inputText: Change the month
+- extendedWaitUntil:
+    visible: .*Change the month.*
+    timeout: 90000
+- tapOn: Send
+- extendedWaitUntil:
+    visible: Done. Have a look.
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: Close the chat
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Money that left
+    timeout: 180000
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C6-many-changed
+# Keeping it means the whole iPhone test first.
+- tapOn: More
+- tapOn: Test and keep
+- extendedWaitUntil:
+    visible: .*made-up data.*|.*iPhone test.*
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/C7-many-keep

@@ -1,12 +1,14 @@
 // Stands in for the builder's server in the iPhone test. The drafts are real ones, from tools/record-drafts.mjs. What it says is not.
 // It speaks just enough of a web socket to need no packages, because the Macs that run the test have none.
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const drafts = JSON.parse(readFileSync(new URL('./drafts.json', import.meta.url), 'utf8'))
 const drawn = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8'))
-const draft = (name) => ({ id: name, ...drafts[name] })
-const KEY = 'only-for-the-iphone-test-only-for-the-iphone-test'
+// Bucketwise as it is now, with all its pages. The workflow makes it for each run, so it isn't in the repository.
+const many = new URL('./many.json', import.meta.url), pages = existsSync(many) ? JSON.parse(readFileSync(many, 'utf8')) : {}
+const draft = (name) => ({ id: name, ...(drafts[name] ?? pages[name]) })
+const KEY = 'only-for-the-iphone-test-only-for-the-iphone-test', MANY = 'many-pages-for-the-iphone-test-many-pages'
 
 export function builder(req, socket) {
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(`${req.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')}\r\n\r\n`)
@@ -14,15 +16,19 @@ export function builder(req, socket) {
     const body = Buffer.from(JSON.stringify(m)), head = body.length < 126 ? Buffer.from([0x81, body.length]) : body.length < 65536 ? Buffer.from([0x81, 126, body.length >> 8, body.length & 255]) : Buffer.concat([Buffer.from([0x81, 127]), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(body.length)); return b })()])
     if (socket.writable) socket.write(Buffer.concat([head, body]))
   }
-  const folder = 'plants', card = { folder, name: 'Plants', symbol: 'leaf.fill', color: '#2f8f5b', draft: true }
+  // Which app this is about, by the key the phone came with.
+  let state = plants, folder = 'plants', card = { folder, name: 'Plants', symbol: 'leaf.fill', color: '#2f8f5b', draft: true }, can = ['photos', 'plan', 'model', 'mid', 'pages']
   const later = (ms, m) => setTimeout(() => send(m), ms)
   const does = {
-    hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid', 'pages'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
+    hello: (m) => {
+      if (m.key === MANY && m.can?.includes('trial')) { state = Object.assign(bucketwise, asIs()); folder = 'bucketwise'; card = { folder, name: 'Bucketwise', symbol: 'basket.fill', color: '#5546c8', draft: false }; can = [...can, 'trial'] }
+      return m.key === KEY || state === bucketwise ? send({ type: 'apps', can, apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))
+    },
     open: () => send({ type: 'app', ...state.app(), draft: draft(state.now) }),
     new: ({ wish }) => {
       Object.assign(state, { shown: { plants: true }, now: 'new', chat: [], versions: [], photos: {}, pages: [] })
       send({ type: 'app', ...state.app(), draft: draft('new') })
-      send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid', 'pages'], apps: [card] })
+      send({ type: 'apps', can, apps: [card] })
       does.say({ text: wish })
     },
     say: ({ text, photos = [], plan, mid, page }) => {
@@ -41,7 +47,7 @@ export function builder(req, socket) {
         }, 1000 * (drawn.length + 1))
       }
       if (text === 'Green') return state.say('claude', 'Green it is.', send)
-      const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : /home screen/i.test(text) ? 'widget' : 'words'
+      const next = /change the month/i.test(text) ? 'month' : /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : /home screen/i.test(text) ? 'widget' : 'words'
       send({ type: 'busy', folder, busy: text === 'Add a counter.' ? 'Thinking' : 'Changing the screen' })
       // What was said out loud goes slower, so the pictures show each moment of it.
       const slow = text === 'Add a counter.' ? 4 : 1
@@ -86,8 +92,11 @@ export function builder(req, socket) {
     }
   })
 }
-const state = {
-  shown: {}, now: 'new', chat: [], versions: [], photos: {}, pages: [],
-  app() { return { folder: 'plants', name: 'Plants', chat: this.chat, versions: this.versions, pages: this.pages, at: this.versions.at(-1)?.id ?? null, busy: '' } },
-  say(who, text, send, more) { const entry = { id: this.chat.length + 1, who, text, at: Date.now(), ...more }; this.chat.push(entry); send({ type: 'chat', folder: 'plants', entry }); return entry },
-}
+const begin = (folder, name, more) => ({
+  shown: {}, now: 'new', chat: [], versions: [], photos: {}, pages: [], ...more,
+  app() { return { folder, name, chat: this.chat, versions: this.versions, pages: this.pages, at: this.versions.at(-1)?.id ?? null, busy: '' } },
+  say(who, text, send, more) { const entry = { id: this.chat.length + 1, who, text, at: Date.now(), ...more }; this.chat.push(entry); send({ type: 'chat', folder, entry }); return entry },
+})
+const plants = begin('plants', 'Plants')
+const asIs = () => ({ shown: { bucketwise: true }, now: 'whole', chat: [], versions: [{ id: 'whole', what: 'The finished app', at: Date.now() }] })
+const bucketwise = begin('bucketwise', 'Bucketwise', asIs())

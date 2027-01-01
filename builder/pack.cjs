@@ -107,7 +107,7 @@ function compile(root, file) {
   let code
   try {
     code = file.endsWith('.json')
-      ? `module.exports=${JSON.stringify(JSON.parse(source))}`
+      ? `module.exports=JSON.parse(${JSON.stringify(JSON.stringify(JSON.parse(source)))})`
       : babel.transformSync(source, {
           filename: file, cwd: root, babelrc: false, configFile: false, compact: true, presets: [[preset, {}]], plugins: [guard],
           caller: { name: 'metro', bundler: 'metro', platform: 'ios', engine: 'hermes', isDev: false, supportsStaticESM: false },
@@ -122,11 +122,23 @@ function compile(root, file) {
 
 const find = (path) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((end) => path + end).find((p) => existsSync(p) && statSync(p).isFile())
 
+/** The start of an app with many pages, such as Bucketwise: all of them by name, and its made-up data. `src/apps/builder/Routes.tsx` walks through them. */
+const startOf = (folder, home) => {
+  const pages = readdirSync(folder, { recursive: true }).map(String).filter((f) => /\.tsx$/.test(f)).sort()
+  return {
+    code: `require("./trial.ts").default();exports.default=require("builder/routes").routes({${pages.map((f) => `${JSON.stringify(`/${f.slice(0, -4)}`)}:()=>require(${JSON.stringify(f)})`).join()}},${JSON.stringify(JSON.parse(readFileSync(join(home, 'app.json'), 'utf8')).open)});`,
+    uses: { './trial.ts': './trial.ts', 'builder/routes': 'builder/routes', ...Object.fromEntries(pages.map((f) => [f, `./${relative(home, join(folder, f))}`])) },
+    wanted: [join(home, 'trial.ts'), ...pages.map((f) => join(folder, f))],
+  }
+}
+
 /** `root` is a checkout of this repository, `app` the folder of an app in it. `page` is one of the pages Claude drew beside it, such as `pages/start.tsx`. */
 exports.pack = (root, app, page = 'Page.tsx') => {
   const home = resolve(root, 'src/apps', app), kit = resolve(root, 'src/kit')
-  const files = new Map(), wanted = [join(home, page)]
-  if (!existsSync(wanted[0])) throw new CantPack('The app has no Page.tsx yet.')
+  const screens = resolve(root, 'src/app', app), many = page === 'Page.tsx' && existsSync(join(home, 'trial.ts')) && startOf(screens, home)
+  const files = new Map(), wanted = many ? many.wanted : [join(home, page)]
+  if (many) files.set(join(home, page), { code: many.code, uses: many.uses })
+  else if (!existsSync(wanted[0])) throw new CantPack('The app has no Page.tsx yet.')
   // What it shows on the Home Screen. Its page doesn't import that, so the phone asks for it by name, and for the data it draws.
   if (page === 'Page.tsx' && existsSync(join(home, 'widgets.ts'))) wanted.push(...['widgets.ts', 'store.ts'].map((f) => join(home, f)).filter(existsSync))
   while (wanted.length) {
@@ -139,7 +151,7 @@ exports.pack = (root, app, page = 'Page.tsx') => {
       if (!name.startsWith('.')) { uses[name] = name; continue }
       const path = resolve(dirname(file), name)
       if (path.startsWith(`${kit}/`)) { uses[name] = `kit/${relative(kit, path)}`; continue }
-      const found = path.startsWith(`${home}/`) && find(path)
+      const found = (path.startsWith(`${home}/`) || (many && path.startsWith(`${screens}/`))) && find(path)
       if (!found) throw new CantPack(`${relative(root, file)} imports "${name}", which is not in the app's folder or the kit.`)
       // Pages stay on the server when the app is kept.
       if (page === 'Page.tsx' && found.startsWith(`${home}/pages/`)) throw new CantPack(`${relative(root, file)} imports "${name}". The app may not use anything in pages/. Put it in the app's own folder first.`)

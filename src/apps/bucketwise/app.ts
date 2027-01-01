@@ -7,7 +7,7 @@ import { store } from './store'
 
 /** All that Everything knows about Bucketwise. */
 export const bucketwise = {
-  ...(about as Pick<App, 'name' | 'folder' | 'symbol' | 'color' | 'open'>),
+  ...(about as Pick<App, 'name' | 'folder' | 'symbol' | 'color' | 'open' | 'trial'>),
   ...rules,
   store,
   apart: ['transactions'],

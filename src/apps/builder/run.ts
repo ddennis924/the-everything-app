@@ -101,6 +101,10 @@ const mayCover = (n: string) => {
   return yes
 }
 
+/** What was read before doesn't have to be read again: most files stay the same from one version to the next. */
+let had = new Map<string, string>()
+const readAll = (codes: string[]) => { had = new Map(codes.map((c) => [c, had.get(c) ?? check(c)])); return (c: string) => had.get(c)! }
+
 /** Everything the page may import, by the name the server gives it. */
 export type Tools = Record<string, () => unknown>
 
@@ -109,7 +113,7 @@ export type Opened = (file: string) => Record<string, unknown> | null
 
 /** Checks a draft. Each file runs once, when something asks for it. Throws with the reason in words. */
 export function open(packed: Packed, tools: Tools): Opened {
-  const files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: check(f.code), uses: new Map(Object.entries(f.uses)) }]))
+  const read = readAll(Object.values(packed.files).map((f) => f.code)), files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: read(f.code), uses: new Map(Object.entries(f.uses)) }]))
   const given = names()
   // Whatever else the phone has under a plain name is covered up, so that a name the check missed leads nowhere.
   const cover = Object.getOwnPropertyNames(real).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && !(n in given) && !['undefined', 'NaN', 'Infinity'].includes(n) && mayCover(n))

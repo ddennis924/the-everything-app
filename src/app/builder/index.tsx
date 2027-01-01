@@ -8,6 +8,7 @@ import { follow, line, live, start, useLine, type More } from '../../apps/builde
 import { door, store } from '../../apps/builder/store'
 import { stopTalking } from '../../apps/builder/talk'
 import { putBack } from '../../apps/builder/unsent'
+import { trials } from '../../kit/app'
 import { openAsk, TabBar } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { Body, Glyph, Notice, Opening, Row, Screen, Section, TextButton } from '../../kit/ui'
@@ -49,7 +50,7 @@ export default function Builder() {
   useFocusEffect(useCallback(() => () => stopTalking(''), []))
 
   const ask = (t: string, more: More) => { if (line.get() !== 'open') { setProblem("Your server can't be reached right now."); return false } if (busy.current) return false; void make('', t, more); return true }
-  const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? []
+  const mine = apps?.filter((a) => a.draft) ?? drafts, others = apps?.filter((a) => !a.draft) ?? [], careful = useStore(trials), guarded = others.filter((a) => careful[a.folder])
   return (
     <>
       <Screen glow foot={way && !making ? <View style={s.foot}><Composer hint="What should it do?" onSend={ask} onDraw={setPaper} /></View> : undefined}>
@@ -65,7 +66,7 @@ export default function Builder() {
           </View>
         )}
         {mine.length > 0 && <Section title="Unfinished">{mine.map((a) => <Row key={a.folder} label={a.name} lead={<Icon of={a} />} onPress={() => open(a.folder)} />)}</Section>}
-        {others.length > 0 && <Section title="Change an app" footer="You try changes on a copy of its data. The app itself stays as it is until you keep them.">{others.map((a) => <Row key={a.folder} label={a.name} lead={<Icon of={a} />} onPress={() => open(a.folder)} />)}</Section>}
+        {others.length > 0 && <Section title="Change an app" footer={`You try changes on a copy of its data${guarded.length ? `, and in ${guarded.map((a) => a.name).join(' and ')} on made-up data` : ''}. The app itself stays as it is until you keep them.`}>{others.map((a) => <Row key={a.folder} label={a.name} lead={<Icon of={a} />} onPress={() => open(a.folder)} />)}</Section>}
         {way && state === 'trying' && !apps && <Body soft small>Connecting to your server</Body>}
       </Screen>
       {paper && <Draw of="" paper={paper} onClose={() => setPaper(null)} />}

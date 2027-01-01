@@ -1,5 +1,6 @@
 // Tries the builder's server from start to finish on this computer, with a stand-in for Claude. Nothing leaves the computer.
 //   node tools/try-builder.mjs           checks it, in about a minute
+//   node tools/try-builder.mjs --many    only an app with many pages, Bucketwise, and --apps only the rest. They can run at the same time
 //   node tools/try-builder.mjs --stay    keeps it running, and prints the code to paste into the app
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
@@ -32,9 +33,9 @@ if (stay) {
   process.on('SIGINT', end).on('SIGTERM', end)
 } else {
   const ok = (what, yes) => { if (!yes) throw new Error(`Not so: ${what}`); console.log(`✓ ${what}`) }
-  const phone = (k = key) => new Promise((good, bad) => {
+  const phone = (k = key, can = []) => new Promise((good, bad) => {
     const ws = new WebSocket(url()), heard = [], waits = []
-    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', key: k })))
+    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', key: k, can })))
     ws.on('close', (code) => bad(new Error(`closed ${code}`)))
     ws.on('message', (d) => { const m = JSON.parse(String(d)); heard.push(m); for (const w of [...waits]) if (w.is(m)) { waits.splice(waits.indexOf(w), 1); clearTimeout(w.timer); w.good(m) } if (heard.length === 1) good(it) })
     const it = {
@@ -42,8 +43,64 @@ if (stay) {
       next: (what, is, ms = 10_000) => new Promise((good, bad) => { waits.push({ is, good, timer: setTimeout(() => bad(new Error(`Never heard: ${what}. Last: ${JSON.stringify(heard.slice(-3)).slice(-900)}`)), ms) }) }),
     }
   })
+  /** An app with many pages and something to protect. */
+  const many = async () => {
+    // An app with something to protect, on a phone that knows about made-up data.
+    const older = await phone()
+    older.send({ type: 'open', folder: 'bucketwise' })
+    ok('an older phone can not open Bucketwise', (await older.next('sorry', (m) => m.type === 'sorry')).message.includes('too old'))
+    older.close()
+    const money = await phone(key, ['trial']), bw = join(room, 'home/work/bucketwise'), month = 'src/app/bucketwise/(tabs)/month/index.tsx', ready = () => money.next('done', (m) => m.type === 'busy' && m.busy === '', 20_000)
+    ok('a newer one is told about it', money.heard[0].apps.some((a) => a.folder === 'bucketwise') && !older.heard[0].apps.some((a) => a.folder === 'bucketwise'))
+    money.send({ type: 'open', folder: 'bucketwise' })
+    const pipe = await money.next('app', (m) => m.type === 'app' || m.type === 'sorry')
+    ok('all its pages come along, and no key or storage of its own', Object.keys(pipe.draft?.files ?? {}).some((f) => f.endsWith('(tabs)/month/index.tsx')) && pipe.draft.files['./trial.ts'])
+    let over = ready()
+    money.send({ type: 'say', folder: 'bucketwise', text: 'Change the month' })
+    await over
+    ok('Claude can change its screens', readFileSync(join(bw, month), 'utf8').includes('Money that left'))
+    ok('and is told what it may not touch', awake.at(-1).trial.held.includes('src/apps/bucketwise/banks.ts'))
+    // Someone else changes another part of it, and the file that is held.
+    const edit = (f, a, b) => { const t = readFileSync(join(repo, f), 'utf8'); if (!t.includes(a)) throw new Error(`${f} has no ${a}`); writeFileSync(join(repo, f), t.replace(a, b)) }
+    edit('src/app/bucketwise/payments.tsx', 'Every payment from every account', 'Each payment from each account')
+    edit('src/apps/bucketwise/banks.ts', 'Not saved.', 'Never saved.')
+    git('commit', '-qam', 'Made somewhere else')
+    writeFileSync(join(bw, 'src/apps/bucketwise/rates.ts'), `${readFileSync(join(bw, 'src/apps/bucketwise/rates.ts'), 'utf8')}\n// not allowed\n`)
+    execFileSync('git', ['-c', 'user.name=Try', '-c', 'user.email=try@localhost', 'commit', '-qam', 'A way around'], { cwd: bw })
+    over = ready()
+    money.send({ type: 'keep', folder: 'bucketwise' })
+    const test = await money.next('finished', (m) => ['finished', 'sorry'].includes(m.type) || (m.type === 'chat' && m.entry.who === 'note'), 90_000)
+    if (test.type !== 'finished') throw new Error(JSON.stringify(test).slice(0, 3000))
+    await over
+    ok('keeping it gives what changed there alone, on top of what others did', test.files.map((f) => f.path).filter((f) => !f.startsWith('supabase/')).join() === month && test.base === git('rev-parse', 'HEAD') && readFileSync(join(bw, 'src/app/bucketwise/payments.tsx'), 'utf8').includes('Each payment from each account') && readFileSync(join(bw, 'src/apps/bucketwise/banks.ts'), 'utf8').includes('Never saved.'))
+    money.send({ type: 'kept', folder: 'bucketwise' })
+    ok('and says that the test comes first', (await money.next('kept', (m) => m.type === 'chat')).entry.text.includes('only if that passes'))
+    over = ready()
+    money.send({ type: 'tested', folder: 'bucketwise', ok: false, why: 'light: 1-month stopped at: Money out' })
+    await over
+    ok('Claude hears where the iPhone test stopped', money.heard.some((m) => m.type === 'chat' && m.entry.text.includes('The iPhone test stopped')) && awake.at(-1).folder === 'bucketwise')
+    // Going back must not take away what others did.
+    money.send({ type: 'back', folder: 'bucketwise', id: money.heard.filter((m) => m.type === 'versions').at(-1).versions[0].id })
+    await money.next('back', (m) => m.type === 'chat' && m.entry.text.startsWith('Back to'))
+    ok('going back keeps what others changed', !readFileSync(join(bw, month), 'utf8').includes('Money that left') && readFileSync(join(bw, 'src/app/bucketwise/payments.tsx'), 'utf8').includes('Each payment from each account'))
+    // Both change the same words.
+    over = ready()
+    money.send({ type: 'say', folder: 'bucketwise', text: 'Change the month' })
+    await over
+    edit(month, '<Section title="Money out">', '<Section title="Spent">')
+    git('commit', '-qam', 'The same place')
+    money.send({ type: 'keep', folder: 'bucketwise' })
+    const twice = await money.next('sorry', (m) => m.type === 'sorry' || m.type === 'finished', 60_000)
+    if (!twice.message?.includes('in the same places')) console.error(JSON.stringify(twice).slice(0, 400))
+    ok('the same place changed twice is never guessed', twice.message?.includes('in the same places'))
+    money.send({ type: 'remove', folder: 'bucketwise' })
+    await money.next('apps', (m) => m.type === 'apps')
+    money.close()
+  }
   const done = (p) => p.next('done', (m) => m.type === 'busy' && m.busy === '', 20_000)
   try {
+    if (!process.argv.includes('--apps')) await many()
+    if (process.argv.includes('--many')) throw null
     ok('a wrong key is turned away', await phone('wrong').then(() => false, (e) => e.message === 'closed 4001'))
     let p = await phone()
     ok('it lists the apps it can change, and not Bucketwise', p.heard[0].apps.some((a) => a.folder === 'notes') && !p.heard[0].apps.some((a) => a.folder === 'bucketwise'))
@@ -212,7 +269,7 @@ if (stay) {
     ok('and its name is free again', (await p.next('app', (m) => m.type === 'app' || m.type === 'sorry')).type === 'app')
     p.close()
     console.log('All good.')
-  } catch (e) { console.error(e.message); process.exitCode = 1 }
+  } catch (e) { if (e) { console.error(e.message); process.exitCode = 1 } else console.log('All good.') }
   await server.close()
   rmSync(room, { recursive: true, force: true })
   process.exit()

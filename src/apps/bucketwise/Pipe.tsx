@@ -104,8 +104,8 @@ export function Pipe({ list, income, kept, saved, month, when }: {
   /** "so far in December" */ when: string
 }) {
   const p = paint(useDark())
-  const window = useWindowDimensions()
-  const [across, setAcross] = useState(window.width)
+  const screen = useWindowDimensions()
+  const [across, setAcross] = useState(screen.width)
   const { moving, onLayout } = useMoving()
 
   const k = useScale(across), width = across / k, left = -(width - 390) / 2

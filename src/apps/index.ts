@@ -1,4 +1,4 @@
-import { openable, type App } from '../kit/app'
+import { openable, trials, type App } from '../kit/app'
 import { bucketwise } from './bucketwise/app'
 import { builder } from './builder/app'
 import { everything } from './everything/app'
@@ -9,3 +9,4 @@ const all: App[] = [bucketwise, builder, everything]
 /** The ones in this build: all of them, or the one that `EXPO_PUBLIC_ONLY` names. */
 export const apps = all.filter((a) => !process.env.EXPO_PUBLIC_ONLY || a.folder === process.env.EXPO_PUBLIC_ONLY)
 openable.set(() => apps.filter((a) => a.page).map((a) => a.folder))
+trials.set(() => Object.fromEntries(apps.flatMap((a) => (a.trial ? [[a.folder, a.trial]] : []))))

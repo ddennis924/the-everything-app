@@ -130,6 +130,7 @@ export default function Page() {
 }
 `))
       }
+      else if (/change the month/i.test(text)) step(() => { const file = join(cwd, 'src/app', folder, '(tabs)/month/index.tsx'); writeFileSync(file, readFileSync(file, 'utf8').replaceAll('<Section title="Money out">', '<Section title="Money that left">')) })
       else if (/^use my things/i.test(text)) step(() => writeFileSync(page, PERSONAL))
       else if (/words are/i.test(text)) step(() => edit(/<Body soft>[^<]*<\/Body>/, `<Body soft>${text.replace(/.*words are /i, '').replace(/[{}<>]/g, '')}</Body>`))
       else if (/counter/i.test(text)) {

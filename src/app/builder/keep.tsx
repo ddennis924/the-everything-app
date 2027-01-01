@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router'
 import { openBrowserAsync } from 'expo-web-browser'
-import { useState } from 'react'
-import { keep, keeping } from '../../apps/builder/github'
+import { useEffect, useState } from 'react'
+import { follow, keep, keeping } from '../../apps/builder/github'
 import { live, useLine } from '../../apps/builder/link'
 import { pen } from '../../apps/builder/store'
+import { trials } from '../../kit/app'
 import { SheetHeader } from '../../kit/nav'
 import { useStore } from '../../kit/store'
 import { startNewest } from '../../kit/updates'
@@ -17,6 +18,8 @@ export default function Keep() {
   const { app: folder } = useLocalSearchParams<{ app: string }>(), { app } = useStore(live), key = useStore(pen), all = useStore(keeping)
   const [text, setText] = useState(''), [problem, setProblem] = useState('')
   const mine = app?.folder === folder ? app : null, now = all?.folder === folder ? all : null, going = Boolean(all && !all.done)
+  const trial = Boolean(useStore(trials)[folder])
+  useEffect(() => void follow(), [])
   const save = () => {
     const t = text.trim()
     if (!/^github_pat_\w{40,}$/.test(t)) return setProblem('That is not the kind of key this needs. It starts with github_pat_.')
@@ -30,10 +33,10 @@ export default function Keep() {
         {problem !== '' && <Notice warning>{problem}</Notice>}
         {key ? (
           <>
-            <Body soft>{`${mine?.name ?? 'This app'} becomes a real app in Everything, and shows up on your home screen. The code goes in your public repository. What you put into the app does not.`}</Body>
+            <Body soft>{trial ? `First, a test on GitHub taps through all of ${mine?.name ?? 'the app'} on a simulated iPhone. Your iPhone gets your changes only if it passes, with your own data as it was. It takes an hour or more. The code goes in your public repository.` : `${mine?.name ?? 'This app'} becomes a real app in Everything, and shows up on your home screen. The code goes in your public repository. What you put into the app does not.`}</Body>
             <Section>
               {now && <Row label={now.says} />}
-              {now?.done === 'ready' ? <ActionRow label="Open it now" onPress={() => void startNewest()} /> : <ActionRow label={now?.done === 'failed' ? 'Try again' : 'Keep in Everything'} busy={going} disabled={!mine || Boolean(mine.busy)} onPress={() => void keep(folder, mine!.name)} />}
+              {now?.done === 'ready' ? <ActionRow label="Open it now" onPress={() => void startNewest()} /> : <ActionRow label={now?.done === 'failed' ? 'Try again' : trial ? (now?.done === 'waits' ? 'Test this version instead' : 'Test and keep') : 'Keep in Everything'} busy={going} disabled={!mine || Boolean(mine.busy)} onPress={() => void keep(folder, mine!.name)} />}
             </Section>
             <Section><ActionRow danger label="Remove the GitHub key" disabled={going} onPress={() => pen.set(() => null)} /></Section>
           </>
