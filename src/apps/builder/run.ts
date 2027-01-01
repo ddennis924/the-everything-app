@@ -104,8 +104,11 @@ const mayCover = (n: string) => {
 /** Everything the page may import, by the name the server gives it. */
 export type Tools = Record<string, () => unknown>
 
-/** Checks a draft and runs it. Returns its page, or throws with the reason in words. */
-export function run(packed: Packed, tools: Tools, first = './Page.tsx'): () => unknown {
+/** Gives what one file of a draft hands out. Null when there is no such file. */
+export type Opened = (file: string) => Record<string, unknown> | null
+
+/** Checks a draft. Each file runs once, when something asks for it. Throws with the reason in words. */
+export function open(packed: Packed, tools: Tools): Opened {
   const files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: check(f.code), uses: new Map(Object.entries(f.uses)) }]))
   const given = names()
   // Whatever else the phone has under a plain name is covered up, so that a name the check missed leads nowhere.
@@ -135,7 +138,12 @@ export function run(packed: Packed, tools: Tools, first = './Page.tsx'): () => u
       .call(undefined, ...cover.map(() => undefined), ...passed.map((n) => given[n]), need, mod, mod.exports, mayRead, mayWrite)
     return mod.exports
   }
-  const page = (load(first) as { default?: unknown }).default
+  return (file) => (files.has(file) ? (load(file) as Record<string, unknown>) : null)
+}
+/** Its page, or another one of its screens. */
+export function pageOf(opened: Opened, first = './Page.tsx'): () => unknown {
+  const page = opened(first)?.default
   if (typeof page !== 'function') throw new Refused('The app has no page')
   return page as () => unknown
 }
+export const run = (packed: Packed, tools: Tools, first?: string) => pageOf(open(packed, tools), first)

@@ -10,6 +10,7 @@ One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only
 | `store.ts` | `export const store = saved<Data>('<name>', empty)` |
 | `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example, page: true } satisfies App<Data>` |
 | `Page.tsx` | The app's screen, as the default export. It takes no props |
+| `widgets.ts` | Only if it shows something on the Home Screen: `export const widgets: Widgets<Data>`, and `widgets` in `app.ts` |
 | `<name>.test.ts` | Tests of the rules |
 
 Two small files make it a screen, the same for every app:
@@ -30,7 +31,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 
 ## Rules
 
-- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `tidy`, `standin` and `Hearing`), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `tidy`, `standin` and `Hearing`, or `onHome` and `widgetData`, which bring widgets to iOS), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
 - **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule, so the builder doesn't open it.
 - **The page fills the whole screen,** under the buttons at the top and, in the builder, a glass bar at the bottom. `Screen` keeps its content clear of both. Without it, use `useSafeAreaInsets`.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
@@ -49,6 +50,35 @@ Two optional parts of `app.ts`, both handled by `src/kit/outside.ts`. Neither ne
 
 - `takes: { skip, add }` lets the Shortcuts action "Send to an App" (`app-intents/SendToApp.swift`) pass on a title, such as who sent a message. It works while the app is closed. The wrapper then calls `add` and sets your store, so the app's data is still only written through its store. `skip` is a pattern for what to leave out, and iOS drops that before anything is kept.
 - `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder.
+
+## On the Home Screen
+
+An app can show widgets on the Home Screen and the Lock Screen. None of it needs a new TestFlight build. `src/kit/widgets.ts` has every piece you can use.
+
+```ts
+// src/apps/<name>/widgets.ts, and `widgets,` in app.ts
+export const widgets: Widgets<Data> = {
+  next: {
+    name: 'Next to water',
+    hours: [8],
+    draw: (d, at, { size, w, h }) => size === 'circle' || size === 'wide' ? null : {
+      says: 'Water the fern',
+      tap: 'water',
+      back: ['#eef6ea', '#14251a'],
+      show: { column: [{ symbol: 'drop.fill', size: 28, color: '#2f8f5b' }, { space: true }, { text: nextOf(d, at), size: 20, weight: 'bold', font: 'rounded', lines: 2 }], align: 'start', w: 'full', h: 'full', pad: 16 },
+    },
+  },
+}
+```
+
+- **It is a drawing, not a screen.** `draw` gives plain data, which iOS shows while the app is closed. Nothing in it moves, loads or scrolls.
+- **It is drawn a week ahead,** at midnight and at the `hours` you name. So work everything out from `at`, never from the time now. It is drawn again when the app's data changes and when the app opens.
+- **Small first.** One thing to see from a distance. Draw for `w` and `h`, which are the size of this iPhone's widget or a little less, and give null for a size it isn't made for. On the Lock Screen (`circle` and `wide`) iOS takes the colors away.
+- **Use shapes, symbols and text.** For a map, a ring or dots, put `layers` on top of each other, each with `at` from the middle. `picture` takes a small PNG or JPEG, such as a face, no wider than 600 pixels.
+- **A tap opens the app.** `useTap('<name>', (what) => …)` in `Page.tsx` hears the drawing's `tap`, so the page can open the right thing.
+- **`says`** is what VoiceOver reads.
+- **Anyone near the iPhone can see it.** Leave out what is private.
+- To see it: hold the Home Screen, then Edit, Add Widget, Everything. Hold the widget and choose Edit Widget to say which one it shows. An unfinished app's widgets are in that list too, once it has been open in the builder.
 
 ## When something fails
 

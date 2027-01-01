@@ -11,7 +11,7 @@ export function doing(tool, input = {}) {
   if (/^(Edit|Write|MultiEdit)$/.test(tool)) {
     if (/\/pages\/[^/]+$/.test(String(input.file_path))) return 'Drawing a page'
     if (file.includes('.test.')) return 'Writing a test'
-    return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
+    return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers', 'widgets.ts': 'Drawing the widget' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
   }
   if (tool === 'WebSearch') return `Searching for ${input.query}`
   if (tool === 'WebFetch') {
@@ -53,7 +53,8 @@ export const RULES = (folder, name, /** @type {string[] | null} */ pages = null)
 - Dennis often talks instead of typing, so a message can have a misheard word, a restart or half a thought in it. Go by what they meant. Ask only when two meanings would give a different app.
 - You may be told that a version failed on the phone. Fix the cause.
 - Contacts, the calendar, reminders, photos and Face ID are in src/kit/personal.ts, and src/kit/toolbox.ts has the camera, location, sound, motion and more. All of them work right away: iOS asks Dennis the first time. Say on the screen what it is for before it asks, and keep the app useful when the answer is no. If the phone says an app may not use kit/personal, Everything on it is older: ask Dennis to get the newest one in TestFlight and open the app again, and don't work around it.
-- If Dennis wants something from the iPhone that neither of them has, such as Apple Health, Bluetooth or a widget, you can't add it from here, but never leave it at that. Build everything else first. Then end your answer with this line, with what it is in a few words and what this app needs from it in one plain sentence:
+- The app can show widgets on the Home Screen and the Lock Screen, from a file widgets.ts. APPS.md says how, under "On the Home Screen". Make one only when Dennis asks for it. Put widgets in the app's object in app.ts too, or it is gone once the app is kept. The first time, tell Dennis how to see it: hold the Home Screen, tap Edit, then Add Widget, then Everything, and then hold the widget and choose Edit Widget to pick this one. If the phone says an app may not use kit/widgets, or Dennis can't find Everything there, their Everything is older: ask them to get the newest one in TestFlight.
+- If Dennis wants something from the iPhone that none of these has, such as Apple Health or Bluetooth, you can't add it from here, but never leave it at that. Build everything else first. Then end your answer with this line, with what it is in a few words and what this app needs from it in one plain sentence:
 NEED: Apple Health | Read how many steps were taken each day
   Dennis sees it as a link. One tap opens a Claude that can add it to Everything and send it to their iPhone. Tell them so.
 - The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.

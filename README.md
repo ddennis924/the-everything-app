@@ -126,6 +126,7 @@ Builder is an app in Everything that makes the others. You say what you want, it
 - After each change the server sends that app's files to the phone. The phone reads them before it runs them (`src/apps/builder/check.ts`), and gives them only their own data and the things in `src/kit/toolbox.ts`. A version that fails is never left on the screen: the one before it stays, and Claude hears what went wrong.
 - Keep puts the app in this repository. The server checks it like GitHub does, and the phone commits it, with a key only the phone has. Then it arrives like any other update.
 
+- An app can show widgets on the Home Screen and the Lock Screen (`src/kit/widgets.ts`), also while it is unfinished. Hold the Home Screen, tap Edit, then Add Widget, then Everything. Then hold the widget and choose Edit Widget to say what it shows.
 - An app can use the camera, location, sound, reminders, contacts, the calendar, photos and Face ID (`src/kit/toolbox.ts` and `src/kit/personal.ts`). iOS asks you the first time, once for all of Everything. For anything else, Claude gives you a link that starts a Claude Code session to add it.
 
 What the check can't stop: an unfinished app that sends out what you type into that same app or let it see, such as your contacts, one that asks for a password it shouldn't, one that is slow, and a mistake in the check itself. So don't type anything secret into an unfinished app.

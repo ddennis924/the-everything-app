@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { check } from './check'
-import { run, type Packed } from './run'
+import { frames, ready } from '../../kit/widgetData'
+import type { Widgets } from '../../kit/widgets'
+import { open, run, type Packed } from './run'
 
 vi.mock('./Overlay', () => ({ Overlay: () => null }))
 
@@ -12,6 +14,15 @@ it('lets real drafts through, with movement and drawings', () => {
   const drafts = JSON.parse(readFileSync('.maestro/drafts.json', 'utf8')) as Record<string, { files: Record<string, { code: string }> }>
   expect(drafts.counter.files['./Counter.tsx'].code).toContain('_worklet_')
   for (const [name, d] of Object.entries(drafts)) for (const [file, { code }] of Object.entries(d.files)) expect(() => check(code), `${name} ${file}`).not.toThrow()
+})
+it('draws the widgets of a draft, with what it saved', async () => {
+  const { toolsFor } = await import('./tools'), { widget } = JSON.parse(readFileSync('.maestro/drafts.json', 'utf8')) as Record<string, Packed>
+  const opened = open(widget, toolsFor('plants')), store = opened('./store.ts')!.store as { get: () => object; set: (f: (d: object) => object) => void }
+  store.set((d) => ({ ...d, title: 'Ferns' }))
+  const [pots] = ready({ app: 'plants', name: 'Plants', widgets: opened('./widgets.ts')!.widgets as Widgets, data: store.get(), link: () => 'x' }, frames(393), (e) => { throw e })
+  expect(Object.keys(pots.at[0].looks)).toEqual(['small', 'medium', 'large', 'circle', 'wide'])
+  expect(JSON.stringify(pots.at[0].looks.small)).toContain('Ferns')
+  expect(opened('./gone.ts')).toBe(null)
 })
 it('runs each page Claude drew, and never lets the app use one', async () => {
   const pages = JSON.parse(readFileSync('.maestro/pages.json', 'utf8')) as (Packed & { id: string })[]

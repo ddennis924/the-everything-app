@@ -25,12 +25,14 @@ function AppWidget({ json }: { json?: string }, env: WidgetEnvironment<{ show?: 
   const size = ({ systemSmall: 'small', systemMedium: 'medium', systemLarge: 'large', accessoryCircular: 'circle', accessoryRectangular: 'wide' } as const)[env.widgetFamily as 'systemSmall'] ?? 'small'
   const wanted = env.configuration?.show
   // Until you choose, it shows the first one there is.
-  const mine = all[wanted && wanted !== 'Choose' ? wanted : Object.keys(all)[0]]
+  // One of an unfinished app goes on with the finished one once you keep it.
+  const mine = wanted && wanted !== 'Choose' ? all[wanted] ?? all[wanted.replace('draft:', '')] : all[Object.keys(all)[0]]
   const look = mine?.looks[size]
   const paint = (p: Paint): string => (typeof p === 'string' ? p : p[dark ? 1 : 0])
   const ink = dark ? '#f6f2ed' : '#2b2928'
   const across = { start: 'leading', center: 'center', end: 'trailing' } as const, down = { start: 'top', center: 'center', end: 'bottom' } as const
-  const place = (p: Piece) => {
+  /** Its size and what is behind it. */
+  const box = (p: Piece) => {
     const wide = p.w === 'full', high = p.h === 'full', side = 'column' in p ? across[p.align ?? 'center'] : 'row' in p ? down[p.align ?? 'center'] : 'center'
     return [
       ...(p.pad !== undefined ? [padding({ all: p.pad })] : []),
@@ -38,10 +40,10 @@ function AppWidget({ json }: { json?: string }, env: WidgetEnvironment<{ show?: 
       ...(wide || high ? [frame({ ...(wide && { maxWidth: Infinity }), ...(high && { maxHeight: Infinity }), alignment: side })] : []),
       ...(p.fill ? [background(paint(p.fill))] : []),
       ...(p.round ? [clipShape('roundedRectangle', p.round)] : []),
-      ...(p.see !== undefined ? [opacity(p.see)] : []),
-      ...(p.at ? [offset({ x: p.at[0], y: p.at[1] })] : []),
     ]
   }
+  const spot = (p: Piece) => [...(p.see !== undefined ? [opacity(p.see)] : []), ...(p.at ? [offset({ x: p.at[0], y: p.at[1] })] : [])]
+  const place = (p: Piece) => [...box(p), ...spot(p)]
   const draw = (p: Piece, key: number): React.JSX.Element => {
     if ('text' in p) return (
       <Text key={key} modifiers={[font({ size: p.size ?? 15, weight: p.weight ?? 'regular', design: p.font ?? 'default' }), monospacedDigit(), foregroundStyle(paint(p.color ?? ink)), lineLimit(p.lines ?? 1), minimumScaleFactor(0.7), ...((p.lines ?? 1) > 1 ? [multilineTextAlignment('leading')] : []), ...place(p)]}>{p.text}</Text>
@@ -49,10 +51,12 @@ function AppWidget({ json }: { json?: string }, env: WidgetEnvironment<{ show?: 
     if ('symbol' in p) return <Image key={key} systemName={p.symbol} modifiers={[font({ size: p.size ?? 17 }), foregroundStyle(paint(p.color ?? ink)), ...place(p)]} />
     if ('picture' in p) return <Image key={key} uiImage={p.picture} modifiers={[resizable(), ...place(p)]} />
     if ('shape' in p) {
-      const { round, ...rest } = p, line = p.line ? [foregroundStyle('#00000000'), ...place(rest), strokeBorder({ content: paint(p.color), style: { lineWidth: p.line }, shape: p.shape === 'circle' ? 'circle' : 'roundedRectangle', cornerRadius: round ?? 0 })] : null
-      // The outline has to move along, so it is drawn before the shape is put in its place.
-      const still = line && p.at ? [foregroundStyle('#00000000'), ...place({ ...rest, at: undefined }), line[line.length - 1], offset({ x: p.at[0], y: p.at[1] })] : line
-      const modifiers = still ?? [foregroundStyle(paint(p.color)), ...place(rest)]
+      const round = p.round ?? 0
+      const modifiers = [
+        foregroundStyle(p.line ? '#00000000' : paint(p.color)), ...box({ ...p, round: undefined }),
+        ...(p.line ? [strokeBorder({ content: paint(p.color), style: { lineWidth: p.line }, shape: p.shape === 'circle' ? 'circle' : 'roundedRectangle', cornerRadius: round })] : []),
+        ...spot(p),
+      ]
       return p.shape === 'circle' ? <Circle key={key} modifiers={modifiers} /> : round ? <RoundedRectangle key={key} cornerRadius={round} modifiers={modifiers} /> : <Rectangle key={key} modifiers={modifiers} />
     }
     if ('row' in p) return <HStack key={key} spacing={p.gap ?? 0} alignment={down[p.align ?? 'center']} modifiers={place(p)}>{p.row.map(draw)}</HStack>

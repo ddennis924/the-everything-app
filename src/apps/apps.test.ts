@@ -5,6 +5,7 @@ import { accept, asking, show, takeBack } from '../ask/ask'
 import { askable } from '../ask/apps'
 import { own } from '../ask/own'
 import { NOT_FOR_APPS, TOOLBOX } from '../kit/toolbox'
+import { frames, ready } from '../kit/widgetData'
 import { apps } from './index'
 import { rules } from './rules'
 
@@ -46,6 +47,12 @@ it('gives an AI every app, on the phone and on the server', () => {
   for (const a of apps) {
     expect(askable[a.name].actions).toBe(rules[a.name].actions)
     expect(JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8'))).toMatchObject({ name: a.name, folder: a.folder, bundleIdentifier: expect.stringMatching(/^[a-z0-9.]+$/) })
+  }
+})
+it('has every widget an app made', async () => {
+  for (const a of apps.filter((x) => existsSync(`src/apps/${x.folder}/widgets.ts`))) {
+    expect(a.widgets, `${a.folder}/app.ts has to name the widgets from widgets.ts`).toBe((await import(`./${a.folder}/widgets.ts`)).widgets)
+    expect(ready({ app: a.folder, name: a.name, widgets: a.widgets!, data: a.store.get(), link: () => '' }, frames(393), (e) => { throw e })).toHaveLength(Object.keys(a.widgets!).length)
   }
 })
 it('gives every app a name and a bundle ID of its own, apart from Everything', () => {

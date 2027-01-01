@@ -24,8 +24,7 @@ export function clean(d: Drawing): Drawing {
   let left = 300
   const num = (v: unknown, what: string, min: number, max: number) => (v === undefined ? undefined : typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : wrong(`${what} is not a number`))
   const one = <T extends string>(v: T | undefined, of: string[], what: string) => (v === undefined || of.includes(v) ? v : wrong(`${what} can't be ${String(v)}`))
-  // iOS reads eight digits with the see-through part first.
-  const code = (v: unknown) => { const c = typeof v === 'string' && COLOR.test(v) ? v : wrong(`${String(v)} is not a color like #e0523f`); return c.length === 9 ? `#${c.slice(7)}${c.slice(1, 7)}` : c }
+  const code = (v: unknown) => (typeof v === 'string' && COLOR.test(v) ? v : wrong(`${String(v)} is not a color like #e0523f`))
   const paint = (v: Paint): Paint => (Array.isArray(v) ? [code(v[0]), code(v[1])] : code(v))
   const color = (v: Paint | undefined) => (v === undefined ? undefined : paint(v))
   const side = (v: unknown, what: string) => (v === 'full' ? v : num(v, what, 0, 500))

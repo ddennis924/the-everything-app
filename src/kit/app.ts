@@ -2,6 +2,7 @@ import type { Href } from 'expo-router'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import type { AppRules, Copied } from './actions'
 import { createStore, type Store } from './store'
+import type { Widgets } from './widgets'
 
 // What an app and the wrapper around it know about each other. An app never imports the wrapper, so it works the same alone.
 
@@ -27,6 +28,8 @@ export interface App<D = any> extends AppRules<D>, Copied<D> {
   takes?: { skip: (d: D) => string; add: (item: Arrival) => (d: D) => D }
   /** Its reminder, made again whenever its data changes. Null for none. */
   remind?: (d: D) => Daily | null
+  /** What it shows on the Home Screen, from its `widgets.ts`. Drawn again whenever its data changes. */
+  widgets?: Widgets<D>
 }
 
 export interface Tile { name: string; symbol: SFSymbol; color: string; open: Href; /** A word under its name. */ note?: string }

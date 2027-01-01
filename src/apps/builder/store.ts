@@ -1,4 +1,5 @@
 import { changeIt, openable, type Tile } from '../../kit/app'
+import { hideDraft } from '../../kit/onHome'
 import { savedIn } from '../../kit/saved'
 import { secrets } from '../../kit/secrets'
 import { storage } from '../../kit/storage'
@@ -51,6 +52,7 @@ export function placeToLook(folder: string) {
 export function forgetDraft(folder: string) {
   for (const key of keysOf(folder)) storage.set(`builder.draft.${key}`, '')
   storage.set(`builder.good.${folder}`, '')
+  hideDraft(folder)
 }
 /** A new app takes along what you put in while it was a draft. An app that is already here keeps its own. */
 export function handOver(folder: string) {
@@ -59,6 +61,7 @@ export function handOver(folder: string) {
     if (had && !storage.get(key)) storage.set(key, had)
   }
   storage.set(`builder.kept.${folder}`, 'yes')
+  hideDraft(folder)
   for (const key of keysOf(folder)) storage.set(`builder.draft.${key}`, '')
 }
 
