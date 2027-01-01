@@ -67,7 +67,7 @@ export function routesFor(folder: string, outside = (to: string) => Alert.alert(
     const left = top.left.length ? top.left : first ? [] : [{ icon: 'chevron.left' as const, label: 'Back', onPress: back }]
     return (
       <>
-        {sheet && <Pressable accessibilityLabel="Close" onPress={back} style={[StyleSheet.absoluteFill, s.dim]} />}
+        {/* The cross says Close already, and this one is mostly under the sheet. */ sheet && <Pressable accessible={false} onPress={back} style={[StyleSheet.absoluteFill, s.dim]} />}
         <View style={[StyleSheet.absoluteFill, { backgroundColor: c.page, paddingBottom: under ? 0 : room.bottom }, sheet ? [s.sheet, { top: Math.max(room.top, height * low) }] : { paddingTop: room.top }]}>
           {o.headerShown !== false && (
             <View style={s.bar}>

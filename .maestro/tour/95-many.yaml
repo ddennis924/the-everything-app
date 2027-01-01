@@ -60,8 +60,13 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - takeScreenshot: pictures/C4-many-sheet
 - tapOn: Close
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible: Payments
+    timeout: 10000
 - tapOn: Month
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 20000
 # A page further in, with a search field, and back.
 - scrollUntilVisible:
     element: See every month
