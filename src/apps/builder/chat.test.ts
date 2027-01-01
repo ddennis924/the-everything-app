@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { asked, doing, soFar } from '../../../builder/agent.mjs'
+import { asked, doing, RULES, soFar } from '../../../builder/agent.mjs'
 import { rules } from './ai'
-import { confirmed, empty, hear, nothing, type Entry, type Live, type Open } from './core'
+import { confirmed, empty, hear, nothing, sets, type Drawn, type Entry, type Live, type Open } from './core'
 import { drawn, fit, isDot, trace } from './marks'
 import { change, post, unsent, unsentFor } from './unsent'
 import { blocks, inShort, lasting, plain } from './words'
@@ -22,6 +22,16 @@ it('shows what Claude does and says while it works, and puts it away after', () 
   expect(l.app).toMatchObject({ steps: [], part: '' })
   l = hear(l, { type: 'made', folder: 'plants', id: 2, made: 'v1' })
   expect(l.app?.chat[1].made).toBe('v1')
+})
+it('puts what Claude drew in sets, and leads to it', () => {
+  const page = (id: string, set: number): Drawn => ({ id, rev: id, title: id, note: '', set, what: `Set ${set}`, at: 0, files: {} })
+  let l = hear({ ...nothing, app: { ...app, chat: [entry(1, 'claude')] } }, { type: 'pages', folder: 'plants', pages: [page('c', 2), page('a', 1), page('b', 1)] })
+  l = hear(l, { type: 'showed', folder: 'plants', id: 1, shows: ['c'] })
+  expect(l.app?.chat[0].shows).toEqual(['c'])
+  expect(sets(l.app!.pages!).map((s) => [s.what, s.pages.length])).toEqual([['Set 2', 1], ['Set 1', 2]])
+  // A phone without the tab gets a Claude that doesn't draw on it.
+  expect([RULES('plants', 'Plants'), RULES('plants', 'Plants', true)].map((r) => r.includes('pages/'))).toEqual([false, true])
+  expect(doing('Write', { file_path: '/x/plants/pages/1-start.tsx' })).toBe('Drawing a page')
 })
 it('works with a server that knows none of this', () => {
   let l = hear(nothing, { type: 'apps', apps: [] })

@@ -1,0 +1,120 @@
+# What Claude draws to show you something, next to the app: asking for it, a page in full, drawing on it, having it built and throwing it away.
+# The pages are real ones, from tools/record-drafts.mjs.
+# Uses: .maestro/builder.mjs .maestro/drafts.json .maestro/pages.json
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: Builder
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    text: Builder
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Connect your server
+    timeout: 30000
+- tapOn: Connect your server
+- tapOn: Code
+- inputText: evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0
+- tapOn: Connect
+- extendedWaitUntil:
+    visible: Connected
+    timeout: 20000
+- tapOn: Close
+- tapOn: What should it do\?.*
+- inputText: Help me water my plants
+- extendedWaitUntil:
+    visible: .*Help me water my plants.*
+    timeout: 90000
+- tapOn: Send
+- extendedWaitUntil:
+    visible: Water the fern
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B0-pages-app
+- tapOn: Pages
+- extendedWaitUntil:
+    visible: Nothing drawn yet
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B1-pages-none
+- tapOn: Three ideas for this app
+- extendedWaitUntil:
+    visible: Which one\?
+    timeout: 30000
+- assertVisible: A wall of pots
+- assertVisible: Only today
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B2-pages-all
+- tapOn: A wall of pots
+- extendedWaitUntil:
+    visible: Next page
+    timeout: 15000
+# A page answers a tap.
+- tapOn: Water all
+- extendedWaitUntil:
+    visible: Watered
+    timeout: 10000
+- takeScreenshot: pictures/B3-pages-one
+# The pen draws on the page you see.
+- tapOn: Draw on this
+- extendedWaitUntil:
+    visible: Draw here
+    timeout: 20000
+- waitForAnimationToEnd
+- swipe:
+    start: 25%,25%
+    end: 70%,30%
+    duration: 900
+- takeScreenshot: pictures/B4-pages-pen
+- tapOn: Add to your message
+- extendedWaitUntil:
+    visible: Take photo 1 away
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: Send
+- extendedWaitUntil:
+    visible: I see 1 photo.
+    timeout: 20000
+- assertVisible: About A wall of pots
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B5-pages-about
+- tapOn: Close the chat
+- waitForAnimationToEnd
+- tapOn: Next page
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B6-pages-next
+# Having it built brings the app forward.
+- tapOn: More
+- tapOn: Build this
+- extendedWaitUntil:
+    visible: Water the fern
+    timeout: 20000
+- extendedWaitUntil:
+    visible: Done. Have a look.
+    timeout: 20000
+# The answer still leads to the pages.
+- tapOn: Done. Have a look.
+- extendedWaitUntil:
+    visible: Look at 2 pages
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B7-pages-built
+- tapOn: Look at 2 pages
+- waitForAnimationToEnd
+- tapOn: Only today
+- extendedWaitUntil:
+    visible: Next page
+    timeout: 15000
+- tapOn: More
+- tapOn: Throw this page away
+- tapOn: Throw away
+- extendedWaitUntil:
+    notVisible: Only today
+    timeout: 15000
+- assertVisible: A wall of pots
+- waitForAnimationToEnd
+- takeScreenshot: pictures/B8-pages-left

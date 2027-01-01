@@ -105,7 +105,7 @@ const mayCover = (n: string) => {
 export type Tools = Record<string, () => unknown>
 
 /** Checks a draft and runs it. Returns its page, or throws with the reason in words. */
-export function run(packed: Packed, tools: Tools): () => unknown {
+export function run(packed: Packed, tools: Tools, first = './Page.tsx'): () => unknown {
   const files = new Map(Object.entries(packed.files).map(([name, f]) => [name, { code: check(f.code), uses: new Map(Object.entries(f.uses)) }]))
   const given = names()
   // Whatever else the phone has under a plain name is covered up, so that a name the check missed leads nowhere.
@@ -135,7 +135,7 @@ export function run(packed: Packed, tools: Tools): () => unknown {
       .call(undefined, ...cover.map(() => undefined), ...passed.map((n) => given[n]), need, mod, mod.exports, mayRead, mayWrite)
     return mod.exports
   }
-  const page = (load('./Page.tsx') as { default?: unknown }).default
+  const page = (load(first) as { default?: unknown }).default
   if (typeof page !== 'function') throw new Refused('The app has no page')
   return page as () => unknown
 }

@@ -109,7 +109,7 @@ export function Look({ folder, id, draft, room }: { folder: string; id: string; 
 }
 
 /** Gives a draft the whole screen, and tells it what lies over the edges. */
-function Frame({ shown: { Page, layer, draft: { id } }, room, onFail }: { shown: Shown; room: EdgeInsets; onFail: (e: Error) => void }) {
+export function Frame({ shown: { Page, layer, draft: { id } }, room, onFail }: { shown: { draft: { id: string }; Page: ComponentType; layer: Layer }; room: EdgeInsets; onFail: (e: Error) => void }) {
   return (
     <View testID="draft" style={s.stage}>
       <SafeAreaInsetsContext.Provider value={room}>

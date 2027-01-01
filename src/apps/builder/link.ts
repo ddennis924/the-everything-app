@@ -137,10 +137,10 @@ const ask = <T>(what: 'app' | 'finished', m: { type: string; mid?: string; [key:
   if (!send(m)) settle(new Error("Your server can't be reached right now."))
 })
 /** What goes along with your words: photos in base64, and whether you want the plan first. */
-export interface More { photos?: string[]; plan?: boolean }
-function along({ photos, plan }: More) {
+export interface More { photos?: string[]; plan?: boolean; /** The page you're looking at, when it isn't the app. Empty for all of them. */ page?: string }
+function along({ photos, plan, page }: More) {
   const { can } = live.get(), { model, effort } = store.get()
-  return { ...(can.includes('photos') && photos?.length && { photos }), ...(can.includes('plan') && plan && { plan }), ...(can.includes('model') && { model: model.toLowerCase(), effort: effort.toLowerCase() }) }
+  return { ...(can.includes('photos') && photos?.length && { photos }), ...(can.includes('plan') && plan && { plan }), ...(can.includes('model') && { model: model.toLowerCase(), effort: effort.toLowerCase() }), ...(can.includes('pages') && { sees: true, ...(page !== undefined && { page }) }) }
 }
 const name = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 /** Says something to Claude about an app. */

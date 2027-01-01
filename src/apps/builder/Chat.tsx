@@ -77,9 +77,9 @@ function Little({ icon, label, onPress }: { icon: SFSymbol; label: string; onPre
   )
 }
 
-interface Doing { onSend: (text: string, more: More) => boolean; onUndo: (id: string) => void; onLook: (id: string) => void }
+interface Doing { onSend: (text: string, more: More) => boolean; onUndo: (id: string) => void; onLook: (id: string) => void; /** Goes to what Claude drew. */ onPages: (ids: string[]) => void }
 
-function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, plan, again }, app, last, onSend, onUndo, onLook }: { entry: Entry; app: Open; /** Nothing came after it. */ last: boolean } & Doing) {
+function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, plan, again, shows, about }, app, last, onSend, onUndo, onLook, onPages }: { entry: Entry; app: Open; /** Nothing came after it. */ last: boolean } & Doing) {
   const c = useColors(), [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 1500); return () => clearTimeout(t) }, [copied])
   const hold = () => {
@@ -94,7 +94,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
     <View style={s.mine}>
       {sent > 0 && <View style={s.sent}>{Array.from({ length: sent }, (_, n) => <Sent key={n} folder={app.folder} id={id} n={n} />)}</View>}
       <Pressable accessibilityHint={waiting ? "Claude hasn't read this yet" : 'Hold it to copy or change it'} onLongPress={hold} style={[s.said, { backgroundColor: c.pale }, waiting && { opacity: 0.5 }]}><Body>{text}</Body></Pressable>
-      {(waiting || plan) && <Body small soft>{id < 0 ? 'Sending' : waiting ? 'Claude reads this next' : 'Plan first'}</Body>}
+      {(waiting || plan || about) && <Body small soft>{id < 0 ? 'Sending' : waiting ? 'Claude reads this next' : [about && `About ${about}`, plan && 'Plan first'].filter(Boolean).join(' · ')}</Body>}
     </View>
   )
   if (who === 'note') return (
@@ -104,11 +104,13 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
       {again && last && !app.busy && <Pressable accessibilityRole="button" onPress={() => { if (retry(app.folder)) tick() }} style={({ pressed }) => [s.next, { borderColor: c.line }, pressed && { opacity: 0.6 }]}><Body small bold style={{ color: c.tint }}>Try again</Body></Pressable>}
     </View>
   )
+  const there = shows?.filter((x) => app.pages?.some((p) => p.id === x)) ?? []
   const version = made && app.versions.some((v) => v.id === made), old = made === app.at ? before(app) : null
   return (
     <View style={s.claude}>
       {steps && <Steps steps={steps} />}
       <Words>{text}</Words>
+      {there.length > 0 && <Pressable accessibilityRole="button" onPress={() => { tick(); onPages(there) }} style={({ pressed }) => [s.next, s.shows, { borderColor: c.line }, pressed && { opacity: 0.6 }]}><Glyph name="rectangle.on.rectangle.angled" size={15} color={c.tint} /><Body small bold style={{ color: c.tint }}>{there.length > 1 ? `Look at ${there.length} pages` : 'Look at the page'}</Body></Pressable>}
       <View style={s.under}>
         <Little icon={copied ? 'checkmark' : 'doc.on.doc'} label={copied ? 'Copied' : 'Copy'} onPress={() => { void Clipboard.setStringAsync(text); tick(); setCopied(true) }} />
         {version && made !== app.at && <Little icon="clock.arrow.circlepath" label="Look at this version" onPress={() => onLook(made)} />}
@@ -119,7 +121,7 @@ function Said({ entry: { id, who, text, waiting, steps, made, photos: sent = 0, 
 }
 
 /** The one thing that floats over your app: what Claude is doing, and Stop or Undo. It opens the chat. */
-export function Pill({ folder, app, problem, covered, onSend, onOpen, onStop, onUndo, onDraw }: { folder: string; onSend: Doing['onSend']; app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
+export function Pill({ folder, app, problem, covered, pages, onSend, onOpen, onStop, onUndo, onDraw }: { /** You're looking at Claude's pages, not at the app. */ pages: boolean; folder: string; onSend: Doing['onSend']; app: Open | null; problem: string; /** The chat lies over it. */ covered: boolean; onOpen: () => void; /** Null when the server can't take a drawing. */ onDraw: (() => void) | null; onStop: () => void; onUndo: (id: string) => void }) {
   const c = useColors()
   const pull = useMemo(() => PanResponder.create({ onMoveShouldSetPanResponder: (_, { dy, dx }) => dy < -10 && -dy > Math.abs(dx), onPanResponderGrant: onOpen }).panHandlers, [onOpen])
   const last = app?.chat.findLast((e) => e.who !== 'you'), old = app && before(app)
@@ -129,13 +131,13 @@ export function Pill({ folder, app, problem, covered, onSend, onOpen, onStop, on
   const asked = app?.chat.findLast((e) => e.who === 'you'), heard = app?.part || (last && last.who === 'claude' && last.id > (asked?.id ?? 0) ? last.text : '')
   const quote = (t: string) => `“${t || 'A picture'}”`
   const under = problem ? '' : leaving ? (open ? 'Sending' : 'Waiting for the connection') : !app?.busy ? '' : asked?.waiting ? 'Claude reads this next' : heard ? app.busy : app.busy === 'Thinking' ? 'Claude has it' : app.busy
-  const says = (mine && l.problem) || problem || (leaving ? quote(leaving.text) : app?.busy ? (heard && !asked?.waiting ? plain(heard) : asked ? quote(asked.text) : app.busy) : (last && plain(last.text)) || (app ? 'Say what to change' : 'Connecting'))
+  const says = (mine && l.problem) || problem || (leaving ? quote(leaving.text) : app?.busy ? (heard && !asked?.waiting ? plain(heard) : asked ? quote(asked.text) : app.busy) : (last && plain(app && question(app) ? last.text.split('\n\n').at(-1)! : last.text)) || (app ? 'Say what to change' : 'Connecting'))
   const buttons: { label: string; icon: SFSymbol; onPress: () => void; strong?: boolean }[] = talks
     // Send is where you tapped to talk.
     ? [{ label: 'Stop listening', icon: 'xmark', onPress: () => { tick(); stopTalking(folder) } }, { label: 'Send', icon: 'arrow.up', onPress: () => void sendSaid(), strong: Boolean(l.text) }]
     : app ? [
-      ...(onDraw && !under ? [{ label: 'Draw on the app', icon: 'pencil' as const, onPress: onDraw }] : []),
-      ...(app.busy ? [{ label: 'Stop', icon: 'stop.fill' as const, onPress: onStop }] : old ? [{ label: 'Undo', icon: 'arrow.uturn.backward' as const, onPress: () => onUndo(old.id) }] : []),
+      ...(onDraw && !under ? [{ label: pages ? 'Draw on this' : 'Draw on the app', icon: 'pencil' as const, onPress: onDraw }] : []),
+      ...(app.busy ? [{ label: 'Stop', icon: 'stop.fill' as const, onPress: onStop }] : old && !pages ? [{ label: 'Undo', icon: 'arrow.uturn.backward' as const, onPress: () => onUndo(old.id) }] : []),
       { label: 'Talk to Claude', icon: 'waveform', onPress: () => { tick(); talk(folder, onSend) }, strong: true },
     ] : []
   return (
@@ -161,7 +163,7 @@ export function Pill({ folder, app, problem, covered, onSend, onOpen, onStop, on
 
 /** The conversation, over the lower part of your app or over all of it. Never glass: there is a lot to read in it.
  * It stays loaded while it is closed, out of sight, so opening it only has to move it. */
-export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose, onUndo, onLook, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; open: boolean; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
+export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose, onUndo, onLook, onPages, onScreen, onDraw, onVersions }: { folder: string; app: Open | null; problem: string; open: boolean; /** What the bar at the top takes. */ top: number; onStop: () => void; onClose: () => void; onScreen: () => Promise<string>; onDraw: (on: Paper) => void; onVersions: () => void } & Doing) {
   const c = useColors(), { bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), list = useRef<FlatList<Entry>>(null)
   const [tall, setTall] = useState(false), [away, setAway] = useState(false), [problemNow, setProblemNow] = useState(''), mine = useStore(pending)
   const chat = useMemo(() => [...(app?.chat ?? []), ...mine.filter((p) => p.folder === folder).map((p, i): Entry => ({ id: -1 - i, who: 'you', text: p.text || 'A picture', at: 0, waiting: true }))].reverse(), [app?.chat, folder, mine]), asks = app && question(app), next = !app?.busy && !asks ? chat[0]?.next : undefined
@@ -244,7 +246,7 @@ export function Chat({ folder, app, problem, open, top, onSend, onStop, onClose,
           contentContainerStyle={s.list}
           data={chat}
           keyExtractor={(e) => String(e.id)}
-          renderItem={({ item, index }) => <Said entry={item} app={app!} last={index === 0} onSend={tell} onUndo={onUndo} onLook={onLook} />}
+          renderItem={({ item, index }) => <Said entry={item} app={app!} last={index === 0} onSend={tell} onUndo={onUndo} onLook={onLook} onPages={onPages} />}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           // While you read back, it stays where you are.
@@ -314,5 +316,6 @@ const s = StyleSheet.create({
   answer: { minHeight: 48, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center' },
   nexts: { flexGrow: 0, flexShrink: 0, marginHorizontal: -12 },
   nextRow: { gap: 8, paddingHorizontal: 12 },
+  shows: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   next: { alignSelf: 'flex-start', minHeight: 38, borderRadius: 19, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' },
 })
