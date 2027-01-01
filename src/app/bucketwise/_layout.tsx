@@ -13,6 +13,7 @@ export default function Layout() {
     <Look.Provider value={sea}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="payments" options={{ title: 'All payments' }} />
         <Stack.Screen name="goal" options={{ presentation: 'modal' }} />
         <Stack.Screen name="job" options={{ presentation: 'modal' }} />
         <Stack.Screen name="budget" options={{ presentation: 'modal' }} />

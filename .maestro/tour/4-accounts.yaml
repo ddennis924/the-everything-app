@@ -18,8 +18,9 @@ appId: app.everything.q7m4x2
 - tapOn: Checking.*
 - assertVisible: Sample Bank.*updated.*
 - takeScreenshot: pictures/13-account
-- tapOn: Payroll Deposit.*
-- assertVisible: Paid into.*
+# The newest one. Older ones can be below the edge of the sheet, where a tap closes it.
+- tapOn: Oakline Apartments.*
+- assertVisible: Paid from.*
 - takeScreenshot: pictures/14-payment
 - tapOn: Close
 - tapOn: Close

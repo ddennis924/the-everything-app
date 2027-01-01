@@ -26,7 +26,7 @@ export default function AccountScreen() {
               <Body bold style={{ fontSize: 28, lineHeight: 34 }}>{dollars(account.balance)}</Body>
               <Body soft>{[account.canadian !== undefined && canadian(account.canadian).replace('+', ''), account.type === 'credit' || account.type === 'loan' ? 'Owed' : null, item?.institution, item?.lastSynced && `updated ${shortDay(today(new Date(item.lastSynced)))}`].filter(Boolean).join(' · ')}</Body>
             </View>
-            <Transactions title="Payments" list={sorted.filter((t) => t.accountId === id)} names={names} from={false} />
+            <Transactions title="Payments" list={sorted.filter((t) => t.accountId === id)} names={names} days from={false} />
           </>
         ) : (
           <Body soft>This account is no longer connected.</Body>

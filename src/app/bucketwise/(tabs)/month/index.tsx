@@ -170,7 +170,6 @@ export default function MonthScreen() {
                 The stronger the color, the more you spent. Money you only moved is left out.
               </Body>
             </View>
-            <Transactions key={day ?? 'all'} title={day ? longDay(day) : `All of ${name}`} list={day ? m.list.filter((t) => t.date === day) : m.list} names={names} days={!day} dates={false} />
           </>
         ) : (
           <>
@@ -192,6 +191,17 @@ export default function MonthScreen() {
             )}
           </>
         )}
+        {/* Every account together. With the calendar it follows the day you tapped. */}
+        <Transactions
+          key={`${view}-${month}-${view === 'calendar' ? day : ''}`}
+          title={view === 'calendar' && day ? longDay(day) : `Payments in ${name}`}
+          list={view === 'calendar' && day ? m.list.filter((t) => t.date === day) : m.list}
+          names={names}
+          days={view === 'budget' || !day}
+          dates={false}
+          first={view === 'calendar' ? 40 : 10}
+          onAll={() => router.push('/bucketwise/payments')}
+        />
         {recent.length > 1 && (
           <View style={{ gap: 10 }}>
             <Heading>Month by month</Heading>
