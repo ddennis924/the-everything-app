@@ -84,7 +84,8 @@ export default function Build() {
       <Stack.Screen options={{
         title: page?.title ?? name,
         headerBackVisible: !page,
-        headerTitle: draws && !page && !look ? () => <View style={s.tabs}><Segments label={name} value={tab} options={TABS} onChange={(t) => { tick(); setTab(t) }} /></View> : undefined,
+        // Always a view of the same height: iOS puts the tabs back too high after a title of its own.
+        headerTitle: draws && !look ? () => page ? <View style={[s.tabs, s.named]}><Body bold oneLine>{page.title}</Body></View> : <View style={s.tabs}><Segments label={name} value={tab} options={TABS} onChange={(t) => { tick(); setTab(t) }} /></View> : undefined,
       }} />
       <GestureHandlerRootView style={[s.page, { backgroundColor: c.page }]}>
         {/* The one you're making stays where it is behind an older one. */}
@@ -135,7 +136,8 @@ export default function Build() {
 const TABS = [['app', 'App'], ['pages', 'Pages']] as const
 
 const s = StyleSheet.create({
-  tabs: { width: 176 },
+  tabs: { width: 176, height: 34, justifyContent: 'center' },
+  named: { alignItems: 'center' },
   page: { flex: 1 },
   behind: { display: 'none' },
   over: { justifyContent: 'flex-end' },

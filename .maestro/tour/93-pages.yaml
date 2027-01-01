@@ -98,13 +98,20 @@ appId: app.everything.q7m4x2
     timeout: 20000
 # The answer still leads to the pages.
 - tapOn: Done. Have a look.
+- waitForAnimationToEnd
+- tapOn: Make the chat bigger
+- waitForAnimationToEnd
 - extendedWaitUntil:
     visible: Look at 2 pages
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/B7-pages-built
 - tapOn: Look at 2 pages
+- extendedWaitUntil:
+    notVisible: Look at 2 pages
+    timeout: 15000
 - waitForAnimationToEnd
+- takeScreenshot: pictures/B7b-pages-back
 - tapOn: Only today
 - extendedWaitUntil:
     visible: Next page
