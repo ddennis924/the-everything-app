@@ -2,7 +2,7 @@
 //   node tools/try-builder.mjs           checks it, in about a minute
 //   node tools/try-builder.mjs --stay    keeps it running, and prints the code to paste into the app
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync, rmSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -138,24 +138,42 @@ if (stay) {
     other.send({ type: 'open', folder: '../../etc' })
     ok('a strange name is refused', (await other.next('sorry', (m) => m.type === 'sorry')).message === 'There is no such app.')
     other.close()
-    p.send({ type: 'back', folder: 'plantcare', id: versions.versions[0].id })
+    const call = async (name) => { const end = idle(); p.send({ type: 'say', folder: 'plantcare', text: `Call it ${name}` }); await end }
+    const list = () => readFileSync(join(room, 'home/work/plantcare/src/apps/rules.ts'), 'utf8'), about = () => JSON.parse(readFileSync(join(room, 'home/work/plantcare/src/apps/plantcare/app.json'), 'utf8'))
+    const renamed = p.next('new name', (m) => m.type === 'app' && m.name === 'Fern club')
+    await call('Fern club')
+    ok('another name reaches the phone and the lists', Boolean(await renamed) && list().includes('"Fern club": plantcare') && !list().includes('Plant care') && about().bundleIdentifier === 'app.fernclub.q7m4x2')
+    await call('Everything')
+    ok("Everything's own name is refused", list().includes('"Fern club": plantcare') && p.heard.filter((m) => m.type === 'app').at(-1).name === 'Fern club')
+    await call('Orbit')
+    // An app that got Everything's name before that was refused, and another one since.
+    const before = versions.versions[0].id
+    p.send({ type: 'new', name: 'Everything' })
+    ok('nor can a new app have it', (await p.next('sorry', (m) => m.type === 'sorry')).message === "An app can't be called Everything. Try another name.")
+    p.send({ type: 'new', name: 'Orbit' })
+    ok('or the name another app was given', (await p.next('sorry', (m) => m.type === 'sorry')).message === 'There already is an app called Orbit.')
+    p.send({ type: 'back', folder: 'plantcare', id: before })
     const old = await p.next('old draft', (m) => m.type === 'draft')
     ok('going back brings the old files, and only those', !old.draft.files['./Counter.tsx'])
     p.close()
     await server.close()
     awake.length = 0
+    // The lists as an older server left them: the app had Everything's name first, and its new one never got there.
+    writeFileSync(join(room, 'home/work/plantcare/src/apps/plantcare/app.json'), JSON.stringify({ ...about(), name: 'Orbit', bundleIdentifier: 'app.everything.q7m4x2' }, null, 2))
+    writeFileSync(join(room, 'home/work/plantcare/src/apps/rules.ts'), list().replace('"Plant care": plantcare', 'Everything: plantcare'))
     server = await builder(set)
     p = await phone()
     await new Promise((r) => setTimeout(r, 1500))
     ok('the app you used last can be reached from the Claude app after a restart', awake.length === 1 && awake[0].folder === 'plantcare' && awake[0].resume)
     p.send({ type: 'open', folder: 'plantcare' })
     const again = await p.next('app', (m) => m.type === 'app')
+    ok('a name an older server left half done is put right', again.name === 'Orbit' && list().includes('Orbit: plantcare') && !list().includes('Everything: plantcare') && about().bundleIdentifier === 'app.orbit.q7m4x2')
     ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
     p.send({ type: 'keep', folder: 'plantcare' })
     const kept = await p.next('finished', (m) => ['finished', 'chat', 'sorry'].includes(m.type), 90_000)
     if (kept.type !== 'finished') throw new Error(JSON.stringify(kept))
     const paths = kept.files.map((f) => f.path).sort()
-    ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts'))
+    ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts') && kept.files.find((f) => f.path === 'src/apps/rules.ts').text.includes('Orbit: plantcare'))
     p.send({ type: 'remove', folder: 'plantcare' })
     ok('thrown away is gone', !(await p.next('apps', (m) => m.type === 'apps')).apps.some((a) => a.folder === 'plantcare'))
     p.send({ type: 'open', folder: 'plantcare' })

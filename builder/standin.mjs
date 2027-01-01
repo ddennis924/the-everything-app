@@ -18,6 +18,7 @@ export function standin({ cwd, folder, model, session, resume }, on) {
       }
       if (/failed/.test(text)) step(() => { edit(/\{\(null as any\)\.oops\}/, ''); edit(/<Body soft>\{broken/, '<Body soft>{fixed') })
       else if (/break it/i.test(text)) step(() => edit('</Screen>', '{(null as any).oops}</Screen>'))
+      else if (/^call it/i.test(text)) step(() => { const file = join(cwd, 'src/apps', folder, 'app.json'); writeFileSync(file, readFileSync(file, 'utf8').replace(/"name": "[^"]*"/, `"name": "${text.replace(/^call it /i, '')}"`)) })
       else if (/words are/i.test(text)) step(() => edit(/<Body soft>[^<]*<\/Body>/, `<Body soft>${text.replace(/.*words are /i, '').replace(/[{}<>]/g, '')}</Body>`))
       else if (/counter/i.test(text)) {
         // Two files, one after the other: halfway, they don't fit together.

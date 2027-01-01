@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { asked, claude, EFFORTS, MODELS, nameFor, PLAN, soFar } from './agent.mjs'
-import { create, folderFor, list, register } from './apps.mjs'
+import { bundleFor, canBe, create, folderFor, list, register } from './apps.mjs'
 
 const require = createRequire(import.meta.url)
 const { WebSocketServer } = require('ws')
@@ -54,6 +54,14 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
   }
 
   const photosOf = (folder, { id, photos = 0 }) => Array.from({ length: photos }, (_, n) => join(home, 'photos', folder, `${id}-${n}`)).filter((f) => existsSync(f)).map((f) => photo(readFileSync(f).toString('base64')))
+
+  /** Another app that goes by this name, finished or not. Everything's own is taken too. */
+  function named(name, but) {
+    const all = [[repo, readdirSync(join(repo, 'src/apps'))], ...(existsSync(join(home, 'work')) ? readdirSync(join(home, 'work')).map((f) => [join(home, 'work', f), [f]]) : [])]
+    return ['Everything', 'Ask', ...all.flatMap(([root, folders]) => folders.filter((f) => f !== but).flatMap((f) => {
+      try { return [JSON.parse(readFileSync(join(root, 'src/apps', f, 'app.json'), 'utf8')).name] } catch { return [] }
+    }))].some((n) => folderFor(n) === folderFor(name))
+  }
 
   class App {
     constructor(folder, dir) {
@@ -108,10 +116,27 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     state() {
       return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft, steps: this.steps, part: this.part, going: this.busy ? Date.now() - this.since : 0, full: this.saved.full ?? 0 }
     }
+    /** Claude may change the app's name, but not the lists that have it too. They follow here, and so does the phone. */
+    rename() {
+      const file = join(this.dir, 'src/apps', this.folder, 'app.json')
+      let about
+      // Halfway through a change it may not be readable.
+      try { about = JSON.parse(readFileSync(file, 'utf8')) } catch { return }
+      if (typeof about.name !== 'string' || folderFor(about.name).length < 2) throw new CantPack('The name in app.json needs at least two letters.')
+      if (named(about.name, this.folder)) throw new CantPack(`The name "${about.name}" in app.json is taken. Use another one.`)
+      // Once it is kept, its bundle ID stays, because Apple knows the app by it.
+      if (about.bundleIdentifier !== bundleFor(about.name) && !existsSync(join(repo, 'src/apps', this.folder))) writeFileSync(file, `${JSON.stringify({ ...about, bundleIdentifier: bundleFor(about.name) }, null, 2)}\n`)
+      register(this.dir, this.folder)
+      if (about.name === this.name) return
+      this.name = about.name
+      tell(this.folder, this.state())
+      tell(null, apps())
+    }
     /** Sends what the files say now. Halfway through a change they may not fit together, and then the last one stays. */
     show() {
       clearTimeout(this.waiting)
       try {
+        this.rename()
         const packed = pack(this.dir, this.folder), text = JSON.stringify(packed)
         this.bad = null
         if (text === this.last) return
@@ -262,6 +287,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       const rest = this.stop()
       rmSync(join(this.dir, 'src/apps', this.folder), { recursive: true, force: true })
       await git(this.dir, 'checkout', id, '--', `src/apps/${this.folder}`, `src/app/${this.folder}`)
+      // The name it had then may belong to another app by now. Then it keeps the one it has.
+      const file = join(this.dir, 'src/apps', this.folder, 'app.json'), about = JSON.parse(readFileSync(file, 'utf8'))
+      if (named(about.name, this.folder)) writeFileSync(file, `${JSON.stringify({ ...about, name: this.name }, null, 2)}\n`)
       await git(this.dir, 'commit', '-q', '--allow-empty', '-m', `Back to an earlier ${this.name}`)
       this.saved.at = id
       this.save()
@@ -342,10 +370,13 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
   /** Makes a new app, and tells Claude what it should be. */
   const begin = async (p, { name, wish, ...how }) => {
     for (const f of how.photos ?? []) photo(f)
-    const some = how.photos?.length > 0, free = (n) => ![join(home, 'work', folderFor(n)), join(repo, 'src/apps', folderFor(n))].some((d) => existsSync(d))
-    const text = String(name ?? '').trim().slice(0, 40) || (some && !String(wish ?? '').trim() && ['New app', 'Another app', 'One more app', 'Next app', 'Fresh app'].find(free)) || (await naming(String(wish ?? '')).catch(() => '')) || String(wish ?? '').split(/\s+/).slice(0, 2).join(' '), folder = folderFor(text)
+    const some = how.photos?.length > 0, asked = String(name ?? '').trim().slice(0, 40), words = String(wish ?? '').trim()
+    const free = (n) => canBe(n) && !named(n) && ![join(home, 'work', folderFor(n)), join(repo, 'src/apps', folderFor(n))].some((d) => existsSync(d))
+    // A name nobody chose must never be in the way, so the next one that is free will do.
+    const text = asked || [words && (await naming(words).catch(() => '')), words.split(/\s+/).slice(0, 2).join(' '), 'New app', 'Another app', 'One more app', 'Next app', 'Fresh app'].find((n) => n && free(n)) || '', folder = folderFor(text)
     if (folder.length < 2) throw new Error('Give it a name with at least two letters.')
-    if (existsSync(join(home, 'work', folder)) || existsSync(join(repo, 'src/apps', folder))) throw new Error(`There already is an app called ${text}.`)
+    if (!canBe(text)) throw new Error(`An app can't be called ${text}. Try another name.`)
+    if (!free(text)) throw new Error(`There already is an app called ${text}.`)
     const dir = await workplace(folder)
     try { create(dir, text) } catch (e) {
       await git(repo, 'worktree', 'remove', '--force', dir)

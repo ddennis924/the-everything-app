@@ -48,6 +48,9 @@ it('gives an AI every app, on the phone and on the server', () => {
     expect(JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8'))).toMatchObject({ name: a.name, folder: a.folder, bundleIdentifier: expect.stringMatching(/^[a-z0-9.]+$/) })
   }
 })
+it('gives every app a name and a bundle ID of its own, apart from Everything', () => {
+  for (const ids of [apps.map((a) => a.name), apps.map((a) => JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8')).bundleIdentifier as string)]) expect(new Set([...ids, 'Everything', 'app.everything.q7m4x2']).size).toBe(ids.length + 2)
+})
 it("lets the server answer with what an app sends it, without what stays on the phone", () => {
   for (const a of apps) {
     const sent = Object.fromEntries(Object.entries(a.store.get() as object).filter(([k]) => !a.leaveOut.includes(k)))

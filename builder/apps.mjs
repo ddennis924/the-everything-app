@@ -6,9 +6,14 @@ import { dirname, join } from 'node:path'
 export const folderFor = (name) => name.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase().slice(0, 24)
 
 /** The words JavaScript keeps for itself, and folders that mean something here. */
-const TAKEN = new Set('ask builder versions keep connect index rules apps new class default delete export function import return switch this var let const void while with yield enum null true false in do if for try case else static super package public private interface await async typeof throw catch finally break continue debugger extends implements protected'.split(' '))
+const TAKEN = new Set('everything ask builder versions keep connect index rules apps new class default delete export function import return switch this var let const void while with yield enum null true false in do if for try case else static super package public private interface await async typeof throw catch finally break continue debugger extends implements protected'.split(' '))
 
-const card = (name, folder) => ({ name, folder, symbol: 'sparkles', color: '#5546c8', open: `/${folder}`, bundleIdentifier: `app.${folder}.q7m4x2` })
+/** The bundle ID an app gets when it is built alone. */
+export const bundleFor = (name) => `app.${folderFor(name)}.q7m4x2`
+/** Whether an app can be made under this name. */
+export const canBe = (name) => folderFor(name).length >= 2 && !TAKEN.has(folderFor(name))
+
+const card = (name, folder) => ({ name, folder, symbol: 'sparkles', color: '#5546c8', open: `/${folder}`, bundleIdentifier: bundleFor(folder) })
 
 const files = (name, folder) => ({
   [`src/apps/${folder}/app.json`]: `${JSON.stringify(card(name, folder), null, 2)}\n`,
@@ -90,25 +95,31 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 `,
 })
 
-/** Adds an app to `index.ts` and `rules.ts`, unless it is there. */
+/** Adds an app to `index.ts` and `rules.ts`, unless it is there. One that got another name is listed under that. */
 export function register(root, folder) {
   const { name } = JSON.parse(readFileSync(join(root, `src/apps/${folder}/app.json`), 'utf8'))
-  const change = (file, line, list) => {
+  const key = /^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)
+  const change = (file, line, list, again = (t) => t) => {
     const path = join(root, 'src/apps', file), text = readFileSync(path, 'utf8')
-    if (text.includes(`'./${folder}/`)) return
+    if (text.includes(`'./${folder}/`)) {
+      const now = again(text)
+      if (now !== text) writeFileSync(path, now)
+      return
+    }
     const at = text.lastIndexOf('\nimport ') + 1, end = text.indexOf('\n', at) + 1
     const next = list(text.slice(0, end) + line + text.slice(end))
     if (!next.includes(line) || next === text.slice(0, end) + line + text.slice(end)) throw new Error(`${file} has no list to add to`)
     writeFileSync(path, next)
   }
   change('index.ts', `import { ${folder} } from './${folder}/app'\n`, (t) => t.replace(/(const all: App\[\] = \[[^\]]*)\]/, `$1, ${folder}]`))
-  change('rules.ts', `import { rules as ${folder} } from './${folder}/ai'\n`, (t) => t.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${/^[A-Za-z]\w*$/.test(name) ? name : JSON.stringify(name)}: ${folder} }`))
+  change('rules.ts', `import { rules as ${folder} } from './${folder}/ai'\n`, (t) => t.replace(/(rules: Record<string, AppRules> = \{[^}]*?)\s*\}/, `$1, ${key}: ${folder} }`),
+    (t) => t.replace(new RegExp(`([{,]\\s*)(?:"[^"]*"|\\w+): ${folder}(?=\\s*[,}])`), (_, before) => `${before}${key}: ${folder}`))
 }
 
 export function create(root, name) {
   const folder = folderFor(name)
   if (folder.length < 2) throw new Error('The name needs at least two letters.')
-  if (TAKEN.has(folder)) throw new Error(`An app can't be called ${name}. Try another name.`)
+  if (!canBe(name)) throw new Error(`An app can't be called ${name}. Try another name.`)
   if (existsSync(join(root, 'src/apps', folder))) throw new Error(`There already is an app called ${name}.`)
   for (const [path, text] of Object.entries(files(name.trim(), folder))) {
     mkdirSync(dirname(join(root, path)), { recursive: true })

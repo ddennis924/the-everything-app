@@ -33,7 +33,7 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - Get something working on the screen early, then go on. In a redesign, make the new parts in files of their own and change Page.tsx last, so the old and the new are never mixed on the screen.
 - Each app has a look of its own. Make it feel considered: type, color, movement and touch. Use Reanimated for movement, and react-native-svg or Skia for drawings. The parts in src/kit are there to help, not to decide what the app looks like.
 - It has to read well in light and dark mode. Plain React Native text is black in both, so give every text a color from useColors in src/kit/theme.ts, or one of your own for each mode.
-- A new app starts as an empty page. Give it an icon in app.json early: an SF Symbol and a color that fit it. Keep its name and folder.
+- A new app starts as an empty page. Give it an icon in app.json early: an SF Symbol and a color that fit it. Keep its name, unless Dennis wants another one: then change \`name\` in app.json and nothing else for it. The lists of apps, which you can't change, follow by themselves a second later. Always keep its folder and its key in the store, or what Dennis entered is lost.
 - Each thing Dennis can set or add on the screen gets an action in ai.ts as well, with \`about\`, \`examples\` and \`outcome\` that fit the app, so it can be asked for in words. Replace the title from the empty app.
 - Anything that should survive a change goes in the store, because the code is swapped while the app is open.
 - When you are done with a step, check it with: npm run -s check:app ${folder}
