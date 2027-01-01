@@ -1,97 +1,56 @@
-10:21:15 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-10:21:15  > Flow parts
-10:21:38 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-10:22:22   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-10:22:37   Assert that "Bucketwise" is visible... COMPLETED
-10:22:49   Tap on "Bucketwise"... COMPLETED
-10:22:49   Assert that (Optional) "See an example first" is visible... COMPLETED
-10:22:49   Run flow when "Ask or change anything" is visible...
-10:22:57   Run flow when "Ask or change anything" is visible... SKIPPED
-10:22:57   Assert that "See an example first" is visible... COMPLETED
-10:22:59   Wait for animation to end... COMPLETED
-10:23:02   Tap on "See an example first"... COMPLETED
-10:23:06   Assert that "Net savings.*" is visible... COMPLETED
-10:23:06 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-10:23:06 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml...
-10:23:37   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-10:23:50   Assert that "Builder" is visible... COMPLETED
-10:23:52   Wait for animation to end... COMPLETED
-10:23:56   Tap on "Builder"... COMPLETED
-10:23:59   Wait for animation to end... COMPLETED
-10:23:59   Run flow when "Ask or change anything" is visible...
-10:24:06   Run flow when "Ask or change anything" is visible... SKIPPED
-10:24:06   Assert that "Connect your server" is visible... COMPLETED
-10:24:10   Tap on "Connect your server"... COMPLETED
-10:24:13   Tap on "Code"... COMPLETED
-10:24:18   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-10:24:21   Tap on "Connect"... COMPLETED
-10:24:22   Assert that "Connected" is visible... COMPLETED
-10:24:26   Tap on "Close"... COMPLETED
-10:24:30   Tap on "What should it do\?.*"... COMPLETED
-10:24:32   Input text Help me water my plants... COMPLETED
-10:24:32   Assert that ".*Help me water my plants.*" is visible... COMPLETED
-10:24:41   Tap on "Send"... COMPLETED
-10:24:41   Assert that "Water the fern" is visible... COMPLETED
-10:24:42   Wait for animation to end... COMPLETED
-10:24:43   Take screenshot pictures/B0-pages-app... COMPLETED
-10:24:45   Tap on "Pages"... COMPLETED
-10:24:46   Assert that "Nothing drawn yet" is visible... COMPLETED
-10:24:47   Wait for animation to end... COMPLETED
-10:24:47   Take screenshot pictures/B1-pages-none... COMPLETED
-10:24:53   Tap on "Three ideas for this app"... COMPLETED
-10:24:54   Assert that "Which one\?" is visible... COMPLETED
-10:24:54   Assert that "A wall of pots" is visible... COMPLETED
-10:24:54   Assert that "Only today" is visible... COMPLETED
-10:24:56   Wait for animation to end... COMPLETED
-10:24:56   Take screenshot pictures/B2-pages-all... COMPLETED
-10:24:58   Tap on "A wall of pots"... COMPLETED
-10:24:58   Assert that "Next page" is visible... COMPLETED
-10:25:01   Tap on "Water all"... COMPLETED
-10:25:01   Assert that "Watered" is visible... COMPLETED
-10:25:01   Take screenshot pictures/B3-pages-one... COMPLETED
-10:25:05   Tap on "Draw on this"... COMPLETED
-10:25:05   Assert that "Draw here" is visible... COMPLETED
-10:25:06   Wait for animation to end... COMPLETED
-10:25:09   Swipe from (25%,25%) to (70%,30%) in 900 ms... COMPLETED
-10:25:09   Take screenshot pictures/B4-pages-pen... COMPLETED
-10:25:15   Tap on "Add to your message"... COMPLETED
-10:25:15   Assert that "Take photo 1 away" is visible... COMPLETED
-10:25:17   Wait for animation to end... COMPLETED
-10:25:21   Tap on "Send"... COMPLETED
-10:25:21   Assert that "I see 1 photo." is visible... COMPLETED
-10:25:22   Assert that "About A wall of pots" is visible... COMPLETED
-10:25:24   Wait for animation to end... COMPLETED
-10:25:24   Take screenshot pictures/B5-pages-about... COMPLETED
-10:25:26   Tap on "Close the chat"... COMPLETED
-10:25:27   Wait for animation to end... COMPLETED
-10:25:30   Tap on "Next page"... COMPLETED
-10:25:32   Wait for animation to end... COMPLETED
-10:25:32   Take screenshot pictures/B6-pages-next... COMPLETED
-10:25:36   Tap on "More"... COMPLETED
-10:25:40   Tap on "Build this"... COMPLETED
-10:25:41   Assert that "Water the fern" is visible... COMPLETED
-10:25:41   Assert that "Done. Have a look." is visible... COMPLETED
-10:25:43   Tap on "Done. Have a look."... COMPLETED
-10:25:45   Wait for animation to end... COMPLETED
-10:25:47   Tap on "Make the chat bigger"... COMPLETED
-10:25:48   Wait for animation to end... COMPLETED
-10:25:52   Swipe from (30%, 40%) to (30%, 75%) in 600 ms... COMPLETED
-10:25:53   Wait for animation to end... COMPLETED
-10:25:54   Assert that "Look at 2 pages" is visible... COMPLETED
-10:25:55   Wait for animation to end... COMPLETED
-10:25:55   Take screenshot pictures/B7-pages-built... COMPLETED
-10:25:58   Tap on "Look at 2 pages"... COMPLETED
-10:25:59   Assert that "Look at 2 pages" is not visible... COMPLETED
-10:26:01   Wait for animation to end... COMPLETED
-10:26:01   Take screenshot pictures/B7b-pages-back... COMPLETED
-10:26:03   Tap on "Only today"... COMPLETED
-10:26:04   Assert that "Next page" is visible... COMPLETED
-10:26:07   Tap on "More"... COMPLETED
-10:26:11   Tap on "Throw this page away"... COMPLETED
-10:26:14   Tap on "Throw away"... COMPLETED
-10:26:15   Assert that "Only today" is not visible... COMPLETED
-10:26:15   Assert that "A wall of pots" is visible... COMPLETED
-10:26:17   Wait for animation to end... COMPLETED
-10:26:17   Take screenshot pictures/B8-pages-left... COMPLETED
-10:26:17 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml... COMPLETED
-10:26:17 Take screenshot pictures/done-93-pages... COMPLETED
+10:34:22 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+10:34:22  > Flow parts
+10:34:26 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+10:35:07   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+10:35:22   Assert that "Bucketwise" is visible... COMPLETED
+10:35:48   Tap on "Bucketwise"... COMPLETED
+10:35:48   Assert that (Optional) "See an example first" is visible... COMPLETED
+10:35:48   Run flow when "Ask or change anything" is visible...
+10:35:55   Run flow when "Ask or change anything" is visible... SKIPPED
+10:35:55   Assert that "See an example first" is visible... COMPLETED
+10:35:57   Wait for animation to end... COMPLETED
+10:35:58   Tap on "See an example first"... COMPLETED
+10:36:02   Assert that "Net savings.*" is visible... COMPLETED
+10:36:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+10:36:02 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-widget.yaml...
+10:36:27   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+10:36:52   Assert that "Builder" is visible... COMPLETED
+10:36:54   Wait for animation to end... COMPLETED
+10:37:01   Tap on "Builder"... COMPLETED
+10:37:03   Wait for animation to end... COMPLETED
+10:37:03   Run flow when "Ask or change anything" is visible...
+10:37:11   Run flow when "Ask or change anything" is visible... SKIPPED
+10:37:11   Assert that "Connect your server" is visible... COMPLETED
+10:37:14   Tap on "Connect your server"... COMPLETED
+10:37:20   Tap on "Code"... COMPLETED
+10:37:25   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+10:37:28   Tap on "Connect"... COMPLETED
+10:37:29   Assert that "Connected" is visible... COMPLETED
+10:37:32   Tap on "Close"... COMPLETED
+10:37:36   Tap on "What should it do\?.*"... COMPLETED
+10:37:38   Input text Put it on my Home Screen... COMPLETED
+10:37:38   Assert that ".*Put it on my Home Screen.*" is visible... COMPLETED
+10:37:43   Tap on "Send"... COMPLETED
+10:37:44   Assert that "Not tapped yet" is visible... COMPLETED
+10:37:46   Wait for animation to end within 6000 ms... COMPLETED
+10:37:49   Press Home key... COMPLETED
+10:37:51   Wait for animation to end... COMPLETED
+10:37:52   Take screenshot pictures/C0-widget-home... COMPLETED
+10:38:02   Long press on point (50%,72%)... COMPLETED
+10:38:41   Wait for animation to end... COMPLETED
+10:38:42   Take screenshot pictures/C1-widget-edit... COMPLETED
+10:39:00   Tap on "Edit"... FAILED
+10:39:01 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-widget.yaml... FAILED
+10:39:11 
+10:39:11 Element not found: Text matching regex: Edit
+10:39:11 
+10:39:11 Element with Text matching regex: Edit not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+10:39:11 
+10:39:11 Possible causes:
+10:39:11 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+10:39:11 - Element may be temporarily unavailable due to loading state.
+10:39:11 - This could be a real regression that needs to be addressed.
+10:39:11 
+10:39:11 ==== Debug output (logs & screenshots) ====
+10:39:11 
+10:39:11 /Users/runner/.maestro/tests/2027-01-01_103323
