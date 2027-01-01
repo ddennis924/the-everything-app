@@ -225,11 +225,11 @@ export function Row({ label, hint, value, bold, onPress, picked, lead, whole, ch
   const inside = (
     <>
       {lead}
-      <View style={[s.grow, whole && s.whole]}>
+      <View style={[s.grow, value !== undefined && s.room, whole && s.whole]}>
         <Text style={[s.body, { color: c.ink }, bold && s.bold]}>{label}</Text>
         {hint ? <Text style={[s.small, { color: c.soft }]}>{hint}</Text> : null}
       </View>
-      {value !== undefined && <Text style={[s.body, s.figures, { color: bold ? c.ink : c.soft }, bold && s.bold]}>{value}</Text>}
+      {value !== undefined && <Text style={[s.body, s.figures, s.value, { color: bold ? c.ink : c.soft }, bold && s.bold]}>{value}</Text>}
       {children}
       {picked && <Glyph name="checkmark" size={17} color={c.tint} />}
       {onPress && picked === undefined && <Glyph name="chevron.right" size={13} color={c.faint} />}
@@ -497,6 +497,9 @@ const s = StyleSheet.create({
   line: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 11, paddingHorizontal: 16 },
   grow: { flex: 1, gap: 2 },
+  // A long value goes on to a next line. It never pushes the label away or runs off the card.
+  room: { minWidth: '35%' },
+  value: { flexShrink: 1, textAlign: 'right' },
   whole: { flexBasis: 'auto', flexShrink: 0 },
   named: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   meterText: { flex: 1, gap: 7 },

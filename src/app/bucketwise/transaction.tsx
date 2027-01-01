@@ -74,8 +74,9 @@ export default function TransactionScreen() {
           {t.question === 'card' && <Body style={{ paddingTop: 8 }}>What you bought with this card isn't here. Either the card isn't connected, or its bank doesn't go back this far. Connect it, or choose a group to count this payment as spending.</Body>}
         </View>
         <Section>
-          <Row label={incoming ? 'Paid into' : 'Paid from'} hint={bank} value={accountName(account)} />
-          {other && <Row label={incoming ? 'Came from' : 'Went to'} value={accountName(other)} />}
+          {/* Under the label and not beside it, so a long name fits. */}
+          <Row label={incoming ? 'Paid into' : 'Paid from'} hint={[accountName(account), bank].filter(Boolean).join(' · ')} />
+          {other && <Row label={incoming ? 'Came from' : 'Went to'} hint={accountName(other)} />}
           {text !== name && <Row label="Bank's text" hint={text} />}
           {t.canadian !== undefined && <Row label="In Canadian dollars" hint="Counted in US dollars at the Bank of Canada's rate for that day." value={canadian(-t.canadian)} />}
           {t.where && <Row label="Where" value={t.where} />}

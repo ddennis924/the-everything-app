@@ -1,0 +1,54 @@
+import { Stack } from 'expo-router'
+import { useMemo, useState } from 'react'
+import { SectionList, StyleSheet, View } from 'react-native'
+import { byDay, findPayments } from '../../apps/bucketwise/core/list'
+import { useSpending } from '../../apps/bucketwise/spending'
+import { DayLine, Payment, usePlaces } from '../../apps/bucketwise/Transactions'
+import { plural } from '../../kit/text'
+import { useColors } from '../../kit/theme'
+import { Body } from '../../kit/ui'
+
+/** Every payment from every account in one list, newest first, with a search over all of it. */
+export default function PaymentsScreen() {
+  const { sorted, names } = useSpending()
+  const places = usePlaces(names), c = useColors()
+  const [typed, setTyped] = useState('')
+  const found = useMemo(() => findPayments(sorted, typed, (t) => `${places.account(t)} ${places.place(t)}`), [sorted, typed, places])
+  const days = useMemo(() => byDay(found).map((day) => ({ key: day.date, day, data: day.list })), [found])
+  return (
+    <>
+      {/* The list comes first, with no view around it, so iOS connects the bars to it. It draws only what is near the screen. */}
+      <SectionList
+        sections={days}
+        keyExtractor={(t) => t.id}
+        style={{ backgroundColor: c.page }}
+        contentContainerStyle={s.page}
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={14}
+        ListHeaderComponent={<Body small soft style={s.count}>{typed.trim() ? `${plural(found.length, 'payment')} found` : `${plural(found.length, 'payment')} from all your accounts`}</Body>}
+        renderSectionHeader={({ section }) => <DayLine day={section.day} />}
+        renderItem={({ item, index, section }) => (
+          <View style={[s.card, { backgroundColor: c.card }, index === 0 && s.top, index === section.data.length - 1 && s.bottom]}>
+            {index > 0 && <View style={[s.line, { backgroundColor: c.line }]} />}
+            <Payment t={item} places={places} />
+          </View>
+        )}
+      />
+      <Stack.Screen options={{ title: 'All payments', headerBackButtonDisplayMode: 'minimal' }} />
+      <Stack.SearchBar placeholder="Search payments" autoCapitalize="none" hideWhenScrolling={false} onChangeText={(e) => setTyped(e.nativeEvent.text)} onCancelButtonPress={() => setTyped('')} />
+    </>
+  )
+}
+
+const s = StyleSheet.create({
+  page: { paddingHorizontal: 16, paddingBottom: 48 },
+  count: { paddingHorizontal: 4, paddingTop: 12 },
+  card: { overflow: 'hidden', borderCurve: 'continuous' },
+  top: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  bottom: { borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  line: { height: StyleSheet.hairlineWidth, marginHorizontal: 16 },
+})

@@ -88,7 +88,7 @@ appId: app.everything.q7m4x2
           end: 50%, 57%
           duration: 800
 - scrollUntilVisible:
-    element: All of .*
+    element: Payments in .*
     timeout: 60000
 - takeScreenshot: pictures/05-calendar
 # What is above the calendar gets shorter in another month. The calendar must not move because of it, so there's no scrolling here.
@@ -112,15 +112,51 @@ appId: app.everything.q7m4x2
     text: Friday, .* out.*
     below: Earlier month
     index: -1
-- assertNotVisible: All of .*
+- assertNotVisible: Payments in .*
 - assertVisible: Friday, [A-Za-z]+ [0-9]+
 - takeScreenshot: pictures/05-calendar-day
 - tapOn:
     text: Friday, .* out.*
     below: Earlier month
     index: -1
-- assertVisible: All of .*
+- assertVisible: Payments in .*
 - takeScreenshot: pictures/06-earlier-month
 - tapOn: Later month
 - assertVisible: The stronger the color.*
 - takeScreenshot: pictures/06-later-month
+# The same list is under the budget, with a few payments to begin with. Every month is one tap further.
+- scrollUntilVisible:
+    element: Budget
+    timeout: 60000
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: Budget
+    leftOf: Calendar
+- scrollUntilVisible:
+    element: See every month
+    timeout: 180000
+    centerElement: true
+- takeScreenshot: pictures/06-payments-month
+- tapOn: See every month
+- extendedWaitUntil:
+    visible: .*from all your accounts
+    timeout: 60000
+- takeScreenshot: pictures/06-payments
+# By what the bank wrote, which the row itself doesn't show.
+- tapOn: Search payments
+- inputText: tst
+- extendedWaitUntil:
+    visible: .* found
+    timeout: 20000
+- assertVisible: Noodle House.*
+- assertNotVisible: Oakline Apartments.*
+- takeScreenshot: pictures/06-payments-found
+- tapOn:
+    text: Noodle House.*
+    index: 0
+- extendedWaitUntil:
+    visible: Bank's text.*
+    timeout: 20000
+- takeScreenshot: pictures/06-payment
+- tapOn: Close
