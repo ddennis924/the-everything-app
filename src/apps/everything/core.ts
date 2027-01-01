@@ -32,14 +32,16 @@ export interface Data {
   friends: Friend[]
   next: number
   /** The last day you answered for. */ asked: string
+  /** You have seen the daily question once. */ seen: boolean
   /** When to ask who you talked to, 0 to 23. Null for never. */ hour: number | null
   strangers: Stranger[]
   /** Names to leave out from now on. */ ignored: string[]
   /** The private address of a calendar. Stays on the phone. */ link: string
   /** When the calendar was last read, in milliseconds. */ read: number
   /** The last thing a notification passed on. */ heard: { day: string; source: string } | null
+  /** When someone who drifts away was last pointed out and dealt with, by the friend's id. */ spared: Record<string, string>
 }
-export const empty: Data = { reach: {}, friends: [], next: 1, asked: '', hour: 21, strangers: [], ignored: [], link: '', read: 0, heard: null }
+export const empty: Data = { spared: {}, reach: {}, friends: [], next: 1, asked: '', seen: false, hour: 21, strangers: [], ignored: [], link: '', read: 0, heard: null }
 
 export const WEIGHT: Record<Kind, number> = { seen: 1, call: 0.5, text: 0.2 }
 /** A text that went both ways says more than one that got no answer. */
@@ -79,11 +81,30 @@ export const warmOf = (close: number) => (HALF * close) / (1 - close)
 export const closeness = (f: Friend, day = today()) => closeOf(warmth(f, day))
 
 export const lastTime = (f: Friend) => real(f).reduce<Contact | null>((a, c) => (!a || c.day >= a.day ? c : a), null)
-/** Which way it went in the last month. */
-export function trend(f: Friend, day = today()): 'closer' | 'apart' | 'steady' {
-  const moved = closeness(f, day) - closeness(f, dayBefore(day, 30))
-  return moved > 0.04 ? 'closer' : moved < -0.04 ? 'apart' : 'steady'
+const MONTH = 30
+/** For how many days it has been quiet. Saying how close someone is counts as thinking of them, so it starts again then. */
+export function quietDays(f: Friend, day = today()) {
+  const last = lastTime(f)?.day ?? ''
+  return Math.max(0, daysBetween(last > f.placed ? last : f.placed, day))
 }
+/** How many quiet days are still normal: twice as long as usual, and a month while nobody knows what is usual. */
+export function patience(f: Friend) {
+  const usual = rhythm(f)
+  return usual === null ? MONTH : Math.max(7, usual * 2)
+}
+/** Which way it went in the last month. Only someone who is quiet for longer than usual drifts away. */
+export function trend(f: Friend, day = today()): 'closer' | 'apart' | 'steady' {
+  const moved = closeness(f, day) - closeness(f, dayBefore(day, MONTH))
+  return moved > 0.04 ? 'closer' : moved < -0.03 && quietDays(f, day) >= patience(f) ? 'apart' : 'steady'
+}
+/** The one friend to point out today: of all who drift away, the one who was closest. One a day, and nobody twice in a month. */
+export function nudgeFor(d: Data, day = today()): Friend | null {
+  const put = d.spared ?? {}, was = (f: Friend) => closeness(f, dayBefore(day, MONTH))
+  if (Object.values(put).includes(day)) return null
+  return d.friends.filter((f) => trend(f, day) === 'apart' && !(put[f.id] && daysBetween(put[f.id], day) < MONTH)).sort((a, b) => was(b) - was(a))[0] ?? null
+}
+/** Doesn't point them out again for a month. */
+export const spare = (d: Data, id: number, day = today()): Data => ({ ...d, spared: { ...d.spared, [id]: day } })
 
 /** Which day to ask about: today once it is evening, and before that yesterday. */
 export const dayToAsk = (day: string, hour: number) => (hour >= 17 ? day : dayBefore(day, 1))
@@ -110,6 +131,19 @@ export function addFriend(d: Data, name: string, close?: number, angle = freeAng
   const out = { ...d, next: d.next + 1, friends: [...d.friends, friend] }
   const waiting = d.strangers.find((s) => same(s.name, name))
   return waiting ? isFriend(out, waiting.name, friend.id) : out
+}
+/** Someone from Contacts. Who is on the map already stays where they are, and only gets a number they didn't have. */
+export function bring(d: Data, { name, phone }: { name: string; phone?: string }, close?: number, day = today()): Data {
+  const known = byName(d, name), now = known ? d : addFriend(d, name, close, undefined, day), id = known?.id ?? d.next
+  return phone && !now.reach?.[id]?.phone ? setReach(now, id, 'phone', phone) : now
+}
+/** One name or several, with commas between them. */
+export const namesIn = (text: string) => text.split(/[,\n]/).map((n) => n.trim().slice(0, 40)).filter((n, i, all) => n && all.findIndex((x) => same(x, n)) === i)
+/** Made-up friends, to show the daily question before there are real ones. Never saved. */
+export function example(day: string): Data {
+  const people: [string, number, number][] = [['Sam', 0.75, 0.35], ['Alex', 0.5, 2.7], ['Robin', 0.3, -0.5], ['Kim', 0.55, 3.7]]
+  const d = people.reduce((all, [name, close, angle]) => addFriend(all, name, close, angle, day), { ...empty, next: 9001 })
+  return log(d, 9001, { day, kind: 'text', from: 'hand' })
 }
 /** Puts someone where you feel they are. What happened before still counts, so only the difference is kept. */
 export const place = (d: Data, id: number, close: number, angle?: number, day = today()): Data =>
@@ -146,7 +180,11 @@ export function setReach(d: Data, id: number, how: keyof Reach, value: string): 
 /** Opens the chat with someone. */
 export const linkTo = (r: Reach | undefined, how: keyof Reach) => (!r?.[how] ? null : how === 'phone' ? `sms:${r.phone}` : `https://m.me/${encodeURIComponent(r.messenger!)}`)
 export const rename = (d: Data, id: number, name: string): Data => keep(d, id, (f) => ({ ...f, name: name.trim() }))
-export const remove = (d: Data, id: number): Data => ({ ...d, friends: d.friends.filter((f) => f.id !== id) })
+/** Their number goes, too. */
+export function remove(d: Data, id: number): Data {
+  const { [id]: _, ...reach } = d.reach ?? {}, { [id]: gone, ...spared } = d.spared ?? {}
+  return { ...d, reach, spared, friends: d.friends.filter((f) => f.id !== id) }
+}
 
 /** A name from a chat belongs to someone on the map. What waited under it counts for them. */
 export function isFriend(d: Data, name: string, id: number): Data {

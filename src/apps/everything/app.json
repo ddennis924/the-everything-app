@@ -1,8 +1,8 @@
 {
   "name": "Orbit",
   "folder": "everything",
-  "symbol": "circle.hexagongrid.fill",
-  "color": "#e0523f",
+  "symbol": "moon.stars.fill",
+  "color": "#2a2f6e",
   "open": "/everything",
   "bundleIdentifier": "app.orbit.q7m4x2"
 }

@@ -18430,11 +18430,30 @@ const closeOf = (warm) => warm / (warm + 3);
 const warmOf = (close) => 3 * close / (1 - close);
 const closeness = (f, day = today()) => closeOf(warmth(f, day));
 const lastTime = (f) => real(f).reduce((a, c) => !a || c.day >= a.day ? c : a, null);
-/** Which way it went in the last month. */
-function trend(f, day = today()) {
-	const moved = closeness(f, day) - closeness(f, dayBefore(day, 30));
-	return moved > .04 ? "closer" : moved < -.04 ? "apart" : "steady";
+const MONTH = 30;
+/** For how many days it has been quiet. Saying how close someone is counts as thinking of them, so it starts again then. */
+function quietDays(f, day = today()) {
+	const last = lastTime(f)?.day ?? "";
+	return Math.max(0, daysBetween(last > f.placed ? last : f.placed, day));
 }
+/** How many quiet days are still normal: twice as long as usual, and a month while nobody knows what is usual. */
+function patience(f) {
+	const usual = rhythm(f);
+	return usual === null ? MONTH : Math.max(7, usual * 2);
+}
+/** Which way it went in the last month. Only someone who is quiet for longer than usual drifts away. */
+function trend(f, day = today()) {
+	const moved = closeness(f, day) - closeness(f, dayBefore(day, MONTH));
+	return moved > .04 ? "closer" : moved < -.03 && quietDays(f, day) >= patience(f) ? "apart" : "steady";
+}
+/** Doesn't point them out again for a month. */
+const spare = (d, id, day = today()) => ({
+	...d,
+	spared: {
+		...d.spared,
+		[id]: day
+	}
+});
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = (d, id, change) => ({
 	...d,
@@ -18540,10 +18559,16 @@ const rename = (d, id, name) => keep(d, id, (f) => ({
 	...f,
 	name: name.trim()
 }));
-const remove = (d, id) => ({
-	...d,
-	friends: d.friends.filter((f) => f.id !== id)
-});
+/** Their number goes, too. */
+function remove(d, id) {
+	const { [id]: _, ...reach } = d.reach ?? {}, { [id]: gone, ...spared } = d.spared ?? {};
+	return {
+		...d,
+		reach,
+		spared,
+		friends: d.friends.filter((f) => f.id !== id)
+	};
+}
 /** A name from a chat belongs to someone on the map. What waited under it counts for them. */
 function isFriend(d, name, id) {
 	const waiting = d.strangers.find((s) => same(s.name, name));
@@ -18587,7 +18612,7 @@ const rules = {
 	Bucketwise: rules$3,
 	Builder: rules$2,
 	Orbit: {
-		about: "A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Once a day the app asks who you talked to. Notifications and a calendar can fill in more. Faces and the address of the calendar are added by hand.",
+		about: "A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Someone drifts away when it is quiet for twice as long as usual, or for a month when nobody knows what is usual, and the app points out one of them a day. Once a day it asks who you talked to. Notifications and a calendar can fill in more. Faces, friends picked from Contacts and the address of the calendar are added by hand.",
 		examples: [
 			"I had dinner with Sam last night",
 			"Who am I drifting away from?",
@@ -18718,6 +18743,7 @@ const rules = {
 				...d,
 				hour
 			})),
+			put_off_nudge: action("Stops pointing out for a month that a friend is drifting away.", { friend: who }, (d, { friend }) => spare(d, at(d, friend))),
 			remove_friend: action("Takes a friend off the map, with everything counted for them.", { friend: who }, (d, { friend }) => remove(d, at(d, friend)))
 		},
 		setup: (d) => ({
@@ -18796,6 +18822,11 @@ const rules = {
 						now: now ?? "None"
 					});
 				}
+				if (a.spared?.[f.id] !== b.spared?.[f.id]) out.push({
+					what: `Pointing out ${f.name}`,
+					was: a.spared?.[f.id] ? `Put off on ${a.spared[f.id]}` : "When they drift away",
+					now: b.spared?.[f.id] ? "Not for a month" : "When they drift away"
+				});
 				if (was.base !== f.base || was.placed !== f.placed) out.push({
 					what: `How close ${f.name} is`,
 					was: `${percent(was)} of 100`,
@@ -18823,6 +18854,7 @@ const rules = {
 			...d,
 			ignored: before.ignored,
 			reach: before.reach,
+			spared: before.spared,
 			hour: before.hour,
 			strangers: [...d.strangers, ...before.strangers.filter((s) => !d.strangers.some((x) => x.name === s.name))],
 			friends: before.friends.map((f) => {

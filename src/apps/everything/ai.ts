@@ -1,6 +1,6 @@
 import { action, find, Unclear, type AppRules, type Line } from '../../kit/actions'
 import { today } from '../../kit/date'
-import { addFriend, byName, closeness, dayBefore, empty, ignore, isFriend, lastTime, log, place, real, remove, rename, rhythm, setReach, takeBack, trend, type Contact, type Data, type Friend, type Kind, type Reach } from './core'
+import { addFriend, byName, closeness, dayBefore, empty, ignore, isFriend, lastTime, log, place, real, remove, rename, rhythm, setReach, spare, takeBack, trend, type Contact, type Data, type Friend, type Kind, type Reach } from './core'
 
 const percent = (f: Friend) => Math.round(closeness(f) * 100)
 const who = { kind: 'text', of: (d: Data) => d.friends, about: 'The friend, by the name on the map.', needed: true } as const
@@ -11,7 +11,7 @@ const told = (c: Contact) => `${SAID[c.kind]}, ${c.day}`
 
 /** What an AI can see here, and every change it may make. */
 export const rules: AppRules<Data> = {
-  about: 'A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Once a day the app asks who you talked to. Notifications and a calendar can fill in more. Faces and the address of the calendar are added by hand.',
+  about: 'A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Someone drifts away when it is quiet for twice as long as usual, or for a month when nobody knows what is usual, and the app points out one of them a day. Once a day it asks who you talked to. Notifications and a calendar can fill in more. Faces, friends picked from Contacts and the address of the calendar are added by hand.',
   examples: ['I had dinner with Sam last night', 'Who am I drifting away from?', 'Add my friend Alex, pretty close'],
   actions: {
     add_friend: action('Puts a new friend on the map.', {
@@ -48,6 +48,7 @@ export const rules: AppRules<Data> = {
     ignore_name: action('Leaves out a name that gets in touch, such as a shop or a group.', { name: { kind: 'text', about: 'The name as the notification shows it.', needed: true } }, (d: Data, { name }) => ignore(d, name)),
     stop_ignoring: action('Lets a name that was left out count again.', { name: { kind: 'text', about: 'The name.', needed: true } }, (d: Data, { name }) => ({ ...d, ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase()) })),
     set_question_time: action('Sets when the app asks each day who you talked to.', { hour: { kind: 'number', whole: true, max: 23, orNone: true, needed: true, about: 'The hour, 0 to 23. Null stops asking.' } }, (d: Data, { hour }) => ({ ...d, hour })),
+    put_off_nudge: action('Stops pointing out for a month that a friend is drifting away.', { friend: who }, (d: Data, { friend }) => spare(d, at(d, friend))),
     remove_friend: action('Takes a friend off the map, with everything counted for them.', { friend: who }, (d: Data, { friend }) => remove(d, at(d, friend))),
   },
   setup: (d) => ({
@@ -77,6 +78,7 @@ export const rules: AppRules<Data> = {
         const old = a.reach?.[f.id]?.[how], now = b.reach?.[f.id]?.[how]
         if (old !== now) out.push({ what: `${f.name}'s ${what}`, was: old ?? 'None', now: now ?? 'None' })
       }
+      if (a.spared?.[f.id] !== b.spared?.[f.id]) out.push({ what: `Pointing out ${f.name}`, was: a.spared?.[f.id] ? `Put off on ${a.spared[f.id]}` : 'When they drift away', now: b.spared?.[f.id] ? 'Not for a month' : 'When they drift away' })
       if (was.base !== f.base || was.placed !== f.placed) out.push({ what: `How close ${f.name} is`, was: `${percent(was)} of 100`, now: `${percent(f)} of 100` })
     }
     for (const f of a.friends) if (!b.friends.some((x) => x.id === f.id)) out.push({ what: f.name, was: 'On the map', now: 'Gone' })
@@ -89,6 +91,7 @@ export const rules: AppRules<Data> = {
     ...d,
     ignored: before.ignored,
     reach: before.reach,
+    spared: before.spared,
     hour: before.hour,
     strangers: [...d.strangers, ...before.strangers.filter((s) => !d.strangers.some((x) => x.name === s.name))],
     friends: before.friends.map((f) => {

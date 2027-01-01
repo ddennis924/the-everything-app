@@ -3,8 +3,8 @@
 export interface Room { w: number; h: number; /** What lies over the edges. */ top: number; bottom: number }
 
 /** How far a friend's middle is from yours when you couldn't be closer. */
-export const INNER = 62
-export const ME = 41
+export const INNER = 90
+export const ME = 48
 
 /** How far it is to the edge in one direction. */
 export function outer(angle: number, { w, h, top, bottom }: Room): number {
@@ -32,8 +32,8 @@ export function whereIs(x: number, y: number, room: Room) {
 }
 
 /** Turns friends away from each other until nobody lies on top of someone else. How far they are never changes. */
-export function settle(all: { id: number; angle: number; close: number }[], room: Room): Map<number, number> {
-  const crowd = crowdOf(all.length), now = all.map((f, i) => ({ ...f, r: radius(f.close, crowd), angle: f.angle + i * 1e-4 }))
+export function settle(all: { id: number; angle: number; close: number; /** Only when it isn't the usual size. */ r?: number }[], room: Room): Map<number, number> {
+  const crowd = crowdOf(all.length), now = all.map((f, i) => ({ ...f, r: f.r ?? radius(f.close, crowd), angle: f.angle + i * 1e-4 }))
   for (let round = 0; round < 90; round++) {
     let moved = false
     const at = now.map((f) => spot(f.close, f.angle, outer(f.angle, room)))
