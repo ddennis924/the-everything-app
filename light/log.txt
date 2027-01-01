@@ -1,34 +1,96 @@
-09:33:46 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-09:33:46  > Flow parts
-09:33:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-09:34:41   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-09:34:49   Assert that "Bucketwise" is visible... COMPLETED
-09:34:59   Tap on "Bucketwise"... COMPLETED
-09:34:59   Assert that (Optional) "See an example first" is visible... COMPLETED
-09:34:59   Run flow when "Ask or change anything" is visible...
-09:35:06   Run flow when "Ask or change anything" is visible... SKIPPED
-09:35:06   Assert that "See an example first" is visible... COMPLETED
-09:35:13   Wait for animation to end... COMPLETED
-09:35:18   Tap on "See an example first"... COMPLETED
-09:35:20   Assert that "Net savings.*" is visible... COMPLETED
-09:35:20 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-09:35:20 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml...
-09:36:01   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-09:36:15   Assert that "Builder" is visible... COMPLETED
-09:36:17   Wait for animation to end... COMPLETED
-09:36:28   Tap on "Builder"... COMPLETED
-09:37:03   Assert that "Connect your server" is visible... FAILED
-09:37:03 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml... FAILED
-09:37:24 
-09:37:24 Assertion is false: "Connect your server" is visible
-09:37:24 
-09:37:24 Assertion '"Connect your server" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-09:37:24 
-09:37:24 Possible causes:
-09:37:24 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-09:37:24 - Element may be temporarily unavailable due to loading state
-09:37:24 - This could be a real regression that needs to be addressed
-09:37:24 
-09:37:25 ==== Debug output (logs & screenshots) ====
-09:37:25 
-09:37:25 /Users/runner/.maestro/tests/2027-01-01_093246
+09:53:48 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+09:53:48  > Flow parts
+09:53:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+09:54:16   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+09:54:29   Assert that "Bucketwise" is visible... COMPLETED
+09:54:37   Tap on "Bucketwise"... COMPLETED
+09:54:38   Assert that (Optional) "See an example first" is visible... COMPLETED
+09:54:38   Run flow when "Ask or change anything" is visible...
+09:54:44   Run flow when "Ask or change anything" is visible... SKIPPED
+09:54:45   Assert that "See an example first" is visible... COMPLETED
+09:54:45   Wait for animation to end... COMPLETED
+09:54:47   Tap on "See an example first"... COMPLETED
+09:54:53   Assert that "Net savings.*" is visible... COMPLETED
+09:54:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+09:54:53 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml...
+09:55:22   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+09:55:30   Assert that "Builder" is visible... COMPLETED
+09:55:33   Wait for animation to end... COMPLETED
+09:55:36   Tap on "Builder"... COMPLETED
+09:55:38   Wait for animation to end... COMPLETED
+09:55:39   Run flow when "Ask or change anything" is visible...
+09:55:46   Run flow when "Ask or change anything" is visible... SKIPPED
+09:55:46   Assert that "Connect your server" is visible... COMPLETED
+09:55:49   Tap on "Connect your server"... COMPLETED
+09:55:51   Tap on "Code"... COMPLETED
+09:55:56   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+09:56:05   Tap on "Connect"... COMPLETED
+09:56:08   Assert that "Connected" is visible... COMPLETED
+09:56:11   Tap on "Close"... COMPLETED
+09:56:14   Tap on "What should it do\?.*"... COMPLETED
+09:56:15   Input text Help me water my plants... COMPLETED
+09:56:16   Assert that ".*Help me water my plants.*" is visible... COMPLETED
+09:56:22   Tap on "Send"... COMPLETED
+09:56:23   Assert that "Water the fern" is visible... COMPLETED
+09:56:24   Wait for animation to end... COMPLETED
+09:56:24   Take screenshot pictures/B0-pages-app... COMPLETED
+09:56:26   Tap on "Pages"... COMPLETED
+09:56:27   Assert that "Nothing drawn yet" is visible... COMPLETED
+09:56:28   Wait for animation to end... COMPLETED
+09:56:28   Take screenshot pictures/B1-pages-none... COMPLETED
+09:56:33   Tap on "Three ideas for this app"... COMPLETED
+09:56:33   Assert that "Which one\?" is visible... COMPLETED
+09:56:33   Assert that "A wall of pots" is visible... COMPLETED
+09:56:34   Assert that "Only today" is visible... COMPLETED
+09:56:35   Wait for animation to end... COMPLETED
+09:56:35   Take screenshot pictures/B2-pages-all... COMPLETED
+09:56:37   Tap on "A wall of pots"... COMPLETED
+09:56:38   Assert that "Next page" is visible... COMPLETED
+09:56:39   Tap on "Water all"... COMPLETED
+09:56:39   Assert that "Watered" is visible... COMPLETED
+09:56:39   Take screenshot pictures/B3-pages-one... COMPLETED
+09:56:42   Tap on "Draw on this"... COMPLETED
+09:56:42   Assert that "Draw here" is visible... COMPLETED
+09:56:43   Wait for animation to end... COMPLETED
+09:56:45   Swipe from (25%,25%) to (70%,30%) in 900 ms... COMPLETED
+09:56:45   Take screenshot pictures/B4-pages-pen... COMPLETED
+09:56:50   Tap on "Add to your message"... COMPLETED
+09:56:50   Assert that "Take photo 1 away" is visible... COMPLETED
+09:56:56   Wait for animation to end... COMPLETED
+09:56:59   Tap on "Send"... COMPLETED
+09:57:00   Assert that "I see 1 photo." is visible... COMPLETED
+09:57:00   Assert that "About A wall of pots" is visible... COMPLETED
+09:57:02   Wait for animation to end... COMPLETED
+09:57:02   Take screenshot pictures/B5-pages-about... COMPLETED
+09:57:04   Tap on "Close the chat"... COMPLETED
+09:57:05   Wait for animation to end... COMPLETED
+09:57:07   Tap on "Next page"... COMPLETED
+09:57:08   Wait for animation to end... COMPLETED
+09:57:08   Take screenshot pictures/B6-pages-next... COMPLETED
+09:57:11   Tap on "More"... COMPLETED
+09:57:14   Tap on "Build this"... COMPLETED
+09:57:15   Assert that "Water the fern" is visible... COMPLETED
+09:57:15   Assert that "Done. Have a look." is visible... COMPLETED
+09:57:16   Tap on "Done. Have a look."... COMPLETED
+09:57:17   Wait for animation to end... COMPLETED
+09:57:19   Tap on "Make the chat bigger"... COMPLETED
+09:57:20   Wait for animation to end... COMPLETED
+09:57:21   Assert that "Look at 2 pages" is visible... COMPLETED
+09:57:22   Wait for animation to end... COMPLETED
+09:57:22   Take screenshot pictures/B7-pages-built... COMPLETED
+09:57:24   Tap on "Look at 2 pages"... COMPLETED
+09:57:40   Assert that "Look at 2 pages" is not visible... FAILED
+09:57:40 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml... FAILED
+09:57:50 
+09:57:50 Assertion is false: "Look at 2 pages" is not visible
+09:57:50 
+09:57:50 Assertion '"Look at 2 pages" is not visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+09:57:50 
+09:57:50 Possible causes:
+09:57:50 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+09:57:50 - Element may be temporarily unavailable due to loading state
+09:57:50 - This could be a real regression that needs to be addressed
+09:57:50 
+09:57:50 ==== Debug output (logs & screenshots) ====
+09:57:50 
+09:57:50 /Users/runner/.maestro/tests/2027-01-01_095257
