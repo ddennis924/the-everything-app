@@ -39,6 +39,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 - **The repository is public.** The code is generic. What Dennis writes in it, such as the names of plants or a list of goals, is data on the phone and never in the code, tests or examples.
 - **Storage** only through `saved`, with a key that is the app's folder name, or starts with it and a dot, such as `saved('feed.cache', …)`. That is how an app stays out of the others' data. A test checks it.
 - **No back doors.** No `globalThis`, `eval`, `Function(`, `.constructor`, native modules, or names that start with an underscore. A draft with one is refused on the phone.
+- **Your own things on the iPhone** come from `src/kit/personal.ts`: `people`, `plans` and `addPlan` (calendar), `todos`, `addTodo` and `finishTodo` (reminders), `latestPhotos`, `savePhoto` and `isItYou` (Face ID). iOS asks the first time, and each gives null or false after a no. `mayUse` says where it stands without asking. What neither this nor `src/kit/toolbox.ts` has needs a TestFlight build first.
 - **Movement** stops off screen, in Low Power Mode and with Reduce Motion. Use `src/kit/Moving.tsx` for what repeats.
 - **Anything from the internet** can be wrong, slow or missing. Show what you had, and say so.
 

@@ -49,6 +49,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/apps/<name>/app.ts`: all the wrapper knows about an app. `app.json` beside it has its name, icon, color and bundle ID.
 - `src/apps/bucketwise/core/`: money rules with no screens in them, so tests and the server can run them.
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
+- `src/kit/personal.ts`: contacts, calendar, reminders, photos and Face ID, for any app.
 - `src/kit/listen.ts`: talking instead of typing, for any chat. `modules/ears` is its native half, with Apple's speech model, which a simulated iPhone doesn't have. So the tour hears `standin.ts`, and real listening has to be tried on the owner's iPhone.
 - `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
@@ -96,6 +97,17 @@ And:
 - The tour's phone has Reduce Motion on, so it can't show how something moves. After a change to a movement, run the part `film` (the builder), `film-month` or `film-sort` (Bucketwise) too, and look at the film of that name in `light/` frame by frame. The file of the same name in `.maestro/` says what is filmed.
 - A step that fails in the tour is often about timing. Look at its picture before you change the app.
 - A browser is good for a quick look with `npx expo start --web`. It doesn't show glass, haptics or real keyboards.
+
+## Something new from the iPhone
+
+The Builder can't add native code, a permission or an entitlement. When an app needs one, the Builder's Claude gives the owner a link that starts a session here, or the owner asks you. Then:
+
+1. Look for an official Expo package first. Anything else is read before it goes in, because it can reach the bank data.
+2. Install it, and put its plugin in `app.json` with a permission text in plain words that fits every app. `expo-secure-store` has the Face ID text too, and would take it out again.
+3. Personal things, such as contacts, get small functions in `src/kit/personal.ts` that give plain data and can't delete anything. A package with nothing personal goes in `src/kit/toolbox.ts` and in the list in `src/apps/builder/tools.ts`. Say in the rules in `builder/agent.mjs` that it is there.
+4. An entitlement, such as Apple Health, also has to be allowed for the bundle ID at Apple, and the archive is built unsigned. Check that the signed app really has it.
+5. Try it in the part `92-personal` of the tour, then run the whole tour, push to `main` and send it to TestFlight.
+6. Unfinished apps get the newest shared code when the Builder's server starts again, which it does by itself within an hour.
 
 ## Sending an update
 

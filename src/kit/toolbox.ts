@@ -1,6 +1,7 @@
 /**
  * What an app may import besides its own folder and `src/kit/`. A draft in the builder gets exactly these too, so
- * whatever works there also works in Everything. A new one needs a native part first, which takes a TestFlight build.
+ * whatever works there also works in Everything. A new one needs a native part first, which takes a TestFlight build:
+ * see "Something new from the iPhone" in CLAUDE.md. Contacts, the calendar, reminders, photos and Face ID are in `personal.ts`.
  */
 export const TOOLBOX = [
   'react', 'react/jsx-runtime', 'react-native', 'react-native-gesture-handler', 'react-native-reanimated', 'react-native-safe-area-context', 'react-native-svg',

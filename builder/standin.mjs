@@ -2,6 +2,42 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+/** A page that uses everything in src/kit/personal.ts once. */
+const PERSONAL = `import { useState } from 'react'
+import { Image, Pressable, Text } from 'react-native'
+import { addPlan, addTodo, finishTodo, isItYou, latestPhotos, people, plans, savePhoto, todos } from '../../kit/personal'
+import { useColors } from '../../kit/theme'
+import { Screen } from '../../kit/ui'
+
+const HOUR = 3_600_000
+export default function Page() {
+  const c = useColors(), [said, setSaid] = useState<Record<string, string>>({}), [photo, setPhoto] = useState('')
+  const does: Record<string, () => Promise<string>> = {
+    Contacts: async () => { const all = await people(); return all ? \`\${all.length > 0 ? 'some' : 'none'}, such as \${all.find((p) => p.phones.length)?.name}\` : 'no' },
+    Calendar: async () => { const now = Date.now(); if (!(await addPlan({ title: 'Water the fern', from: now, to: now + HOUR }))) return 'no'; return (await plans(now - HOUR, now + 2 * HOUR))?.find((p) => p.title === 'Water the fern') ? 'added' : 'lost' },
+    Reminders: async () => {
+      if (!(await addTodo({ title: 'Buy a pot', due: Date.now() + HOUR }))) return 'no'
+      const mine = (await todos())?.find((t) => t.title === 'Buy a pot')
+      if (!mine) return 'lost'
+      await finishTodo(mine.id)
+      return (await todos())?.some((t) => t.id === mine.id) ? 'still open' : \`ticked off, \${mine.due ? 'on time' : 'without a time'}\`
+    },
+    Photos: async () => { const all = await latestPhotos(3); setPhoto(all?.[0]?.uri ?? ''); return all ? (all.length ? 'some' : 'none') : 'no' },
+    Save: async () => (await savePhoto(photo) ? 'saved' : 'no'),
+    'Face ID': async () => (await isItYou('Show your plants') ? 'you' : 'not you'),
+  }
+  const go = (what: string) => void does[what]().then((t) => t, (e: Error) => \`failed, \${e.message}\`).then((t) => setSaid((s) => ({ ...s, [what]: t })))
+  return (
+    <Screen>
+      {Object.keys(does).map((what) => (
+        <Pressable key={what} accessibilityRole="button" onPress={() => go(what)}><Text style={{ color: c.ink, fontSize: 20, padding: 12 }}>{\`\${what}: \${said[what] ?? 'try it'}\`}</Text></Pressable>
+      ))}
+      {photo !== '' && <Image source={{ uri: photo }} style={{ width: 120, height: 90 }} />}
+    </Screen>
+  )
+}
+`
+
 export function standin({ cwd, folder, model, session, resume }, on) {
   const page = join(cwd, 'src/apps', folder, 'Page.tsx')
   const edit = (from, to) => writeFileSync(page, readFileSync(page, 'utf8').replace(from, to))
@@ -19,6 +55,7 @@ export function standin({ cwd, folder, model, session, resume }, on) {
       if (/failed/.test(text)) step(() => { edit(/\{\(null as any\)\.oops\}/, ''); edit(/<Body soft>\{broken/, '<Body soft>{fixed') })
       else if (/break it/i.test(text)) step(() => edit('</Screen>', '{(null as any).oops}</Screen>'))
       else if (/^call it/i.test(text)) step(() => { const file = join(cwd, 'src/apps', folder, 'app.json'); writeFileSync(file, readFileSync(file, 'utf8').replace(/"name": "[^"]*"/, `"name": "${text.replace(/^call it /i, '')}"`)) })
+      else if (/^use my things/i.test(text)) step(() => writeFileSync(page, PERSONAL))
       else if (/words are/i.test(text)) step(() => edit(/<Body soft>[^<]*<\/Body>/, `<Body soft>${text.replace(/.*words are /i, '').replace(/[{}<>]/g, '')}</Body>`))
       else if (/counter/i.test(text)) {
         // Two files, one after the other: halfway, they don't fit together.

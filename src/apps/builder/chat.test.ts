@@ -59,6 +59,14 @@ it('takes questions and ideas out of what Claude says, and never shows half of o
   expect(asked('Hm.\nASK: Which? | A | B\nNEXT: C')).toEqual({ text: 'Hm.\n\nWhich?', options: ['A', 'B'] })
   for (const end of ['A', 'ASK', 'NEXT: Add', 'ASK: Which? | A']) expect(soFar(`Done.\n${end}`), end).toBe('Done.')
   expect(soFar('Done. A')).toBe('Done. A')
+  // What needs a native part becomes a link to a Claude that can add it.
+  const need = asked('Done.\nNEED: Apple Health | Read my steps (each day).\nNEXT: Add photos', 'Orbit'), link = /^Done\.\n\n\[Add Apple Health to Everything\]\((\S+)\)$/.exec(need.text)![1]
+  expect(need.next).toEqual(['Add photos'])
+  expect(link).not.toMatch(/[()]/)
+  expect(Object.fromEntries(new URL(link).searchParams)).toEqual({ q: expect.stringMatching(/Apple Health.*Orbit.*Read my steps \(each day\)\./), repo: 'ddennis924/the-everything-app' })
+  expect(blocks(need.text).flatMap((b) => ('bits' in b ? b.bits : [])).at(-1)).toMatchObject({ text: 'Add Apple Health to Everything', link })
+  for (const end of ['NEED', 'NEED: Apple']) expect(soFar(`Done.\n${end}`), end).toBe('Done.')
+  expect(asked('NEED: Bluetooth').text).toMatch(/^\[Add Bluetooth/)
 })
 it('tells in plain words what Claude does', () => {
   expect(['Page.tsx', 'core.ts', 'core.test.ts', 'Fern.tsx'].map((f) => doing('Edit', { file_path: `/x/${f}` }))).toEqual(['Changing the screen', 'Changing how it works', 'Writing a test', 'Changing Fern'])

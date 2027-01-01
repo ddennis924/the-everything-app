@@ -111,6 +111,7 @@ const list = (folder: string, look: boolean): Tools => ({
   'kit/feel': () => part(require('../../kit/feel')),
   'kit/Moving': () => part(require('../../kit/Moving')),
   'kit/moves': () => part(require('../../kit/moves')),
+  'kit/personal': () => part(require('../../kit/personal')),
   'kit/nav': () => ({ TabStack: () => null, TabBar: () => null, AppBar: () => null, SheetHeader: () => null, openAsk() {}, closeSheet() {}, halfSheet: {} }),
   'kit/outside': () => ({ mayRemind: createStore<boolean | null>(true), askToRemind: async () => true }),
   'kit/saved': () => ({ saved: savedIn(look ? placeToLook(folder) : placeFor(folder)) }),

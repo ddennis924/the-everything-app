@@ -161,6 +161,11 @@ if (stay) {
     // The lists as an older server left them: the app had Everything's name first, and its new one never got there.
     writeFileSync(join(room, 'home/work/plantcare/src/apps/plantcare/app.json'), JSON.stringify({ ...about(), name: 'Orbit', bundleIdentifier: 'app.everything.q7m4x2' }, null, 2))
     writeFileSync(join(room, 'home/work/plantcare/src/apps/rules.ts'), list().replace('"Plant care": plantcare', 'Everything: plantcare'))
+    // Everything around it moved on in the meantime.
+    writeFileSync(join(repo, 'tools/newer.txt'), 'newer')
+    git('rm', '-q', 'APPS.md')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'Newer')
     server = await builder(set)
     p = await phone()
     await new Promise((r) => setTimeout(r, 1500))
@@ -168,6 +173,8 @@ if (stay) {
     p.send({ type: 'open', folder: 'plantcare' })
     const again = await p.next('app', (m) => m.type === 'app')
     ok('a name an older server left half done is put right', again.name === 'Orbit' && list().includes('Orbit: plantcare') && !list().includes('Everything: plantcare') && about().bundleIdentifier === 'app.orbit.q7m4x2')
+    const has = (f) => existsSync(join(room, 'home/work/plantcare', f))
+    ok('an app that was begun earlier gets the newest of what is around it', has('tools/newer.txt') && !has('APPS.md') && has('src/apps/plantcare/Page.tsx'))
     ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
     p.send({ type: 'keep', folder: 'plantcare' })
     const kept = await p.next('finished', (m) => ['finished', 'chat', 'sorry'].includes(m.type), 90_000)

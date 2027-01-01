@@ -53,6 +53,20 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     return dir
   }
 
+  /** Gives an app that was begun earlier the newest of everything around it, such as what the iPhone can do by now. Its own files stay as they are. */
+  async function refresh(folder, dir) {
+    const now = await git(repo, 'rev-parse', from), not = (...all) => all.map((p) => `:(exclude)${p}`)
+    const around = ['.', ...not(`src/apps/${folder}`, `src/app/${folder}`)], lists = ['src/apps/index.ts', 'src/apps/rules.ts', 'supabase/functions/everything/index.ts']
+    const changed = await git(dir, 'diff', '--name-status', '--no-renames', 'HEAD', now, '--', ...around, ...not(...lists))
+    if (!changed) return
+    await git(dir, 'checkout', now, '--', ...around)
+    for (const [how, path] of changed.split('\n').map((l) => l.split('\t'))) if (how === 'D') await git(dir, 'rm', '-q', '-f', '--ignore-unmatch', '--', path)
+    // Without a readable app.json it has no name yet. It gets on the lists once it does.
+    try { register(dir, folder) } catch { /* See rename(). */ }
+    await git(dir, 'add', '--', ...lists)
+    await git(dir, 'commit', '-q', '--allow-empty', '-m', 'The newest of everything around it')
+  }
+
   const photosOf = (folder, { id, photos = 0 }) => Array.from({ length: photos }, (_, n) => join(home, 'photos', folder, `${id}-${n}`)).filter((f) => existsSync(f)).map((f) => photo(readFileSync(f).toString('base64')))
 
   /** Another app that goes by this name, finished or not. Everything's own is taken too. */
@@ -74,7 +88,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       renameSync(`${this.file}.new`, this.file)
     }
     say(who, words, more) {
-      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, at: Date.now(), ...(who === 'claude' ? asked(words) : { text: words }), ...(who === 'claude' && this.steps.length && { steps: this.steps }), ...more }
+      const entry = { id: (this.saved.chat.at(-1)?.id ?? 0) + 1, who, at: Date.now(), ...(who === 'claude' ? asked(words, this.name) : { text: words }), ...(who === 'claude' && this.steps.length && { steps: this.steps }), ...more }
       if (who === 'claude') { this.steps = []; this.part = '' }
       this.saved.chat = [...this.saved.chat, entry].slice(-400)
       this.save()
@@ -347,6 +361,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     if (!FOLDER.test(folder) || ![join(home, 'work', folder), join(repo, 'src/apps', folder)].some((d) => existsSync(d))) throw new Error('There is no such app.')
     if (!open.has(folder)) open.set(folder, workplace(folder).then(async (dir) => {
       if (!existsSync(join(dir, 'src/apps', folder, 'Page.tsx'))) throw new Error('The builder can only open apps that are all in one page.')
+      await refresh(folder, dir)
       const app = new App(folder, dir)
       app.show()
       // A finished app starts with how it is now, so there is a way back.
