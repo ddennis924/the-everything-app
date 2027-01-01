@@ -203,7 +203,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       // Another model, or a phone that can show more, starts with the next thing you say. The conversation goes along.
       if (this.worker && !this.busy && this.how !== how) { this.worker.stop(); this.worker = null }
       if (!this.worker) this.how = how
-      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started, model, effort, pages: sees }, {
+      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started, model, effort, pages: sees ? this.drawings().slice(0, 40).map((d) => `pages/${d.id}.tsx (${d.title})`) : null }, {
         say: (t) => { this.goesOn(); this.began(); this.say('claude', t) },
         doing: (t) => { this.goesOn(); this.began(); this.step(t) },
         part: (t) => { this.goesOn(); this.says(t) },

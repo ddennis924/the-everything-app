@@ -30,7 +30,7 @@ it('puts what Claude drew in sets, and leads to it', () => {
   expect(l.app?.chat[0].shows).toEqual(['c'])
   expect(sets(l.app!.pages!).map((s) => [s.what, s.pages.length])).toEqual([['Set 2', 1], ['Set 1', 2]])
   // A phone without the tab gets a Claude that doesn't draw on it.
-  expect([RULES('plants', 'Plants'), RULES('plants', 'Plants', true)].map((r) => r.includes('pages/'))).toEqual([false, true])
+  expect([RULES('plants', 'Plants'), RULES('plants', 'Plants', [])].map((r) => r.includes('pages/'))).toEqual([false, true])
   expect(doing('Write', { file_path: '/x/plants/pages/1-start.tsx' })).toBe('Drawing a page')
 })
 it('works with a server that knows none of this', () => {
