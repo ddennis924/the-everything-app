@@ -13,6 +13,13 @@ appId: app.everything.q7m4x2
 - tapOn:
     text: Builder
     retryTapIfNoChange: true
+- waitForAnimationToEnd
+# A slow Mac loses the first tap now and then.
+- runFlow:
+    when:
+      visible: Ask or change anything
+    commands:
+      - tapOn: Builder
 - extendedWaitUntil:
     visible: Connect your server
     timeout: 30000
