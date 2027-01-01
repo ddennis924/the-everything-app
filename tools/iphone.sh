@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Builds what is on a branch with the iPhone workflow and waits for it.
-#   tools/iphone.sh simulator|updates|testflight [xcode-27|macos-latest] [branch] [part]     (main, unless you name another)
+#   tools/iphone.sh simulator|updates|testflight|sign [xcode-27|macos-latest] [branch] [part]     (main, unless you name another)
 # With a part, such as 90-builder, only that part is tried, in light. That takes one Mac instead of two, but it isn't the whole test.
 # GitHub drops a job after about 15 minutes without a free Mac. Those jobs are started again, up to 24 times, and what is done stays done.
 # After a simulator run, its pictures and logs are put in a new folder outside this one.
 set -uo pipefail
 to=${1:-} mac=${2:-xcode-27} branch=${3:-main} only=${4:-}
-case $to in simulator | updates | testflight) ;; *) sed -n '2,6s/^# //p' "$0"; exit 2 ;; esac
+case $to in simulator | updates | testflight | sign) ;; *) sed -n '2,6s/^# //p' "$0"; exit 2 ;; esac
 cd "$(dirname "$0")/.."
 api="repos/{owner}/{repo}"
 try=1
@@ -47,5 +47,5 @@ fi
   simulator) if [ -n "$only" ]; then echo "Only $only was tried, in light. TestFlight needs the whole test."; [ "$(jobs 'select(.name == "light") | .conclusion')" != failure ]
     else [ "$(jobs 'select(.name == "passed") | .conclusion')" = success ]; fi ;;
   updates) [ "$(jobs 'select(.name == "updates") | .conclusion')" = success ] ;;
-  testflight) [ "$(jobs 'select(.name == "testflight") | .conclusion')" = success ] ;;
+  testflight | sign) [ "$(jobs 'select(.name == "testflight") | .conclusion')" = success ] ;;
 esac

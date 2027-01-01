@@ -11,6 +11,7 @@
       "icon": "./assets/everything.icon",
       "bundleIdentifier": "app.everything.q7m4x2",
       "supportsTablet": false,
+      "deploymentTarget": "17.0",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -22,7 +23,8 @@
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
             "NSPrivacyAccessedAPITypeReasons": [
-              "CA92.1"
+              "CA92.1",
+              "1C8F.1"
             ]
           },
           {
@@ -151,13 +153,54 @@
           "supportsBackgroundPlayback": false,
           "supportsPictureInPicture": false
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "AppWidget",
+              "displayName": "From your apps",
+              "description": "A piece of one of your apps. Hold it and choose Edit Widget to say which one.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryCircular",
+                  "accessoryRectangular"
+                ],
+                "contentMarginsDisabled": true,
+                "configuration": {
+                  "title": "Widget",
+                  "parameters": {
+                    "show": {
+                      "title": "Show",
+                      "type": "enum",
+                      "dynamic": true,
+                      "values": [
+                        {
+                          "name": "Choose",
+                          "value": "Choose"
+                        }
+                      ],
+                      "default": "Choose"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true,
       "inlineModules": {
-        "watchedDirectories": ["app-intents"]
+        "watchedDirectories": [
+          "app-intents"
+        ]
       }
     },
     "runtimeVersion": {
