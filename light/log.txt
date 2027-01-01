@@ -1,24 +1,67 @@
-11:16:19 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-11:16:19  > Flow widget-start
-11:17:28 Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-11:17:37 Assert that "Builder" is visible... COMPLETED
-11:17:41 Wait for animation to end... COMPLETED
-11:18:01 Tap on "Builder"... COMPLETED
-11:18:03 Wait for animation to end... COMPLETED
-11:18:03 Run flow when "Ask or change anything" is visible...
-11:18:10 Run flow when "Ask or change anything" is visible... SKIPPED
-11:18:10 Assert that "Connect your server" is visible... COMPLETED
-11:18:12 Tap on "Connect your server"... COMPLETED
-11:18:14 Tap on "Code"... COMPLETED
-11:18:22 Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-11:18:25 Tap on "Connect"... COMPLETED
-11:18:26 Assert that "Connected" is visible... COMPLETED
-11:18:29 Tap on "Close"... COMPLETED
-11:18:34 Tap on "What should it do\?.*"... COMPLETED
-11:18:36 Input text Put it on my Home Screen... COMPLETED
-11:18:57 Assert that ".*Put it on my Home Screen.*" is visible... COMPLETED
-11:19:11 Tap on "Send"... COMPLETED
-11:19:12 Assert that "Not tapped yet" is visible... COMPLETED
-11:19:15 Wait for animation to end within 6000 ms... COMPLETED
-11:19:19 Press Home key... COMPLETED
-11:19:23 Wait for animation to end... COMPLETED
+11:35:06 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+11:35:06  > Flow parts
+11:35:06 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+11:35:11   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+11:35:17   Assert that "Bucketwise" is visible... COMPLETED
+11:35:21   Tap on "Bucketwise"... COMPLETED
+11:35:21   Assert that (Optional) "See an example first" is visible... COMPLETED
+11:35:21   Run flow when "Ask or change anything" is visible...
+11:35:28   Run flow when "Ask or change anything" is visible... SKIPPED
+11:35:28   Assert that "See an example first" is visible... COMPLETED
+11:35:29   Wait for animation to end... COMPLETED
+11:35:31   Tap on "See an example first"... COMPLETED
+11:35:33   Assert that "Net savings.*" is visible... COMPLETED
+11:35:33 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+11:35:33 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml...
+11:35:39   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+11:35:43   Assert that "Builder" is visible... COMPLETED
+11:35:44   Wait for animation to end... COMPLETED
+11:35:47   Tap on "Builder"... COMPLETED
+11:35:48   Wait for animation to end... COMPLETED
+11:35:48   Run flow when "Ask or change anything" is visible...
+11:35:55   Run flow when "Ask or change anything" is visible... SKIPPED
+11:35:55   Assert that "Connect your server" is visible... COMPLETED
+11:35:57   Tap on "Connect your server"... COMPLETED
+11:35:58   Tap on "Code"... COMPLETED
+11:36:03   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJtYW55LXBhZ2VzLWZvci10aGUtaXBob25lLXRlc3QtbWFueS1wYWdlcyJ9... COMPLETED
+11:36:05   Tap on "Connect"... COMPLETED
+11:36:05   Assert that "Connected" is visible... COMPLETED
+11:36:07   Tap on "Close"... COMPLETED
+11:36:07   Assert that "Change an app" is visible... COMPLETED
+11:36:08   Wait for animation to end... COMPLETED
+11:36:08   Take screenshot pictures/C0-many-list... COMPLETED
+11:36:10   Tap on "Bucketwise", Below "Change an app"... COMPLETED
+11:36:11   Assert that "Net savings.*" is visible... COMPLETED
+11:36:12   Wait for animation to end... COMPLETED
+11:36:12   Take screenshot pictures/C1-many-month... COMPLETED
+11:36:15   Tap on "Plan"... COMPLETED
+11:36:15   Wait for animation to end... COMPLETED
+11:36:16   Take screenshot pictures/C2-many-plan... COMPLETED
+11:36:17   Tap on "Accounts"... COMPLETED
+11:36:17   Assert that "Checking.*" is visible... COMPLETED
+11:36:18   Wait for animation to end... COMPLETED
+11:36:18   Take screenshot pictures/C3-many-accounts... COMPLETED
+11:36:20   Tap on "Checking.*"... COMPLETED
+11:36:21   Wait for animation to end... COMPLETED
+11:36:21   Take screenshot pictures/C4-many-sheet... COMPLETED
+11:36:23   Tap on "Close"... COMPLETED
+11:36:24   Assert that "Payments" is not visible... COMPLETED
+11:36:25   Tap on "Month"... COMPLETED
+11:36:27   Assert that "Net savings.*" is visible... COMPLETED
+11:36:59   Scrolling DOWN until "See every month" is visible with speed 40, visibility percentage 100%, timeout 180000 ms, with centering enabled... COMPLETED
+11:37:03   Tap on "See every month"... COMPLETED
+11:37:22   Tap on "Search payments"... FAILED
+11:37:22 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml... FAILED
+11:37:25 
+11:37:25 Element not found: Text matching regex: Search payments
+11:37:25 
+11:37:25 Element with Text matching regex: Search payments not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+11:37:25 
+11:37:25 Possible causes:
+11:37:25 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+11:37:25 - Element may be temporarily unavailable due to loading state.
+11:37:25 - This could be a real regression that needs to be addressed.
+11:37:25 
+11:37:25 ==== Debug output (logs & screenshots) ====
+11:37:25 
+11:37:25 /Users/runner/.maestro/tests/2027-01-01_113449
