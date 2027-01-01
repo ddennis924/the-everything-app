@@ -54,9 +54,10 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/actions.ts`: checks a change, tries it on a copy, lists what differs, makes it and undoes it.
 - `src/apps/builder/`: makes and changes apps by talking, with the app on the screen. `check.ts` reads every draft before `run.ts` runs it, and `tools.ts` is all a draft can reach. Be careful there: these are what keep a draft away from the bank data.
-- What the phone and the builder's server say to each other may only grow. Either can be the older one, so the server names what it understands (`CAN` in `builder/server.mjs`) and the phone shows only that.
+- `src/apps/builder/Pages.tsx`: the Pages tab beside the app, with what Claude draws to show something. Each page is a file in the app's `pages/` on the builder's server, runs by the same checks as a draft, and stays out of this repository. `packPages` in `builder/pack.cjs` keeps each page as it was drawn, also when the app moves on.
+- What the phone and the builder's server say to each other may only grow. Either can be the older one, so the server names what it understands (`CAN` in `builder/server.mjs`) and the phone shows only that. The other way round, the phone says `sees` with each message once it can show pages, and only then does Claude draw any.
 - `builder/`: the other half, on the owner's own server. Claude works there on one app's folder, and it has no key to this repository. Only the phone can keep an app (`github.ts`). Try it with `node tools/try-builder.mjs`, or `--stay` and `npx expo start --web`.
-- `.maestro/drafts.json` is made by `node tools/record-drafts.mjs`. Run it again when `builder/pack.cjs` changes.
+- `.maestro/drafts.json` and `.maestro/pages.json` are made by `node tools/record-drafts.mjs`. Run it again when `builder/pack.cjs` changes.
 - `src/ask/`: the chat, the Claude API calls, the wrapper's own settings (`own.ts`) and the phone's side of the server. `src/server/`: the server.
 - `supabase/functions/everything/index.ts` is made by `npm run server`. Never edit it by hand.
 - `ios/` is made for each build. Change `app.json` or a module instead.

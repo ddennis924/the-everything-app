@@ -14,13 +14,13 @@ import { bundleFor, canBe, create, folderFor, list, register } from './apps.mjs'
 
 const require = createRequire(import.meta.url)
 const { WebSocketServer } = require('ws')
-const { pack, CantPack } = require('./pack.cjs')
+const { pack, packPages, CantPack } = require('./pack.cjs')
 const run = promisify(execFile)
 const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest())
 const FOLDER = /^[a-z]{2,24}$/
 const TRIES = 3
 /** What this server understands beyond the first version, so that the phone shows only what works. */
-const CAN = ['photos', 'plan', 'model', 'mid']
+const CAN = ['photos', 'plan', 'model', 'mid', 'pages']
 /** A photo as it comes from the phone. What it is, is read from the photo itself. */
 function photo(data) {
   const b = Buffer.from(String(data), 'base64'), is = (...n) => n.every((x, i) => b[i] === x)
@@ -79,7 +79,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
 
   class App {
     constructor(folder, dir) {
-      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now(), /** What Claude did since it last said something. */ steps: [], /** What it is saying right now. */ part: '', since: 0 })
+      Object.assign(this, { folder, dir, file: join(home, 'apps', `${folder}.json`), draft: null, busy: '', worker: null, tries: 0, /** Why the files don't fit together. */ bad: null, /** What the phone said about the newest draft. */ failed: null, waiting: null, used: Date.now(), /** What Claude did since it last said something. */ steps: [], /** What it is saying right now. */ part: '', since: 0, /** Why a page can't be shown. */ badPage: null, /** What the phone said about a page while Claude was at work. */ failedPage: null, /** Pages drawn since you last said something. */ drawn: new Set(), /** How often each page was sent back to be fixed. */ again: {} })
+      this.pagesFile = join(home, 'pages', `${folder}.json`)
+      this.pages = existsSync(this.pagesFile) ? JSON.parse(readFileSync(this.pagesFile, 'utf8')) : {}
       this.saved = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : { chat: [], versions: [], at: null, session: randomUUID(), started: false }
       this.name = JSON.parse(readFileSync(join(dir, 'src/apps', folder, 'app.json'), 'utf8')).name
     }
@@ -128,7 +130,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       tell(this.folder, { type: 'busy', folder: this.folder, busy, ...(busy && { going: Date.now() - this.since }) })
     }
     state() {
-      return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft, steps: this.steps, part: this.part, going: this.busy ? Date.now() - this.since : 0, full: this.saved.full ?? 0 }
+      return { type: 'app', folder: this.folder, name: this.name, chat: this.saved.chat, versions: this.saved.versions, at: this.saved.at, busy: this.busy, draft: this.draft, steps: this.steps, part: this.part, pages: this.drawings(), going: this.busy ? Date.now() - this.since : 0, full: this.saved.full ?? 0 }
     }
     /** Claude may change the app's name, but not the lists that have it too. They follow here, and so does the phone. */
     rename() {
@@ -146,9 +148,36 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       tell(this.folder, this.state())
       tell(null, apps())
     }
+    /** The pages Claude drew, the newest set first. A set is what came of one thing you said. */
+    drawings() { return Object.entries(this.pages).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.set - a.set || a.id.localeCompare(b.id, 'en', { numeric: true })) }
+    /** Sends the pages when one of them changed. */
+    showPages() {
+      const { pages, bad } = packPages(this.dir, this.folder, this.pages), had = this.pages
+      this.badPage = bad[0] ?? null
+      const fresh = Object.keys(pages).filter((id) => pages[id] !== had[id])
+      if (!fresh.length && Object.keys(had).length === Object.keys(pages).length) return
+      const asked = this.saved.chat.findLast((e) => e.who === 'you' && !e.waiting)
+      for (const id of fresh) {
+        const { set = asked?.id ?? 0, what = (asked?.text ?? '').replace(/\s+/g, ' ').slice(0, 80), at = Date.now() } = had[id] ?? {}
+        Object.assign(pages[id], { set, what, at })
+        this.drawn.add(id)
+      }
+      this.pages = pages
+      mkdirSync(join(home, 'pages'), { recursive: true })
+      writeFileSync(`${this.pagesFile}.new`, JSON.stringify(pages))
+      renameSync(`${this.pagesFile}.new`, this.pagesFile)
+      tell(this.folder, { type: 'pages', folder: this.folder, pages: this.drawings() })
+    }
+    /** Where you were when you said something, for Claude. */
+    where({ page }) {
+      if (page === undefined) return ''
+      const p = Object.hasOwn(this.pages, page) && this.pages[page]
+      return p ? `(Dennis is looking at the page "${p.title}", src/apps/${this.folder}/pages/${page}.tsx, and not at the app.)\n\n` : '(Dennis is looking at the Pages tab, and not at the app.)\n\n'
+    }
     /** Sends what the files say now. Halfway through a change they may not fit together, and then the last one stays. */
     show() {
       clearTimeout(this.waiting)
+      this.showPages()
       try {
         this.rename()
         const packed = pack(this.dir, this.folder), text = JSON.stringify(packed)
@@ -170,11 +199,11 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     /** Has Claude there, listening. Its conversation can be reached from the Claude app from then on. */
     wake() {
       this.woken = Date.now()
-      const { model, effort } = this.saved, how = `${model} ${effort}`
-      // Another model starts with the next thing you say. The conversation goes along.
+      const { model, effort, sees } = this.saved, how = `${model} ${effort} ${sees}`
+      // Another model, or a phone that can show more, starts with the next thing you say. The conversation goes along.
       if (this.worker && !this.busy && this.how !== how) { this.worker.stop(); this.worker = null }
       if (!this.worker) this.how = how
-      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started, model, effort }, {
+      this.worker ??= agent({ cwd: this.dir, folder: this.folder, name: this.name, session: this.saved.session, resume: this.saved.started, model, effort, pages: sees ? this.drawings().slice(0, 40).map((d) => `pages/${d.id}.tsx (${d.title})`) : null }, {
         say: (t) => { this.goesOn(); this.began(); this.say('claude', t) },
         doing: (t) => { this.goesOn(); this.began(); this.step(t) },
         part: (t) => { this.goesOn(); this.says(t) },
@@ -199,6 +228,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     /** Passes on what you said, with what else Claude has to know. */
     ask(text, photos) {
       this.tries = 0
+      this.again = {}
+      if (!this.busy) this.drawn.clear()
       const before = this.told ? `${this.told}\n\n` : ''
       this.told = ''
       this.work(before + text, photos)
@@ -223,7 +254,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     /** What you said that Claude hasn't read, with its photos. */
     unread() {
       const all = this.saved.chat.filter((e) => e.waiting)
-      return { text: all.map((e) => e.text).join('\n\n'), photos: all.flatMap((e) => photosOf(this.folder, e)) }
+      return { text: all.map((e) => this.where(e) + e.text).join('\n\n'), photos: all.flatMap((e) => photosOf(this.folder, e)) }
     }
     trouble(e) {
       const { text } = this.unread()
@@ -244,6 +275,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       // The phone gets a moment to say whether it works there.
       if (!this.bad) await new Promise((r) => setTimeout(r, people.size ? 1200 : 0))
       const bad = this.bad ?? this.failed
+      const late = this.failedPage, badPage = this.badPage ?? (late && this.pages[late.page]?.rev === late.rev ? late.why : null)
+      this.failedPage = null
+      if (!bad && badPage && this.tries++ < TRIES) return this.work(`A page in pages/ can't be shown: ${badPage}\nFix the cause.`)
       if (bad) {
         if (this.tries++ < TRIES) return this.work(`The app on the phone failed: ${bad}\nFix the cause. Dennis still sees the last version that worked.`)
         this.set('')
@@ -252,6 +286,15 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       }
       this.tries = 0
       await this.keepVersion(answer)
+      const shows = [...this.drawn].filter((id) => this.pages[id])
+      this.drawn.clear()
+      const teller = shows.length && this.saved.chat.findLast((e) => e.who === 'claude')
+      if (teller) {
+        teller.shows = shows
+        this.save()
+        tell(this.folder, { type: 'showed', folder: this.folder, id: teller.id, shows })
+      }
+      if (badPage) this.say('note', "One of the pages can't be shown yet. Tell Claude what to try.")
       // What you said in the meantime comes next.
       if (this.saved.chat.some((e) => e.waiting)) {
         this.set('Thinking')
@@ -299,7 +342,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       if (!v) throw new Error('That version is gone.')
       const { text } = this.unread()
       const rest = this.stop()
-      rmSync(join(this.dir, 'src/apps', this.folder), { recursive: true, force: true })
+      // Pages aren't part of a version, so they stay.
+      for (const f of readdirSync(join(this.dir, 'src/apps', this.folder))) if (f !== 'pages') rmSync(join(this.dir, 'src/apps', this.folder, f), { recursive: true, force: true })
       await git(this.dir, 'checkout', id, '--', `src/apps/${this.folder}`, `src/app/${this.folder}`)
       // The name it had then may belong to another app by now. Then it keeps the one it has.
       const file = join(this.dir, 'src/apps', this.folder, 'app.json'), about = JSON.parse(readFileSync(file, 'utf8'))
@@ -339,7 +383,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         }
         for (const m of mine) {
           rmSync(join(dir, m), { recursive: true, force: true })
-          cpSync(join(this.dir, m), join(dir, m), { recursive: true })
+          cpSync(join(this.dir, m), join(dir, m), { recursive: true, filter: (f) => f !== join(this.dir, mine[0], 'pages') })
         }
         register(dir, this.folder)
         const step = (cmd, ...args) => run(cmd, args, { cwd: dir, maxBuffer: 1 << 26, env: { ...process.env, CI: '1' } }).catch((e) => {
@@ -430,16 +474,18 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       setTimeout(() => making.delete(mid), 60 * 60_000).unref()
       await made.catch((e) => { making.delete(mid); throw e })
     },
-    async say(_, { folder, text, photos: sent, plan, model, effort, mid }) {
+    async say(_, { folder, text, photos: sent, plan, model, effort, mid, page, sees }) {
       const app = await get(folder), photos = (Array.isArray(sent) ? sent : []).slice(0, 4).map(photo), words = String(text ?? '').trim().slice(0, 8000) || (photos.length ? 'Have a look at this.' : '')
       // A phone that lost its connection says it again, because it can't know.
       if (!words || (mid && app.saved.chat.some((e) => e.mid === mid))) return
       if (model !== undefined) app.saved.model = MODELS.includes(model) ? model : undefined
       if (effort !== undefined) app.saved.effort = EFFORTS.includes(effort) ? effort : undefined
-      const said = app.say('you', words, { ...(mid && { mid: String(mid).slice(0, 40) }), ...(app.busy && { waiting: true }), ...(plan && { plan: true }), ...(photos.length && { photos: photos.length }) })
+      if (sees) app.saved.sees = true
+      const at = typeof page === 'string' ? { page, ...(Object.hasOwn(app.pages, page) && { about: app.pages[page].title }) } : {}
+      const said = app.say('you', words, { ...at, ...(mid && { mid: String(mid).slice(0, 40) }), ...(app.busy && { waiting: true }), ...(plan && { plan: true }), ...(photos.length && { photos: photos.length }) })
       if (photos.length) mkdirSync(join(home, 'photos', folder), { recursive: true })
       photos.forEach((f, i) => writeFileSync(join(home, 'photos', folder, `${said.id}-${i}`), Buffer.from(f.data, 'base64')))
-      app.ask((plan ? `${PLAN}\n\n` : '') + words, photos)
+      app.ask((plan ? `${PLAN(app.saved.sees)}\n\n` : '') + app.where(at) + words, photos)
     },
     /** A photo you sent before. */
     async photo(p, { folder, id, n }) {
@@ -459,17 +505,32 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     async again(_, { folder }) {
       const app = await get(folder), last = app.saved.chat.findLast((e) => e.who === 'you')
       if (app.busy || !last) return
-      app.ask(`This stopped early. Go on with it, or begin if nothing is there yet:\n${last.plan ? `${PLAN}\n\n` : ''}${last.text}`, photosOf(folder, last))
+      app.ask(`This stopped early. Go on with it, or begin if nothing is there yet:\n${last.plan ? `${PLAN(app.saved.sees)}\n\n` : ''}${app.where(last)}${last.text}`, photosOf(folder, last))
     },
     async look(p, { folder, id }) { p.send({ type: 'look', folder, id, draft: await (await get(folder)).look(id) }) },
     async back(_, { folder, id }) { await (await get(folder)).back(id) },
     /** The phone found something wrong with a draft. */
-    async failed(_, { folder, id, message }) {
+    async failed(_, { folder, id, message, page }) {
       const app = await get(folder)
+      if (page !== undefined) {
+        const p = Object.hasOwn(app.pages, page) && app.pages[page]
+        if (!p || p.rev !== id || (app.again[page] = (app.again[page] ?? 0) + 1) > TRIES) return
+        const why = `The page "${p.title}", pages/${page}.tsx, failed on the phone: ${String(message).slice(0, 1500)}`
+        // While Claude is at work, it comes along with the rest.
+        return app.busy ? void (app.failedPage = { page, rev: id, why }) : app.work(`${why}\nFix the cause.`)
+      }
       if (app.draft?.id !== id) return
       app.failed = String(message).slice(0, 1500)
       // A mistake that shows up later, when nobody is working on it.
       if (!app.busy && app.tries++ < TRIES) app.work(`Dennis was using the app and it failed: ${app.failed}\nFix the cause.`)
+    },
+    /** Throws one page away. */
+    async unpage(_, { folder, page }) {
+      const app = await get(folder)
+      if (!Object.hasOwn(app.pages, page)) return
+      rmSync(join(app.dir, 'src/apps', folder, 'pages', `${page}.tsx`), { force: true })
+      app.tell(`Dennis threw away the page "${app.pages[page].title}".`)
+      app.showPages()
     },
     async keep(p, { folder }) {
       const app = await get(folder)
@@ -500,6 +561,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       await git(repo, 'worktree', 'remove', '--force', app.dir)
       await git(repo, 'branch', '-D', `draft/${folder}`)
       rmSync(app.file, { force: true })
+      rmSync(app.pagesFile, { force: true })
       rmSync(join(home, 'photos', folder), { recursive: true, force: true })
       for (const q of people) if (q.folder === folder) q.folder = null
       tell(null, apps())

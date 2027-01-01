@@ -1,5 +1,6 @@
 // Turns an app's folder into pieces of code that the builder on the phone can check and load. The kit and the toolbox stay outside it.
-const { existsSync, readFileSync, statSync } = require('node:fs')
+const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs')
+const { createHash } = require('node:crypto')
 const { dirname, join, relative, resolve } = require('node:path')
 process.env.BABEL_ENV = 'production' // Leaves file names and maps out of what is sent.
 const babel = require('@babel/core')
@@ -121,10 +122,10 @@ function compile(root, file) {
 
 const find = (path) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((end) => path + end).find((p) => existsSync(p) && statSync(p).isFile())
 
-/** `root` is a checkout of this repository, `app` the folder of an app in it. */
-exports.pack = (root, app) => {
+/** `root` is a checkout of this repository, `app` the folder of an app in it. `page` is one of the pages Claude drew beside it, such as `pages/start.tsx`. */
+exports.pack = (root, app, page = 'Page.tsx') => {
   const home = resolve(root, 'src/apps', app), kit = resolve(root, 'src/kit')
-  const files = new Map(), wanted = [join(home, 'Page.tsx')]
+  const files = new Map(), wanted = [join(home, page)]
   if (!existsSync(wanted[0])) throw new CantPack('The app has no Page.tsx yet.')
   while (wanted.length) {
     const file = wanted.pop()
@@ -138,9 +139,35 @@ exports.pack = (root, app) => {
       if (path.startsWith(`${kit}/`)) { uses[name] = `kit/${relative(kit, path)}`; continue }
       const found = path.startsWith(`${home}/`) && find(path)
       if (!found) throw new CantPack(`${relative(root, file)} imports "${name}", which is not in the app's folder or the kit.`)
+      // Pages stay on the server when the app is kept.
+      if (page === 'Page.tsx' && found.startsWith(`${home}/pages/`)) throw new CantPack(`${relative(root, file)} imports "${name}". The app may not use anything in pages/. Put it in the app's own folder first.`)
       uses[name] = `./${relative(home, found)}`
       wanted.push(found)
     }
   }
   return { files: Object.fromEntries([...files].map(([file, part]) => [`./${relative(home, file)}`, part])) }
+}
+
+const PAGE = /^[\w-]+\.tsx$/
+/** The pages Claude drew beside an app, each ready to show. One that was drawn before stays exactly as it was until its own file changes, whatever happens to the app. */
+exports.packPages = (root, app, had = {}) => {
+  const home = join(resolve(root, 'src/apps', app), 'pages'), pages = {}, bad = []
+  if (!existsSync(home)) return { pages, bad }
+  const all = readdirSync(home, { recursive: true }).map(String).filter((f) => /\.(tsx?|json)$/.test(f)).sort(), read = (f) => readFileSync(join(home, f), 'utf8')
+  // What pages share is in a folder of its own.
+  const shared = all.filter((f) => !PAGE.test(f)).map(read).join('\0')
+  for (const f of all) {
+    const source = PAGE.test(f) ? read(f) : ''
+    // An empty file is a page that was taken away.
+    if (!source.trim()) continue
+    const id = f.slice(0, -4), rev = createHash('sha256').update(`${source}\0${shared}`).digest('hex').slice(0, 16)
+    if (had[id]?.rev === rev) { pages[id] = had[id]; continue }
+    const [title, note = ''] = (/^\s*\/\/[ \t]*([^\n]+)/.exec(source)?.[1] ?? '').split('|').map((x) => x.trim())
+    try { pages[id] = { rev, title: (title || id.replace(/[-_]+/g, ' ')).slice(0, 60), note: note.slice(0, 160), ...exports.pack(root, app, `pages/${f}`) } } catch (e) {
+      if (!(e instanceof CantPack)) throw e
+      bad.push(e.message)
+      if (had[id]) pages[id] = had[id]
+    }
+  }
+  return { pages, bad }
 }

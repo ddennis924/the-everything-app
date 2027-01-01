@@ -9,6 +9,7 @@ import { createInterface } from 'node:readline'
 export function doing(tool, input = {}) {
   const file = String(input.file_path ?? '').split('/').pop()
   if (/^(Edit|Write|MultiEdit)$/.test(tool)) {
+    if (/\/pages\/[^/]+$/.test(String(input.file_path))) return 'Drawing a page'
     if (file.includes('.test.')) return 'Writing a test'
     return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
   }
@@ -20,7 +21,18 @@ export function doing(tool, input = {}) {
   return 'Looking at the code'
 }
 
-export const RULES = (folder, name) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
+/** Only for a phone that has the Pages tab. `drawn` is what is in there, because a search leaves out what isn't in the repository. */
+const PAGES = (folder, drawn) => `
+- Beside the app, Dennis has a second tab, Pages, where you show things instead of building them: wireframes, ideas to choose from, a flow screen by screen, a new screen before it is built, or the screens the app has now. Use it when Dennis asks to see, sketch, compare or plan something, and when a big change could go really different ways. A small change you just make.
+  - Each page is a file of its own in src/apps/${folder}/pages/, such as pages/1-start.tsx. Its first line is a comment with a short title and what to look at: // A wall of pots | Tap one to water it. It exports one component that fills the whole iPhone screen, just like Page.tsx, with the same parts and the same rules for color and safe areas.
+  - Pages are shown next to each other, in the order of their file names, under what Dennis asked for. Start the names of a flow with 1-, 2-, 3-. Two to six at a time is plenty. Give a new set new file names, so that the earlier ones stay to look back at. Change a page that is there only when Dennis wants that page changed. Empty the file to take a page away.
+  - A wireframe is quick and plain: gray shapes, real words, one accent color. Make it look finished only when the look is what it is about. Ideas have to differ in how they work, not in their colors.
+  - A page stands still: nothing moves by itself, loads or asks for a permission. It may answer a tap when that explains the idea. Fill it with made-up examples, never with what you know about Dennis. To show a screen the app really has, import its parts from the app.
+  - Anything pages share goes in pages/parts/. The app itself never imports from pages/, because pages stay behind when the app is kept.
+  - While you only draw pages, leave the app alone. End with an ASK line when Dennis has to choose, with the titles as answers.
+  - You are told when Dennis says something while looking at a page. Then it is about that page. When they want it built, build it into the app, as good as you would any screen, and leave the page where it is.${drawn.length ? `
+  - Drawn before this conversation was picked up: ${drawn.join(', ')}.` : ''}`
+export const RULES = (folder, name, /** @type {string[] | null} */ pages = null) => `You are building "${name}", an app inside Dennis's personal iPhone app, while Dennis looks at it on their iPhone. The app is above the chat, and every change you save shows up there within a second or two. Dennis can't see code or files and has no computer.
 
 - Work only in src/apps/${folder}/. Read APPS.md first, and src/kit/ui.tsx and src/kit/theme.ts for what is already there.
 - Judge the size of what Dennis asks before you touch a file. A detail ("bigger number", "blue pots") is a small edit, and everything else stays. When they don't like it, or ask for another style, feel or way of using it, or a big new part, it is about the whole app. Then:
@@ -52,10 +64,10 @@ ASK: What should it feel like? | Drawn plants that react to you | A calm list
   Dennis can tap one, write something else, or answer "You choose". Then you decide and go on.
 - When you finished a change and asked nothing, you may end with one line of two or three small things that would really make this app better, each in a few words, said the way Dennis would ask for them:
 NEXT: Make the plants sway | Add a photo of each plant
-- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely. Lines and numbered dots in one bright color are what Dennis drew on top: they point at things, move them or sketch something new, and are never part of the design.`
+- Dennis may send photos, or a picture of the app as it looks on their iPhone right now. Look at them closely. Lines and numbered dots in one bright color are what Dennis drew on top: they point at things, move them or sketch something new, and are never part of the design.${pages ? PAGES(folder, pages) : ''}`
 
 /** Goes before what you say when you want to hear the plan first. */
-export const PLAN = `Plan this first and change no files yet. Look at what is there, then tell Dennis in a few short, plain sentences or a short list what you would build and how it would feel to use. End with this line:
+export const PLAN = (pages) => `Plan this first and change nothing in the app yet. Look at what is there, then tell Dennis in a few short, plain sentences or a short list what you would build and how it would feel to use.${pages ? ' If seeing it says more than words, draw it in pages/ too.' : ''} End with this line:
 ASK: Shall I build it? | Build it | Change the plan`
 /** What you can choose in the chat. Anything else is Claude Code's own choice. */
 export const MODELS = ['opus', 'sonnet', 'haiku'], EFFORTS = ['low', 'medium', 'high']
@@ -104,13 +116,13 @@ export const nameFor = (wish, command = 'claude') => new Promise((good, bad) => 
 const withPhotos = (text, photos = []) => (photos.length ? [...photos.map(({ type, data }) => ({ type: 'image', source: { type: 'base64', media_type: type, data } })), { type: 'text', text }] : text)
 
 /** Starts Claude for one app. `on` hears: say(text), part(text) for as much of that as there is, doing(text), full(share) of what the conversation can hold, saved(), heard(text) when it picks up what you said, typed(text) for what you said in the Claude app instead, end({ ok, text }). */
-export function claude({ cwd, folder, name, session, resume, model, effort, command = 'claude' }, on) {
+export function claude({ cwd, folder, name, session, resume, model, effort, pages, command = 'claude' }, on) {
   const own = `src/apps/${folder}/**`
   // The model is always named, because a conversation goes on with the last one otherwise.
   // It thinks harder than usual unless you chose otherwise, because design needs it. The rules are sent fresh, or an app that was begun earlier would keep the old ones.
   const args = ['-p', '--verbose', '--effort', EFFORTS.includes(effort) ? effort : 'high', '--model', MODELS.includes(model) ? model : 'default', '--system-prompt-snapshot', 'off',
     '--input-format', 'stream-json', '--output-format', 'stream-json', '--replay-user-messages', '--include-partial-messages',
-    '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name), resume ? '--resume' : '--session-id', session,
+    '--permission-mode', 'dontAsk', '--append-system-prompt', RULES(folder, name, pages), resume ? '--resume' : '--session-id', session,
     '--allowedTools', 'Read(./**)', `Read(/${realpathSync(join(cwd, 'node_modules'))}/**)`, 'Glob', 'Grep', 'WebSearch', 'WebFetch', `Edit(${own})`, `Write(${own})`, `Bash(npm run -s check:app ${folder})`]
   const run = spawn(command, args, { cwd, env: signedIn(), stdio: ['pipe', 'pipe', 'pipe'] })
   let last = '', trouble = '', over = false, part = '', used = 0

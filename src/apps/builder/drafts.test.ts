@@ -13,6 +13,26 @@ it('lets real drafts through, with movement and drawings', () => {
   expect(drafts.counter.files['./Counter.tsx'].code).toContain('_worklet_')
   for (const [name, d] of Object.entries(drafts)) for (const [file, { code }] of Object.entries(d.files)) expect(() => check(code), `${name} ${file}`).not.toThrow()
 })
+it('runs each page Claude drew, and never lets the app use one', async () => {
+  const pages = JSON.parse(readFileSync('.maestro/pages.json', 'utf8')) as (Packed & { id: string })[]
+  for (const { files } of pages) for (const { code } of Object.values(files)) expect(() => check(code)).not.toThrow()
+  const { pack, packPages } = createRequire(import.meta.url)('../../../builder/pack.cjs') as { pack: (root: string, app: string) => Packed; packPages: (root: string, app: string, had?: object) => { pages: Record<string, Packed & { rev: string; title: string; note: string }>; bad: string[] } }
+  const root = mkdtempSync(join(tmpdir(), 'pages-')), home = join(root, 'src/apps/demo')
+  mkdirSync(join(home, 'pages/parts'), { recursive: true })
+  writeFileSync(join(home, 'one.ts'), 'export const one = 1\n')
+  writeFileSync(join(home, 'pages/parts/two.ts'), 'export const two = 2\n')
+  writeFileSync(join(home, 'pages/start.tsx'), "// A start | Look here\nimport { one } from '../one'\nimport { two } from './parts/two'\nexport default () => one + two\n")
+  writeFileSync(join(home, 'pages/gone.tsx'), '')
+  const { pages: first, bad } = packPages(root, 'demo')
+  expect([Object.keys(first), bad, first.start.title, first.start.note]).toEqual([['start'], [], 'A start', 'Look here'])
+  expect(run(first.start, {}, './pages/start.tsx')()).toBe(3)
+  // The app moves on, and a page that was drawn before stays what it was.
+  rmSync(join(home, 'one.ts'))
+  expect(packPages(root, 'demo', first)).toEqual({ pages: first, bad: [] })
+  writeFileSync(join(home, 'Page.tsx'), "import { two } from './pages/parts/two'\nexport default () => two\n")
+  expect(() => pack(root, 'demo')).toThrow('may not use anything in pages/')
+  rmSync(root, { recursive: true })
+})
 it('can open every app that says the builder can', async () => {
   const { pack } = createRequire(import.meta.url)('../../../builder/pack.cjs') as { pack: (root: string, app: string) => Packed }
   const { apps } = await import('../index')

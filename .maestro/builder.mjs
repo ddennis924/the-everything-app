@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 const drafts = JSON.parse(readFileSync(new URL('./drafts.json', import.meta.url), 'utf8'))
+const drawn = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8'))
 const draft = (name) => ({ id: name, ...drafts[name] })
 const KEY = 'only-for-the-iphone-test-only-for-the-iphone-test'
 
@@ -16,19 +17,29 @@ export function builder(req, socket) {
   const folder = 'plants', card = { folder, name: 'Plants', symbol: 'leaf.fill', color: '#2f8f5b', draft: true }
   const later = (ms, m) => setTimeout(() => send(m), ms)
   const does = {
-    hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
+    hello: (m) => (m.key === KEY ? send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid', 'pages'], apps: Object.keys(state.shown).length ? [card] : [] }) : socket.end(Buffer.from([0x88, 2, 0x0f, 0xa1]))),
     open: () => send({ type: 'app', ...state.app(), draft: draft(state.now) }),
     new: ({ wish }) => {
-      Object.assign(state, { shown: { plants: true }, now: 'new', chat: [], versions: [], photos: {} })
+      Object.assign(state, { shown: { plants: true }, now: 'new', chat: [], versions: [], photos: {}, pages: [] })
       send({ type: 'app', ...state.app(), draft: draft('new') })
-      send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid'], apps: [card] })
+      send({ type: 'apps', can: ['photos', 'plan', 'model', 'mid', 'pages'], apps: [card] })
       does.say({ text: wish })
     },
-    say: ({ text, photos = [], plan, mid }) => {
-      const mine = state.say('you', text || 'Have a look at this.', send, { ...(photos.length && { photos: photos.length }), ...(plan && { plan }), ...(mid && { mid }) })
+    say: ({ text, photos = [], plan, mid, page }) => {
+      const mine = state.say('you', text || 'Have a look at this.', send, { ...(photos.length && { photos: photos.length }), ...(plan && { plan }), ...(mid && { mid }), ...(page !== undefined && { page, about: state.pages.find((p) => p.id === page)?.title }) })
       photos.forEach((p, i) => (state.photos[`${mine.id} ${i}`] = p))
       if (photos.length) return state.say('claude', `I see ${photos.length} photo.`, send)
       if (/^ask me/i.test(text)) return state.say('claude', 'Which color?', send, { options: ['Green', 'Blue'] })
+      if (/^draw/i.test(text)) {
+        send({ type: 'busy', folder, busy: 'Drawing a page' })
+        drawn.forEach((_, i) => setTimeout(() => { state.pages = drawn.slice(0, i + 1).map((p) => ({ ...p, set: mine.id, what: text, at: mine.at })); send({ type: 'pages', folder, pages: state.pages }) }, 1000 * (i + 1)))
+        return setTimeout(() => {
+          const said = state.say('claude', 'Two ways to begin.\n\nWhich one?', send, { options: drawn.map((p) => p.title) })
+          said.shows = drawn.map((p) => p.id)
+          send({ type: 'showed', folder, id: said.id, shows: said.shows })
+          send({ type: 'busy', folder, busy: '' })
+        }, 1000 * (drawn.length + 1))
+      }
       if (text === 'Green') return state.say('claude', 'Green it is.', send)
       const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : 'words'
       send({ type: 'busy', folder, busy: text === 'Add a counter.' ? 'Thinking' : 'Changing the screen' })
@@ -49,6 +60,7 @@ export function builder(req, socket) {
         later(100, { type: 'busy', folder, busy: '' })
       }, slow > 1 ? 8300 : 1500)
     },
+    unpage: ({ page }) => { state.pages = state.pages.filter((p) => p.id !== page); send({ type: 'pages', folder, pages: state.pages }) },
     failed: ({ id, message }) => {
       state.say('claude', `The iPhone said: ${message}`, send)
       if (id === 'broken') { state.now = 'counter'; later(1500, { type: 'draft', folder, draft: draft('counter') }) }
@@ -75,7 +87,7 @@ export function builder(req, socket) {
   })
 }
 const state = {
-  shown: {}, now: 'new', chat: [], versions: [], photos: {},
-  app() { return { folder: 'plants', name: 'Plants', chat: this.chat, versions: this.versions, at: this.versions.at(-1)?.id ?? null, busy: '' } },
+  shown: {}, now: 'new', chat: [], versions: [], photos: {}, pages: [],
+  app() { return { folder: 'plants', name: 'Plants', chat: this.chat, versions: this.versions, pages: this.pages, at: this.versions.at(-1)?.id ?? null, busy: '' } },
   say(who, text, send, more) { const entry = { id: this.chat.length + 1, who, text, at: Date.now(), ...more }; this.chat.push(entry); send({ type: 'chat', folder: 'plants', entry }); return entry },
 }

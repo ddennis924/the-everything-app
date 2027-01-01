@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Pages Claude draws beside an app in the builder. They stay on its server.
+src/apps/*/pages/

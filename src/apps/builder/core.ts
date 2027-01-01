@@ -4,10 +4,18 @@ import type { Packed } from './run'
 // What the phone and the builder's server say to each other, and what the phone makes of it. No screens in here.
 
 export interface Card { folder: string; name: string; symbol: SFSymbol; color: string; /** Not finished, or a finished one with changes you're trying. */ draft: boolean }
-export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true; /** What Claude did before it said this. */ steps?: string[]; /** The version this led to. */ made?: string; /** Ideas for what is next, to tap. */ next?: string[]; /** How many photos came with it. */ photos?: number; /** You wanted to hear the plan first. */ plan?: true; /** It went wrong, and may work the next time. */ again?: true; /** The phone's own name for it, so that it is never said twice. */ mid?: string }
+export interface Entry { id: number; who: 'you' | 'claude' | 'note'; text: string; at: number; /** Answers to tap, when this is a question. */ options?: string[]; /** Said while Claude was at work, and not read yet. */ waiting?: true; /** What Claude did before it said this. */ steps?: string[]; /** The version this led to. */ made?: string; /** Ideas for what is next, to tap. */ next?: string[]; /** How many photos came with it. */ photos?: number; /** You wanted to hear the plan first. */ plan?: true; /** The pages Claude drew before it said this. */ shows?: string[]; /** The page you were looking at when you said this. Empty for all of them. */ page?: string; /** The same page by its title. */ about?: string; /** It went wrong, and may work the next time. */ again?: true; /** The phone's own name for it, so that it is never said twice. */ mid?: string }
 export interface Version { id: string; what: string; at: number; /** When it went to Everything. */ kept?: number; /** The version it was made from. */ from?: string; /** The empty page a new app starts with. */ empty?: true }
 export interface Draft extends Packed { /** The same code always has the same one. */ id: string }
-export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null; /** What Claude did since it last said something. */ steps?: string[]; /** What it is saying right now. */ part?: string; /** When it began. */ since?: number; /** How much of the conversation Claude can hold is used, up to 1. */ full?: number }
+export interface Open { folder: string; name: string; chat: Entry[]; versions: Version[]; /** The version you see. */ at: string | null; /** What is going on, in words. Empty when nothing is. */ busy: string; draft: Draft | null; /** An earlier version, only to look at. */ look?: { id: string; draft: Draft } | null; /** What Claude did since it last said something. */ steps?: string[]; /** What it is saying right now. */ part?: string; /** When it began. */ since?: number; /** How much of the conversation Claude can hold is used, up to 1. */ full?: number; /** What Claude drew beside the app. An older server has none. */ pages?: Drawn[] }
+/** A page Claude drew to show you something. It isn't part of the app. */
+export interface Drawn extends Packed { id: string; /** Another one each time it is drawn again. */ rev: string; title: string; note: string; /** Pages that came of the same thing you said. */ set: number; /** What you said. */ what: string; at: number }
+/** The pages by set, in the order they come in. */
+export function sets(pages: readonly Drawn[]): { set: number; what: string; at: number; pages: Drawn[] }[] {
+  const out = new Map<number, { set: number; what: string; at: number; pages: Drawn[] }>()
+  for (const p of pages) { const had = out.get(p.set); if (had) had.pages.push(p); else out.set(p.set, { set: p.set, what: p.what, at: p.at, pages: [p] }) }
+  return [...out.values()]
+}
 export interface KeptFile { path: string; /** Null takes the file away. */ text: string | null }
 export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[] }
 
@@ -18,6 +26,8 @@ export type Heard =
   | { type: 'part'; folder: string; text: string }
   | { type: 'full'; folder: string; full: number }
   | { type: 'made'; folder: string; id: number; made: string }
+  | { type: 'pages'; folder: string; pages: Drawn[] }
+  | { type: 'showed'; folder: string; id: number; shows: string[] }
   | { type: 'photo'; folder: string; id: number; n: number; data: string }
   | { type: 'chat'; folder: string; entry: Entry }
   | { type: 'heard'; folder: string; id: number }
@@ -46,6 +56,8 @@ export function hear(l: Live, m: Heard, now = Date.now()): Live {
     case 'part': return { ...l, app: { ...app, part: m.text } }
     case 'full': return { ...l, app: { ...app, full: m.full } }
     case 'made': return { ...l, app: { ...app, chat: app.chat.map((e) => (e.id === m.id ? { ...e, made: m.made } : e)) } }
+    case 'pages': return { ...l, app: { ...app, pages: m.pages } }
+    case 'showed': return { ...l, app: { ...app, chat: app.chat.map((e) => (e.id === m.id ? { ...e, shows: m.shows } : e)) } }
     case 'draft': return { ...l, app: { ...app, draft: m.draft } }
     case 'versions': return { ...l, app: { ...app, versions: m.versions, at: m.at } }
     default: return l
@@ -53,7 +65,7 @@ export function hear(l: Live, m: Heard, now = Date.now()): Live {
 }
 
 /** What you said that the server hasn't confirmed yet. */
-export interface Pending { mid: string; folder: string; text: string; photos?: string[]; plan?: boolean }
+export interface Pending { mid: string; folder: string; text: string; photos?: string[]; plan?: boolean; page?: string }
 export const confirmed = (all: Pending[], m: Heard) => (m.type === 'chat' ? all.filter((p) => p.mid !== m.entry.mid) : m.type === 'app' ? all.filter((p) => p.folder !== m.folder || !m.chat.some((e) => e.mid === p.mid)) : all)
 
 /** The version the one you see was made from, for Undo. The empty page an app starts with isn't one. */

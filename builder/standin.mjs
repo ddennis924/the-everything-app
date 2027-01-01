@@ -1,5 +1,5 @@
 // Plays the part of Claude in the tests. It makes real changes to real files, by a few words it knows.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** A page that uses everything in src/kit/personal.ts once. */
@@ -42,6 +42,42 @@ export default function Page() {
 }
 `
 
+/** Two pages, as a wireframe. One takes a part from the app's own folder. */
+const WIRE = (title, note, blocks) => `// ${title} | ${note}
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useColors } from '../../../kit/theme'
+import { store } from '../store'
+import { Block } from './parts/Block'
+
+export default function Drawn() {
+  const c = useColors(), { top, bottom } = useSafeAreaInsets(), [on, setOn] = useState(false)
+  return (
+    <View style={[s.page, { backgroundColor: c.page, paddingTop: top + 16, paddingBottom: bottom + 16 }]}>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '700' }}>${title}</Text>
+      ${blocks.map((n) => `<View style={s.row}>{[${Array.from({ length: n }, (_, i) => i).join(', ')}].map((i) => <Block key={i} />)}</View>`).join('\n      ')}
+      <Pressable accessibilityRole="button" onPress={() => setOn(!on)} style={[s.button, { backgroundColor: c.tint }]}><Text style={{ color: c.page, fontSize: 17 }}>{on ? 'Watered' : store ? 'Water all' : ''}</Text></Pressable>
+    </View>
+  )
+}
+const s = StyleSheet.create({ page: { flex: 1, paddingHorizontal: 20, gap: 14 }, row: { flex: 1, flexDirection: 'row', gap: 14 }, button: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' } })
+`
+function draw({ cwd, folder, text, later }, on) {
+  const home = join(cwd, 'src/apps', folder, 'pages'), file = (name, code) => { writeFileSync(join(home, name), code); on.saved() }
+  mkdirSync(join(home, 'parts'), { recursive: true })
+  on.heard(text)
+  on.doing('Looking at the code')
+  const bad = /badly/i.test(text)
+  later(120, () => {
+    on.doing('Drawing a page')
+    file('parts/Block.tsx', `import { View } from 'react-native'\nimport { useColors } from '../../../../kit/theme'\n\nexport const Block = () => <View style={{ flex: 1, borderRadius: 18, backgroundColor: useColors().pale }} />\n`)
+    file('1-wall.tsx', WIRE('A wall of pots', 'Every plant at once. Tap one to water it.', [2, 2, 2]))
+  })
+  later(700, () => file('2-today.tsx', bad ? '// Today | Broken\nexport default () => <' : WIRE('Only today', 'One plant at a time, the thirstiest first.', [1, 3])))
+  later(900, () => { on.say('Two ways to begin. The first shows everything, the second only what needs you.\nASK: Which one? | A wall of pots | Only today'); on.end({ ok: true, text: '' }) })
+}
+
 export function standin({ cwd, folder, model, session, resume }, on) {
   const page = join(cwd, 'src/apps', folder, 'Page.tsx')
   const edit = (from, to) => writeFileSync(page, readFileSync(page, 'utf8').replace(from, to))
@@ -56,6 +92,7 @@ export function standin({ cwd, folder, model, session, resume }, on) {
         on.doing('Thinking')
         return later(100, () => { on.say('Here is a start.\nASK: Which color? | Green | Blue'); on.end({ ok: true, text: '' }) })
       }
+      if (/^(\(Dennis[^)]*\)\s*)?draw/i.test(text)) return draw({ cwd, folder, text, later }, on)
       if (/failed/.test(text)) step(() => { edit(/\{\(null as any\)\.oops\}/, ''); edit(/<Body soft>\{broken/, '<Body soft>{fixed') })
       else if (/break it/i.test(text)) step(() => edit('</Screen>', '{(null as any).oops}</Screen>'))
       else if (/^call it/i.test(text)) step(() => { const file = join(cwd, 'src/apps', folder, 'app.json'); writeFileSync(file, readFileSync(file, 'utf8').replace(/"name": "[^"]*"/, `"name": "${text.replace(/^call it /i, '')}"`)) })

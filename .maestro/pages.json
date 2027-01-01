@@ -1,0 +1,80 @@
+[
+ {
+  "id": "1-wall",
+  "rev": "5b7e24c62a480ab9",
+  "title": "A wall of pots",
+  "note": "Every plant at once. Tap one to water it.",
+  "files": {
+   "./pages/1-wall.tsx": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.default=Drawn;var _react=require(\"react\");var _reactNative=require(\"react-native\");var _reactNativeSafeAreaContext=require(\"react-native-safe-area-context\");var _theme=require(\"../../../kit/theme\");var _store=require(\"../store\");var _Block=require(\"./parts/Block\");var _jsxRuntime=require(\"react/jsx-runtime\");function Drawn(){var c=(0,_theme.useColors)(),{top,bottom}=(0,_reactNativeSafeAreaContext.useSafeAreaInsets)(),[on,setOn]=(0,_react.useState)(false);return(0,_jsxRuntime.jsxs)(_reactNative.View,{style:[s.page,{backgroundColor:c.page,paddingTop:top+16,paddingBottom:bottom+16}],children:[(0,_jsxRuntime.jsx)(_reactNative.Text,{style:{color:c.ink,fontSize:34,fontWeight:'700'},children:\"A wall of pots\"}),(0,_jsxRuntime.jsx)(_reactNative.View,{style:s.row,children:[0,1].map(i=>(0,_jsxRuntime.jsx)(_Block.Block,{},i))}),(0,_jsxRuntime.jsx)(_reactNative.View,{style:s.row,children:[0,1].map(i=>(0,_jsxRuntime.jsx)(_Block.Block,{},i))}),(0,_jsxRuntime.jsx)(_reactNative.View,{style:s.row,children:[0,1].map(i=>(0,_jsxRuntime.jsx)(_Block.Block,{},i))}),(0,_jsxRuntime.jsx)(_reactNative.Pressable,{accessibilityRole:\"button\",onPress:()=>setOn(!on),style:[s.button,{backgroundColor:c.tint}],children:(0,_jsxRuntime.jsx)(_reactNative.Text,{style:{color:c.page,fontSize:17},children:on?'Watered':_store.store?'Water all':''})})]});}var s=_reactNative.StyleSheet.create({page:{flex:1,paddingHorizontal:20,gap:14},row:{flex:1,flexDirection:'row',gap:14},button:{height:52,borderRadius:26,alignItems:'center',justifyContent:'center'}});",
+    "uses": {
+     "react": "react",
+     "react-native": "react-native",
+     "react-native-safe-area-context": "react-native-safe-area-context",
+     "../../../kit/theme": "kit/theme",
+     "../store": "./store.ts",
+     "./parts/Block": "./pages/parts/Block.tsx",
+     "react/jsx-runtime": "react/jsx-runtime"
+    }
+   },
+   "./pages/parts/Block.tsx": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.Block=void 0;var _reactNative=require(\"react-native\");var _theme=require(\"../../../../kit/theme\");var _jsxRuntime=require(\"react/jsx-runtime\");var Block=()=>(0,_jsxRuntime.jsx)(_reactNative.View,{style:{flex:1,borderRadius:18,backgroundColor:(0,_theme.useColors)().pale}});exports.Block=Block;",
+    "uses": {
+     "react-native": "react-native",
+     "../../../../kit/theme": "kit/theme",
+     "react/jsx-runtime": "react/jsx-runtime"
+    }
+   },
+   "./store.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.store=void 0;var _saved=require(\"../../kit/saved\");var _core=require(\"./core\");var store=exports.store=(0,_saved.saved)('plants',_core.empty);",
+    "uses": {
+     "../../kit/saved": "kit/saved",
+     "./core": "./core.ts"
+    }
+   },
+   "./core.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.empty=void 0;var empty=exports.empty={title:''};",
+    "uses": {}
+   }
+  }
+ },
+ {
+  "id": "2-today",
+  "rev": "80419e31a6bb2c6d",
+  "title": "Only today",
+  "note": "One plant at a time, the thirstiest first.",
+  "files": {
+   "./pages/2-today.tsx": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.default=Drawn;var _react=require(\"react\");var _reactNative=require(\"react-native\");var _reactNativeSafeAreaContext=require(\"react-native-safe-area-context\");var _theme=require(\"../../../kit/theme\");var _store=require(\"../store\");var _Block=require(\"./parts/Block\");var _jsxRuntime=require(\"react/jsx-runtime\");function Drawn(){var c=(0,_theme.useColors)(),{top,bottom}=(0,_reactNativeSafeAreaContext.useSafeAreaInsets)(),[on,setOn]=(0,_react.useState)(false);return(0,_jsxRuntime.jsxs)(_reactNative.View,{style:[s.page,{backgroundColor:c.page,paddingTop:top+16,paddingBottom:bottom+16}],children:[(0,_jsxRuntime.jsx)(_reactNative.Text,{style:{color:c.ink,fontSize:34,fontWeight:'700'},children:\"Only today\"}),(0,_jsxRuntime.jsx)(_reactNative.View,{style:s.row,children:[0].map(i=>(0,_jsxRuntime.jsx)(_Block.Block,{},i))}),(0,_jsxRuntime.jsx)(_reactNative.View,{style:s.row,children:[0,1,2].map(i=>(0,_jsxRuntime.jsx)(_Block.Block,{},i))}),(0,_jsxRuntime.jsx)(_reactNative.Pressable,{accessibilityRole:\"button\",onPress:()=>setOn(!on),style:[s.button,{backgroundColor:c.tint}],children:(0,_jsxRuntime.jsx)(_reactNative.Text,{style:{color:c.page,fontSize:17},children:on?'Watered':_store.store?'Water all':''})})]});}var s=_reactNative.StyleSheet.create({page:{flex:1,paddingHorizontal:20,gap:14},row:{flex:1,flexDirection:'row',gap:14},button:{height:52,borderRadius:26,alignItems:'center',justifyContent:'center'}});",
+    "uses": {
+     "react": "react",
+     "react-native": "react-native",
+     "react-native-safe-area-context": "react-native-safe-area-context",
+     "../../../kit/theme": "kit/theme",
+     "../store": "./store.ts",
+     "./parts/Block": "./pages/parts/Block.tsx",
+     "react/jsx-runtime": "react/jsx-runtime"
+    }
+   },
+   "./pages/parts/Block.tsx": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.Block=void 0;var _reactNative=require(\"react-native\");var _theme=require(\"../../../../kit/theme\");var _jsxRuntime=require(\"react/jsx-runtime\");var Block=()=>(0,_jsxRuntime.jsx)(_reactNative.View,{style:{flex:1,borderRadius:18,backgroundColor:(0,_theme.useColors)().pale}});exports.Block=Block;",
+    "uses": {
+     "react-native": "react-native",
+     "../../../../kit/theme": "kit/theme",
+     "react/jsx-runtime": "react/jsx-runtime"
+    }
+   },
+   "./store.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.store=void 0;var _saved=require(\"../../kit/saved\");var _core=require(\"./core\");var store=exports.store=(0,_saved.saved)('plants',_core.empty);",
+    "uses": {
+     "../../kit/saved": "kit/saved",
+     "./core": "./core.ts"
+    }
+   },
+   "./core.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.empty=void 0;var empty=exports.empty={title:''};",
+    "uses": {}
+   }
+  }
+ }
+]

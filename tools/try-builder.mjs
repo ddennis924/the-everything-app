@@ -21,8 +21,9 @@ appendFileSync(join(repo, '.git/info/exclude'), 'node_modules\n')
 create(repo, 'Notes') // Plays a finished app.
 git('add', '-A')
 git('commit', '-q', '--allow-empty', '-m', 'What is here now')
+const said = [] // Everything Claude was told.
 const awake = [] // Every time Claude was started, and for what.
-const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: (how, on) => { awake.push(how); return standin(how, on) }, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
+const set = { repo, home: join(room, 'home'), key, port: stay ? 8010 : 0, host: '127.0.0.1', agent: (how, on) => { awake.push(how); const it = standin(how, on); return { ...it, say: (text, photos) => { said.push(text); return it.say(text, photos) } } }, naming: async () => 'Plant care', from: 'HEAD', fetchFirst: false }
 let server = await builder(set)
 const url = () => `ws://127.0.0.1:${server.port}`
 if (stay) {
@@ -97,6 +98,26 @@ if (stay) {
     ok('another model takes over the same conversation', (await p.next('model', (m) => m.type === 'chat' && m.entry.who === 'claude')).entry.text === 'haiku again')
     await p.next('done', (m) => m.type === 'busy' && m.busy === '')
     const mine = (m) => m.type === 'chat' && m.entry.who !== 'you', idle = () => p.next('done', (m) => m.type === 'busy' && m.busy === '')
+    const draw = async (text, more = {}) => { const end = idle(); p.send({ type: 'say', folder: 'plantcare', text, sees: true, ...more }); await end; return p.heard.filter((m) => m.type === 'pages').at(-1)?.pages }
+    const before0 = p.heard.filter((m) => m.type === 'versions').length, drawn = await draw('Draw two ideas')
+    const shows = p.heard.find((m) => m.type === 'showed')
+    ok('pages are drawn beside the app, in order, under what you asked', drawn.map((x) => `${x.id} ${x.title} ${x.what}`).join() === '1-wall A wall of pots Draw two ideas,2-today Only today Draw two ideas' && Object.keys(drawn[0].files).includes('./pages/parts/Block.tsx'))
+    ok('the answer leads to them, and the app has no new version', shows.shows.join() === '1-wall,2-today' && p.heard.filter((m) => m.type === 'versions').length === before0)
+    p.send({ type: 'failed', folder: 'plantcare', page: '1-wall', id: 'older', message: 'No' })
+    await draw('Who are you', { page: '1-wall' })
+    ok('Claude hears which page you look at', said.at(-1).startsWith('(Dennis is looking at the page "A wall of pots", src/apps/plantcare/pages/1-wall.tsx') && p.heard.filter((m) => m.type === 'chat' && m.entry.who === 'you').at(-1).entry.about === 'A wall of pots')
+    const fixes = p.next('a page to fix', (m) => m.type === 'busy' && m.busy)
+    p.send({ type: 'failed', folder: 'plantcare', page: '1-wall', id: drawn[0].rev, message: 'It broke' })
+    await fixes
+    await idle()
+    ok('a page that fails on the phone goes back to Claude', said.at(-1).includes('failed on the phone: It broke'))
+    const broke = said.length, kept0 = await draw('Draw it badly')
+    ok("one that can't be read is sent back, and the last one that could stays", said.length > broke + 1 && said.at(-1).includes("can't be shown") && kept0.find((x) => x.id === '2-today').title === 'Only today')
+    await draw('Draw two ideas')
+    p.send({ type: 'unpage', folder: 'plantcare', page: '2-today' })
+    ok('a page can be thrown away', (await p.next('pages', (m) => m.type === 'pages')).pages.map((x) => x.id).join() === '1-wall')
+    await draw('Thanks')
+    ok('and Claude hears of it', said.at(-1).includes('threw away the page "Only today"'))
     p.send({ type: 'say', folder: 'plantcare', text: 'Count', mid: 'one' })
     p.send({ type: 'say', folder: 'plantcare', text: 'Count', mid: 'one' })
     await p.next('three', (m) => m.type === 'part' && m.text.endsWith('three'))
@@ -175,11 +196,13 @@ if (stay) {
     ok('a name an older server left half done is put right', again.name === 'Comet' && list().includes('Comet: plantcare') && !list().includes('Everything: plantcare') && about().bundleIdentifier === 'app.comet.q7m4x2')
     const has = (f) => existsSync(join(room, 'home/work/plantcare', f))
     ok('an app that was begun earlier gets the newest of what is around it', has('tools/newer.txt') && !has('APPS.md') && has('src/apps/plantcare/Page.tsx'))
+    ok('pages outlast going back and a restart', again.pages.map((x) => x.id).join() === '1-wall' && has('src/apps/plantcare/pages/1-wall.tsx'))
     ok('all of it is there after a restart', again.chat.length > 6 && again.versions.length >= 3 && again.at === versions.versions[0].id && again.draft.id === old.draft.id)
     p.send({ type: 'keep', folder: 'plantcare' })
     const kept = await p.next('finished', (m) => ['finished', 'chat', 'sorry'].includes(m.type), 90_000)
     if (kept.type !== 'finished') throw new Error(JSON.stringify(kept))
     const paths = kept.files.map((f) => f.path).sort()
+    ok('pages are not kept with the app', !paths.some((f) => f.includes('/pages/')))
     ok(`keeping gives checked files, for this app and the lists alone`, paths.every((f) => /^src\/(apps|app)\/plantcare\/|^src\/apps\/(index|rules)\.ts$|^supabase\/functions\/everything\/index\.ts$/.test(f)) && paths.includes('src/apps/index.ts') && paths.includes('supabase/functions/everything/index.ts') && kept.files.find((f) => f.path === 'src/apps/rules.ts').text.includes('Comet: plantcare'))
     p.send({ type: 'remove', folder: 'plantcare' })
     ok('thrown away is gone', !(await p.next('apps', (m) => m.type === 'apps')).apps.some((a) => a.folder === 'plantcare'))
