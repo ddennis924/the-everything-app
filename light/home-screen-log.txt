@@ -1,0 +1,330 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project .maestro/home-screen/HomeScreen.xcodeproj -scheme HomeScreen -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/home-screen
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2027-01-01 11:41:04.335129+0000 HomeScreen-Runner[16233:52694] [Default] Running tests...
+2027-01-01 11:41:04.645238+0000 HomeScreen-Runner[16233:52982] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+    t =      nans Interface orientation changed to Portrait
+2027-01-01 11:41:08.596890+0000 HomeScreen-Runner[16233:52986] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+Test Suite 'All tests' started at 2027-01-01 11:41:08.709.
+Test Suite 'HomeScreen.xctest' started at 2027-01-01 11:41:08.715.
+Test Suite 'WidgetTests' started at 2027-01-01 11:41:08.716.
+Test Case '-[HomeScreen.WidgetTests testWidget]' started.
+    t =     0.00s Start Test at 2027-01-01 11:41:08.718
+objc[16233]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109ef8310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109f2c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     1.31s Set Up
+    t =     1.31s Pressing Home button
+    t =     3.84s Swipe left Application 'com.apple.springboard'
+    t =     3.84s     Wait for com.apple.springboard to idle
+    t =     4.25s     Find the Application 'com.apple.springboard'
+    t =     4.45s     Check for interrupting elements affecting " " Application
+    t =     4.55s     Synthesize event
+    t =     5.48s     Wait for com.apple.springboard to idle
+    t =    10.17s Get all elements bound by index for: Elements matching predicate 'label == "Fitness"'
+    t =    10.23s Checking existence of `Any (Element at index 0)`
+    t =    10.27s Find the Any (Element at index 0)
+    t =    10.35s Press "Fitness" Icon for 1.5 seconds
+    t =    10.35s     Wait for com.apple.springboard to idle
+    t =    10.35s     Find the "Fitness" Icon
+    t =    10.40s     Check for interrupting elements affecting "Fitness" Icon
+    t =    10.45s     Synthesize event
+    t =    12.40s     Wait for com.apple.springboard to idle
+    t =    72.49s App animations complete notification not received, will attempt to continue.
+    t =    75.01s Get all elements bound by index for: Elements matching predicate 'label == "Edit Home Screen"'
+    t =    75.74s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    75.74s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    75.76s Checking existence of `Any (Element at index 0)`
+    t =    75.87s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    75.87s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    75.88s Find the Any (Element at index 0)
+    t =    75.97s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    75.97s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =    76.06s Tap "com.apple.springboardhome.application-shortcut-item.rearrange-icons" Button
+    t =    76.06s     Wait for com.apple.springboard to idle
+    t =   136.09s App animations complete notification not received, will attempt to continue.
+    t =   136.09s     Find the "com.apple.springboardhome.application-shortcut-item.rearrange-icons" Button
+    t =   136.26s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   136.27s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   136.28s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.rearrange-icons" Button
+    t =   136.38s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   136.38s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   136.39s     Synthesize event
+    t =   137.86s     Wait for com.apple.springboard to idle
+    t =   138.80s Get all elements bound by index for: Elements matching predicate 'label == "Edit" AND elementType == 9'
+    t =   139.02s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.04s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.06s Checking existence of `Any (Element at index 0)`
+    t =   139.28s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.30s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.36s Find the Any (Element at index 0)
+    t =   139.60s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.61s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   139.90s Tap "Edit" Button
+    t =   139.90s     Wait for com.apple.springboard to idle
+    t =   140.00s     Find the "Edit" Button
+    t =   140.15s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   140.15s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   140.37s     Check for interrupting elements affecting "Edit" Button
+    t =   140.71s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   140.77s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   140.91s     Synthesize event
+    t =   141.90s     Wait for com.apple.springboard to idle
+    t =   143.39s Get all elements bound by index for: Elements matching predicate 'label == "Add Widget"'
+    t =   143.63s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   143.66s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   143.74s Checking existence of `Any (Element at index 0)`
+    t =   144.01s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   144.03s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   144.15s Find the Any (Element at index 0)
+    t =   144.39s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   144.41s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   144.54s Tap "Add Widget" Button
+    t =   144.55s     Wait for com.apple.springboard to idle
+    t =   144.77s     Find the "Add Widget" Button
+    t =   145.03s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   145.04s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   145.22s     Check for interrupting elements affecting "Add Widget" Button
+    t =   145.60s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   145.64s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   145.67s     Synthesize event
+    t =   147.23s     Wait for com.apple.springboard to idle
+    t =   148.11s Get all elements bound by index for: Elements matching predicate 'elementType == 45'
+    t =   148.20s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   148.20s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   148.20s Checking existence of `Any (Element at index 0)`
+    t =   148.27s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   148.28s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   148.28s Find the Any (Element at index 0)
+    t =   148.34s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   148.34s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   150.66s Tap "Search Widgets" SearchField
+    t =   150.66s     Wait for com.apple.springboard to idle
+    t =   150.66s     Find the "Search Widgets" SearchField
+    t =   150.73s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   150.73s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   150.74s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   150.82s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   150.82s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   150.83s     Synthesize event
+    t =   151.73s     Wait for com.apple.springboard to idle
+    t =   151.84s Type 'Everything' into "Search Widgets" SearchField
+    t =   151.84s     Wait for com.apple.springboard to idle
+    t =   152.75s     Find the "Search Widgets" SearchField
+    t =   153.01s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   153.01s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   153.03s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   153.17s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   153.18s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   153.20s     Synthesize event
+    t =   153.63s     Wait for com.apple.springboard to idle
+    t =   155.94s Get all elements bound by index for: Elements matching predicate 'label BEGINSWITH "Everything" AND elementType != 45 AND elementType != 44'
+    t =   156.04s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.04s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.05s Checking existence of `Any (Element at index 1)`
+    t =   156.12s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.12s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.12s Find the Any (Element at index 1)
+    t =   156.20s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.20s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.23s Checking existence of `Any (Element at index 0)`
+    t =   156.31s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.31s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.31s Find the Any (Element at index 0)
+    t =   156.39s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.39s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.41s Tap "Everything" Cell
+    t =   156.41s     Wait for com.apple.springboard to idle
+    t =   156.41s     Find the "Everything" Cell
+    t =   156.48s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.48s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.49s     Check for interrupting elements affecting "Everything" Cell
+    t =   156.56s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.56s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   156.56s     Synthesize event
+    t =   157.17s     Wait for com.apple.springboard to idle
+    t =   160.65s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Add Widget" AND elementType == 9'
+    t =   160.85s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   160.85s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   160.87s Checking existence of `Any (Element at index 0)`
+    t =   160.98s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   160.99s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.00s Find the Any (Element at index 0)
+    t =   161.09s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.09s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.13s Tap " Add Widget" Button
+    t =   161.13s     Wait for com.apple.springboard to idle
+    t =   161.14s     Find the " Add Widget" Button
+    t =   161.22s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.22s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.23s     Check for interrupting elements affecting " Add Widget" Button
+    t =   161.32s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.32s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   161.33s     Synthesize event
+    t =   162.98s     Wait for com.apple.springboard to idle
+    t =   166.64s Get all elements bound by index for: Elements matching predicate 'label == "Done"'
+    t =   166.81s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   166.82s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   166.84s Checking existence of `Any (Element at index 0)`
+    t =   166.95s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   166.96s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   166.98s Find the Any (Element at index 0)
+    t =   167.05s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.05s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.07s Tap "Done" Button
+    t =   167.07s     Wait for com.apple.springboard to idle
+    t =   167.12s     Find the "Done" Button
+    t =   167.27s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.28s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.31s     Check for interrupting elements affecting "Done" Button
+    t =   167.43s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.44s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   167.45s     Synthesize event
+    t =   167.82s     Wait for com.apple.springboard to idle
+    t =   175.48s Get all elements bound by index for: Elements matching predicate 'label == "Everything" AND value == "Widget"'
+    t =   175.67s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   175.94s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   175.96s Checking existence of `Any (Element at index 0)`
+    t =   176.11s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.13s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.14s Find the Any (Element at index 0)
+    t =   176.23s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.25s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.30s Press "Everything" Icon for 1.5 seconds
+    t =   176.30s     Wait for com.apple.springboard to idle
+    t =   176.30s     Find the "Everything" Icon
+    t =   176.43s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.45s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.47s     Check for interrupting elements affecting "Everything" Icon
+    t =   176.57s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.58s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   176.58s     Synthesize event
+    t =   178.45s     Wait for com.apple.springboard to idle
+    t =   238.50s App animations complete notification not received, will attempt to continue.
+    t =   240.92s Get all elements bound by index for: Elements matching predicate 'label == "Edit Widget"'
+    t =   241.34s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.38s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.40s Checking existence of `Any (Element at index 0)`
+    t =   241.49s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.50s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.51s Find the Any (Element at index 0)
+    t =   241.62s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.63s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   241.74s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   241.74s     Wait for com.apple.springboard to idle
+    t =   301.78s App animations complete notification not received, will attempt to continue.
+    t =   301.78s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   302.05s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   302.08s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   302.09s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   302.21s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   302.22s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   302.23s     Synthesize event
+    t =   305.89s     Wait for com.apple.springboard to idle
+    t =   308.45s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   308.76s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   308.76s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   309.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   309.36s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   309.37s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   309.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   310.00s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   310.01s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   310.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   310.69s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   310.75s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   311.45s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   311.75s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   311.75s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   312.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   312.40s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   312.40s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   312.93s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   313.07s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   313.09s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   313.64s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   313.74s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   313.74s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   314.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   314.38s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   314.39s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   314.92s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Choose" OR value CONTAINS "Choose"'
+    t =   315.00s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   315.99s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.02s Checking existence of `Any (Element at index 1)`
+    t =   316.13s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.16s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.20s Find the Any (Element at index 1)
+    t =   316.28s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.30s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.38s Tap "Choose" StaticText
+    t =   316.38s     Wait for com.apple.springboard to idle
+    t =   316.38s     Find the "Choose" StaticText
+    t =   316.47s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.50s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.54s     Check for interrupting elements affecting "Choose" StaticText
+    t =   316.61s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.63s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   316.66s     Synthesize event
+    t =   317.06s     Wait for com.apple.springboard to idle
+    t =   319.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "unfinished"'
+    t =   319.58s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.63s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.64s Checking existence of `Any (Element at index 0)`
+    t =   319.70s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.72s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.73s Find the Any (Element at index 0)
+    t =   319.80s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.82s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.85s Tap "Plants, unfinished, Your pots" Button
+    t =   319.85s     Wait for com.apple.springboard to idle
+    t =   319.85s     Find the "Plants, unfinished, Your pots" Button
+    t =   319.92s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.94s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   319.95s     Check for interrupting elements affecting "Plants, unfinished, Your pots" Button
+    t =   320.08s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   320.11s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   320.12s     Synthesize event
+    t =   320.44s     Wait for com.apple.springboard to idle
+    t =   322.78s Pressing Home button
+    t =   332.31s Get all elements bound by index for: Elements matching predicate 'label == "Everything" AND value == "Widget"'
+    t =   332.43s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.44s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.46s Checking existence of `Any (Element at index 0)`
+    t =   332.58s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.60s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.61s Find the Any (Element at index 0)
+    t =   332.71s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.72s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.75s Tap "Everything" Icon
+    t =   332.75s     Wait for com.apple.springboard to idle
+    t =   332.75s     Find the "Everything" Icon
+    t =   332.85s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.86s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.87s     Check for interrupting elements affecting "Everything" Icon
+    t =   332.96s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.97s Ignoring failure to get hierarchy for remote element in process 16912 (Error getting main window kAXErrorServerNotFound)
+    t =   332.98s     Synthesize event
+    t =   333.32s     Wait for com.apple.springboard to idle
+    t =   334.51s Waiting 60.0s for Any (First Match) to exist
+    t =   335.59s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   335.59s         Checking existence of `Any (First Match)`
+    t =   338.17s Tear Down
+Test Case '-[HomeScreen.WidgetTests testWidget]' passed (338.602 seconds).
+Test Suite 'WidgetTests' passed at 2027-01-01 11:46:47.324.
+	 Executed 1 test, with 0 failures (0 unexpected) in 338.602 (338.608) seconds
+Test Suite 'HomeScreen.xctest' passed at 2027-01-01 11:46:47.325.
+	 Executed 1 test, with 0 failures (0 unexpected) in 338.602 (338.610) seconds
+Test Suite 'All tests' passed at 2027-01-01 11:46:47.325.
+	 Executed 1 test, with 0 failures (0 unexpected) in 338.602 (338.616) seconds
+2027-01-01 11:46:49.647 xcodebuild[15410:50532] [MT] IDETestOperationsObserverDebug: 362.295 elapsed -- Testing started completed.
+2027-01-01 11:46:49.648 xcodebuild[15410:50532] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-01 11:46:49.648 xcodebuild[15410:50532] [MT] IDETestOperationsObserverDebug: 362.295 sec, +362.295 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/home-screen/Logs/Test/Test-HomeScreen-2027.01.01_11-40-40-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
