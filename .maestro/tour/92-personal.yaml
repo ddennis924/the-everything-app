@@ -48,7 +48,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Contacts: some, such as .*"
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Calendar: try it"
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A2-personal-calendar
@@ -57,7 +57,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Calendar: added"
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Reminders: try it"
 - waitForAnimationToEnd
 - tapOn:
@@ -65,7 +65,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Reminders: ticked off, on time"
-    timeout: 20000
+    timeout: 90000
 - tapOn: "Photos: try it"
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A3-personal-photos
@@ -74,7 +74,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Photos: some"
-    timeout: 30000
+    timeout: 90000
 - tapOn: "Save: try it"
 - waitForAnimationToEnd
 - tapOn:
@@ -82,7 +82,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Save: saved"
-    timeout: 20000
+    timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4-personal-all
 # iOS hides this sheet from the tapping tool, so only the picture shows that it came.

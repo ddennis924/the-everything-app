@@ -5,7 +5,7 @@ import { join } from 'node:path'
 /** A page that uses everything in src/kit/personal.ts once. */
 const PERSONAL = `import { useState } from 'react'
 import { Image, Pressable, Text } from 'react-native'
-import { addPlan, addTodo, finishTodo, isItYou, latestPhotos, people, plans, savePhoto, todos } from '../../kit/personal'
+import { addPlan, addTodo, finishTodo, isItYou, latestPhotos, mayUse, people, plans, savePhoto, todos } from '../../kit/personal'
 import { useColors } from '../../kit/theme'
 import { Screen } from '../../kit/ui'
 
@@ -26,7 +26,11 @@ export default function Page() {
     Save: async () => (await savePhoto(photo) ? 'saved' : 'no'),
     'Face ID': async () => (await isItYou('Show your plants') ? 'you' : 'not you'),
   }
-  const go = (what: string) => void does[what]().then((t) => t, (e: Error) => \`failed, \${e.message}\`).then((t) => setSaid((s) => ({ ...s, [what]: t })))
+  const go = (what: string) => {
+    // When something never answers, this says whether iOS has given its permission by then.
+    const late = setTimeout(() => void mayUse(what === 'Reminders' ? 'reminders' : 'calendar').then((may) => setSaid((s) => ({ ...s, [what]: \`waiting, \${may}\` }))), 20_000)
+    void does[what]().then((t) => t, (e: Error) => \`failed, \${e.message}\`).then((t) => { clearTimeout(late); setSaid((s) => ({ ...s, [what]: t })) })
+  }
   return (
     <Screen>
       {Object.keys(does).map((what) => (

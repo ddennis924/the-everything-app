@@ -30,9 +30,12 @@ appId: app.everything.q7m4x2
     when:
       notVisible: Paid from.*
     commands:
-      - scrollUntilVisible:
-          element: Something else
-          timeout: 60000
+      # It counts as visible there, so scrolling to it does nothing. A pull down brings it out.
+      - swipe:
+          start: 50%,45%
+          end: 50%,65%
+          duration: 600
+      - waitForAnimationToEnd
       - tapOn: Something else
 - assertVisible: Paid from.*
 - takeScreenshot: pictures/07-question
