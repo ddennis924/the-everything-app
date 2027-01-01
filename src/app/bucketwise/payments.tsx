@@ -39,7 +39,8 @@ export default function PaymentsScreen() {
         )}
       />
       <Stack.Screen options={{ title: 'All payments', headerBackButtonDisplayMode: 'minimal' }} />
-      <Stack.SearchBar placeholder="Search payments" autoCapitalize="none" hideWhenScrolling={false} onChangeText={(e) => setTyped(e.nativeEvent.text)} onCancelButtonPress={() => setTyped('')} />
+      {/* The title bar stays while you search. Without it, iOS slides the list up behind the clock. */}
+      <Stack.SearchBar placeholder="Search payments" autoCapitalize="none" hideWhenScrolling={false} hideNavigationBar={false} onChangeText={(e) => setTyped(e.nativeEvent.text)} onCancelButtonPress={() => setTyped('')} />
     </>
   )
 }
