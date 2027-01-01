@@ -42,7 +42,7 @@ export default function PaymentsScreen() {
         ListHeaderComponent={<Body small soft style={s.count}>{typed.trim() ? `${plural(found.length, 'payment')} found` : `${plural(found.length, 'payment')} from all your accounts`}</Body>}
         renderSectionHeader={({ section }) => <DayLine day={section.day} />}
         renderItem={({ item, index, section }) => (
-          <View style={[s.card, { backgroundColor: c.card }, index === 0 && s.top, index === section.data.length - 1 && s.bottom]}>
+          <View style={[s.card, { backgroundColor: c.card }, index === 0 && s.top, index === section.day.list.length - 1 && s.bottom]}>
             {index > 0 && <View style={[s.line, { backgroundColor: c.line }]} />}
             <Payment t={item} places={places} />
           </View>
