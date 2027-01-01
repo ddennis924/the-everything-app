@@ -30,7 +30,7 @@ export function builder(req, socket) {
       if (photos.length) return state.say('claude', `I see ${photos.length} photo.`, send)
       if (/^ask me/i.test(text)) return state.say('claude', 'Which color?', send, { options: ['Green', 'Blue'] })
       if (text === 'Green') return state.say('claude', 'Green it is.', send)
-      const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : 'words'
+      const next = /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : 'words'
       send({ type: 'busy', folder, busy: text === 'Add a counter.' ? 'Thinking' : 'Changing the screen' })
       // What was said out loud goes slower, so the pictures show each moment of it.
       const slow = text === 'Add a counter.' ? 4 : 1

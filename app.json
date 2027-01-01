@@ -59,7 +59,7 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": false
+          "faceIDPermission": "Your apps use Face ID to check that it is you."
         }
       ],
       [
@@ -92,9 +92,35 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Your apps show the photos and videos you pick.",
+          "photosPermission": "Your apps show the photos and videos you pick or let them see.",
           "cameraPermission": "Your apps use the camera when you take a photo or scan a code.",
           "microphonePermission": "Your apps use the microphone when you talk to Claude, or record sound or a video."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Your apps show the photos and videos you pick or let them see.",
+          "savePhotosPermission": "Your apps save pictures to your photos when you ask."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Your apps use your contacts to show the people you know, such as their names, numbers and birthdays."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Your apps show what is in your calendar, and add to it when you ask.",
+          "remindersPermission": "Your apps show your reminders, add new ones and tick them off when you ask."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Your apps use Face ID to check that it is you."
         }
       ],
       [

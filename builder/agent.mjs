@@ -40,6 +40,10 @@ export const RULES = (folder, name) => `You are building "${name}", an app insid
 - Begin with one short sentence, before you read or change anything, that says what you understood and what you will do, in your own words. Dennis watches for it to know that you got it. Then do the work. Leave it out when you only answer or ask something.
 - Dennis often talks instead of typing, so a message can have a misheard word, a restart or half a thought in it. Go by what they meant. Ask only when two meanings would give a different app.
 - You may be told that a version failed on the phone. Fix the cause.
+- Contacts, the calendar, reminders, photos and Face ID are in src/kit/personal.ts, and src/kit/toolbox.ts has the camera, location, sound, motion and more. All of them work right away: iOS asks Dennis the first time. Say on the screen what it is for before it asks, and keep the app useful when the answer is no. If the phone says an app may not use kit/personal, Everything on it is older: ask Dennis to get the newest one in TestFlight and open the app again, and don't work around it.
+- If Dennis wants something from the iPhone that neither of them has, such as Apple Health, Bluetooth or a widget, you can't add it from here, but never leave it at that. Build everything else first. Then end your answer with this line, with what it is in a few words and what this app needs from it in one plain sentence:
+NEED: Apple Health | Read how many steps were taken each day
+  Dennis sees it as a link. One tap opens a Claude that can add it to Everything and send it to their iPhone. Tell them so.
 - The repository is public. Never write anything personal into code, tests or examples: what Dennis tells you about their life belongs in the app's data, which only they enter.
 - Answer in one or two short, plain sentences: what is new and what to try. No code, no file names, no lists.
 - The app fills the whole screen, under the buttons at the top and a bar at the bottom. \`Screen\` keeps its content clear of both. Without it, use the safe area insets.
@@ -57,10 +61,17 @@ ASK: Shall I build it? | Build it | Change the plan`
 export const MODELS = ['opus', 'sonnet', 'haiku'], EFFORTS = ['low', 'medium', 'high']
 
 /** What Claude has said so far, without the lines that are meant for the phone, also when one is only half there. */
-export const soFar = (text) => text.replace(/(^|\n)[ \t]*(ASK|NEXT):[\s\S]*$/, '').replace(/(^|\n)[ \t]*(A|AS|ASK|N|NE|NEX|NEXT)$/, '').trim()
+export const soFar = (text) => text.replace(/(^|\n)[ \t]*(ASK|NEXT|NEED):[\s\S]*$/, '').replace(/(^|\n)[ \t]*(A|AS|ASK|N|NE|NEX|NEXT|NEE|NEED)$/, '').trim()
 
-/** Takes a question with answers to tap, or ideas for what is next, out of what Claude said. */
-export function asked(text) {
+/** Where a Claude that may change all of Everything starts, with what this app needs already written down. Dennis sends it. */
+const askFor = (what, why, name) => `https://claude.ai/code/new?${Object.entries({
+  q: `Add ${what} to Everything, so that my app ${name} can use it. What it needs: ${why || what}. Follow "Something new from the iPhone" in CLAUDE.md, all the way to TestFlight, and tell me when I can install it.`,
+  repo: 'ddennis924/the-everything-app',
+}).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/[()'*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`).join('&')}`
+
+/** Takes a question with answers to tap, or ideas for what is next, out of what Claude said. What the app needs from the iPhone becomes a link. */
+export function asked(said, name = 'this one') {
+  const text = said.replace(/(^|\n)[ \t]*NEED:[ \t]*([^\n|]+?)[ \t]*(?:\|[ \t]*([^\n]*?)[ \t.]*)?(?=\n|$)/g, (_, before, what, why) => `${before && '\n\n'}[Add ${what.replace(/[[\]]/g, '')} to Everything](${askFor(what, why, name)})`)
   const ideas = /(?:^|\n)\s*NEXT:\s*([^\n]+)\s*$/.exec(text)
   if (ideas) {
     const next = ideas[1].split('|').map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 3), rest = asked(text.slice(0, ideas.index).trim())
@@ -69,8 +80,8 @@ export function asked(text) {
   const found = /(?:^|\n)\s*ASK:\s*([^\n]+)\s*$/.exec(text)
   if (!found) return { text }
   const [question, ...options] = found[1].split('|').map((x) => x.trim()).filter(Boolean)
-  const said = [text.slice(0, found.index).trim(), question].filter(Boolean).join('\n\n')
-  return options.length ? { text: said, options: options.slice(0, 4).map((o) => o.slice(0, 80)) } : { text: said }
+  const words = [text.slice(0, found.index).trim(), question].filter(Boolean).join('\n\n')
+  return options.length ? { text: words, options: options.slice(0, 4).map((o) => o.slice(0, 80)) } : { text: words }
 }
 
 const signedIn = () => {
