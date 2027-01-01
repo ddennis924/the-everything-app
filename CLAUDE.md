@@ -100,6 +100,7 @@ And:
 - Look at the pictures yourself. A passing tour can still show an ugly page.
 - **Never send a version to TestFlight before its simulator tour passes.** One sent early had fields you couldn't type amounts in.
 - The tour's phone has Reduce Motion on, so it can't show how something moves. After a change to a movement, run the part `film` (the builder), `film-month` or `film-sort` (Bucketwise) too, and look at the film of that name in `light/` frame by frame. The file of the same name in `.maestro/` says what is filmed.
+- A widget on the Home Screen is tried by the part `widget` (`.maestro/widget.sh`), which isn't in the tour. Run it after a change to `onHome.tsx`, `widgetData.ts` or the native widget.
 - A step that fails in the tour is often about timing. Look at its picture before you change the app.
 - A browser is good for a quick look with `npx expo start --web`. It doesn't show glass, haptics or real keyboards.
 

@@ -1,0 +1,142 @@
+Orbit's Home Screen widget, approved by the owner. Orbit is being changed in the Builder, so its Claude adds this there: asking for it in Orbit's chat is enough. Delete this file once Orbit with the widget is kept.
+
+diff --git a/src/apps/everything/Page.tsx b/src/apps/everything/Page.tsx
+index c85f9e4..8eaffa1 100644
+--- a/src/apps/everything/Page.tsx
++++ b/src/apps/everything/Page.tsx
+@@ -10,6 +10,7 @@ import { thump, tick } from '../../kit/feel'
+ import { useStore } from '../../kit/store'
+ import { Glyph } from '../../kit/ui'
+ import { useToday } from '../../kit/useToday'
++import { useTap } from '../../kit/widgets'
+ import { Ahead } from './Ahead'
+ import { Blob, BOX, Me, type Handle } from './Blob'
+ import { FriendCard, NameCard, story, StrangerCard } from './Cards'
+@@ -93,6 +94,8 @@ export default function Page() {
+     const sub = AppState.addEventListener('change', (state) => { if (state === 'active' && isDue(store.get(), dayToAsk(today(), new Date().getHours()))) { setOpen(null); setAsking(true) } })
+     return () => sub.remove()
+   }, [])
++  // A tap on the widget asks, also when you answered already.
++  useTap('everything', () => { setOpen(null); setAsking(true) })
+   const marksOf = (f: Friend) => (asking ? real(f).filter((x) => x.day === askFor).map((x) => x.kind) : [])
+   const answer = (id: number) => {
+     const f = d.friends.find((x) => x.id === id)!, on = marksOf(f).includes(kind)
+diff --git a/src/apps/everything/app.ts b/src/apps/everything/app.ts
+index 1e24f65..46398b0 100644
+--- a/src/apps/everything/app.ts
++++ b/src/apps/everything/app.ts
+@@ -3,11 +3,13 @@ import { fresh, rules } from './ai'
+ import about from './app.json'
+ import { arrive, skip, type Data } from './core'
+ import { store } from './store'
++import { widgets } from './widgets'
+ 
+ export const everything = {
+   ...(about as Pick<App, 'name' | 'folder' | 'symbol' | 'color' | 'open'>),
+   ...rules,
+   store,
++  widgets,
+   apart: [],
+   // Whoever has the address can read the calendar, and friends' numbers are theirs.
+   leaveOut: ['link', 'reach'],
+diff --git a/src/apps/everything/widgets.test.ts b/src/apps/everything/widgets.test.ts
+new file mode 100644
+index 0000000..5d16027
+--- /dev/null
++++ b/src/apps/everything/widgets.test.ts
+@@ -0,0 +1,31 @@
++import { expect, it } from 'vitest'
++import { clean } from '../../kit/widgetData'
++import { addFriend, empty, type Data } from './core'
++import { widgets } from './widgets'
++
++const day = '2027-02-01', noon = new Date(2027, 1, 1, 12), evening = new Date(2027, 1, 1, 18)
++const many = (n: number): Data => Array.from({ length: n }, (_, i) => i).reduce((d, i) => addFriend(d, `Friend ${i}`, 0.9 - i * 0.1, i * 1.3, day), { ...empty, asked: day })
++const drawn = (d: Data, at = noon, size: 'small' | 'medium' = 'small') => clean(widgets.closest.draw(d, at, { size, w: size === 'small' ? 158 : 338, h: 158 })!)
++
++it('shows the closest friends, however many there are', () => {
++  for (const size of ['small', 'medium'] as const) for (const n of [0, 1, 2, 3, 5, 8, 30]) expect(JSON.stringify(drawn(many(n), noon, size))).not.toContain('null')
++  expect(drawn(many(8)).says).toBe('Closest to you: Friend 0, Friend 1, Friend 2, Friend 3.')
++})
++it('asks from five, until you answered', () => {
++  expect(drawn({ ...many(3), asked: '2027-01-31' }).says).not.toContain('Who did you')
++  expect(drawn({ ...many(3), asked: '2027-01-31' }, evening).says).toContain('Who did you talk to today?')
++  expect(drawn(many(3), evening).says).not.toContain('Who did you')
++  expect(drawn(many(3)).tap).toBe('question')
++})
++it('keeps everyone inside the widget and off each other', () => {
++  for (const [size, w] of [['small', 158], ['medium', 338]] as const) for (const n of [1, 2, 3, 4, 5, 6]) {
++    const show = drawn(many(n), noon, size).show as unknown as { layers: { shape?: string; w: number; at: [number, number] }[] }
++    const big = show.layers.filter((p) => p.shape === 'circle' && p.w > 20)
++    expect(big).toHaveLength(Math.min(n, size === 'small' ? 4 : 6) + 1)
++    for (const [i, a] of big.entries()) {
++      expect(Math.abs(a.at[0]) + a.w / 2).toBeLessThan(w / 2)
++      expect(Math.abs(a.at[1]) + a.w / 2).toBeLessThan(79)
++      for (const b of big.slice(i + 1)) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])).toBeGreaterThan((a.w + b.w) / 2)
++    }
++  }
++})
+diff --git a/src/apps/everything/widgets.ts b/src/apps/everything/widgets.ts
+new file mode 100644
+index 0000000..e5e1745
+--- /dev/null
++++ b/src/apps/everything/widgets.ts
+@@ -0,0 +1,58 @@
++import type { Piece, Widgets } from '../../kit/widgets'
++import { today } from '../../kit/date'
++import { closeness, dayToAsk, type Data, type Friend } from './core'
++
++// Orbit on the Home Screen: you in the middle, and the friends closest to you now. A tap opens the question of the day.
++
++const FRIENDS = ['#ff7d69', '#ffb443', '#5fcd8d', '#80a5ff', '#f88fc1', '#3ac6d0', '#ba99ff', '#f0d040'], INK = '#20143a'
++const SKY = ['#e2ebf1', '#150f22'] as const, TEXT = ['#20143a', '#f6eeff'] as const, ME_COLOR = ['#20143a', '#fff1dc'] as const, EYE = ['#e2ebf1', '#20143a'] as const
++
++const eyes = (x: number, y: number, r: number, color: typeof EYE | string): Piece[] => [-0.3, 0.3].map((side) => ({ shape: 'box', color, round: r * 0.12, w: r * 0.24, h: r * 0.4, at: [x + side * r, y] }))
++
++/** The same order around you as in the app, with even gaps, so that nobody covers anyone in so little room. */
++function around(friends: Friend[]): Map<number, number> {
++  const turn = 2 * Math.PI, of = (a: number) => ((a % turn) + turn) % turn, n = friends.length
++  const sorted = [...friends].sort((a, b) => of(a.angle) - of(b.angle)), at = (i: number) => (turn * (i % n)) / n + (n % 4 ? 0 : Math.PI / n)
++  const off = (shift: number) => sorted.reduce((sum, f, i) => sum + 1 - Math.cos(f.angle - at(i + shift)), 0)
++  const best = sorted.map((_, i) => i).reduce((a, b) => (off(b) < off(a) ? b : a), 0)
++  return new Map(sorted.map((f, i) => [f.id, at(i + best)]))
++}
++
++/** The map in a box of w by h. Closer is bigger and nearer, next to the others that are shown. */
++function map(friends: Friend[], day: string, w: number, h: number, names: boolean): Piece {
++  const close = friends.map((f) => closeness(f, day)), most = Math.max(...close), least = Math.min(...close), turned = around(friends)
++  const ties: Piece[] = [], bodies: Piece[] = [], me = Math.min(w, h) * 0.135, wide = w / 2 - (names ? 30 : 24), high = h / 2 - (names ? 29 : 24)
++  for (const [i, f] of friends.entries()) {
++    const near = most > least ? (close[i] - least) / (most - least) : 1, r = Math.min(w, h) * (0.095 + 0.04 * near), angle = turned.get(f.id)!, color = FRIENDS[f.color % FRIENDS.length]
++    const edge = Math.hypot(Math.cos(angle) * wide, Math.sin(angle) * high), far = Math.max(me + r + 7, edge * (1 - 0.2 * near)), x = (Math.cos(angle) * wide * far) / edge, y = (Math.sin(angle) * high * far) / edge
++    // Small dots from you to them. They get thinner as a friend drifts away.
++    const free = far - me - r, dots = Math.max(1, Math.round(free / 7)), size = 2 + 2.6 * near
++    for (let n = 1; n <= dots; n++) { const at = (me + (free * n) / (dots + 1)) / far; ties.push({ shape: 'circle', color: n * 2 <= dots ? ME_COLOR : color, w: size, h: size, at: [x * at, y * at] }) }
++    bodies.push({ shape: 'circle', color, w: r * 2, h: r * 2, at: [x, y] }, ...eyes(x - (x / far) * r * 0.25, y - (y / far) * r * 0.25, r, INK))
++    if (names) bodies.push({ text: f.name, size: 11, weight: 'bold', font: 'rounded', color: TEXT, at: [x, y + (y < -9 ? -1 : 1) * (r + 8)] })
++  }
++  return { layers: [...ties, ...bodies, { shape: 'circle', color: ME_COLOR, w: me * 2, h: me * 2, at: [0, 0] }, ...eyes(0, 0, me, EYE)], w, h }
++}
++
++export const widgets: Widgets<Data> = {
++  closest: {
++    name: 'Closest friends',
++    // From five in the afternoon the question is about today.
++    hours: [17],
++    draw: (d, at, { size, w, h }) => {
++      if (size !== 'small' && size !== 'medium') return null
++      const day = today(at), about = dayToAsk(day, at.getHours()), asks = d.hour !== null && d.friends.length > 0 && d.asked < about
++      const near = [...d.friends].sort((a, b) => closeness(b, day) - closeness(a, day)).slice(0, size === 'small' ? 4 : asks ? 4 : 6)
++      const when = about === day ? 'today' : 'yesterday', says = `Closest to you: ${near.map((f) => f.name).join(', ') || 'nobody yet'}.${asks ? ` Who did you talk to ${when}?` : ''}`
++      const base = { says, tap: 'question', back: SKY }
++      if (!near.length) return { ...base, show: { text: 'Add your first friend', size: 15, weight: 'bold', font: 'rounded', color: TEXT, lines: 2, pad: 16 } }
++      if (size === 'small') return { ...base, show: asks
++        ? { column: [map(near, day, w, h - 38, false), { text: `Who ${when}?`, size: 13, weight: 'heavy', font: 'rounded', color: INK, w: w - 24, h: 28, fill: '#ffb443', round: 14 }, { layers: [], h: 10 }] }
++        : map(near, day, w, h, false) }
++      if (!asks) return { ...base, show: map(near, day, w, h, true) }
++      return { ...base, show: { row: [
++        { column: [{ text: `Who did you talk to ${when}?`, size: 18, weight: 'heavy', font: 'rounded', color: TEXT, lines: 3 }, { space: true }, { text: 'Answer', size: 14, weight: 'heavy', font: 'rounded', color: INK, w: 88, h: 32, fill: '#ffb443', round: 16 }], align: 'start', w: 134, h: 'full', pad: 16 },
++        map(near, day, w - 140, h, true)] } }
++    },
++  },
++}
