@@ -1,3 +1,4 @@
+light: 1-month already passed on this app, run 53254056998
 05:40:06 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
 05:40:06  > Flow parts
 05:40:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
@@ -77,6 +78,7 @@
 05:45:29   Tap on "Close"... COMPLETED
 05:45:29 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
 05:45:29 Take screenshot pictures/done-1-month... COMPLETED
+light: 2-sort already passed on this app, run 53254056998
 05:45:29 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml...
 05:45:37   Launch app "app.everything.q7m4x2"... COMPLETED
 05:45:49   Assert that "Bucketwise" is visible... COMPLETED
@@ -97,6 +99,7 @@
 05:46:47   Tap on "Close"... COMPLETED
 05:46:47 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml... COMPLETED
 05:46:47 Take screenshot pictures/done-2-sort... COMPLETED
+light: 3-plan already passed on this app, run 53254056998
 05:46:47 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml...
 05:46:54   Launch app "app.everything.q7m4x2"... COMPLETED
 05:47:05   Assert that "Bucketwise" is visible... COMPLETED
@@ -114,6 +117,7 @@
 05:47:31   Tap on "Cancel"... COMPLETED
 05:47:31 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml... COMPLETED
 05:47:31 Take screenshot pictures/done-3-plan... COMPLETED
+light: 4-accounts already passed on this app, run 53254056998
 05:47:31 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
 05:47:39   Launch app "app.everything.q7m4x2"... COMPLETED
 05:47:48   Assert that "Bucketwise" is visible... COMPLETED
@@ -135,6 +139,7 @@
 05:48:14   Tap on "Close"... COMPLETED
 05:48:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
 05:48:15 Take screenshot pictures/done-4-accounts... COMPLETED
+light: 5-link already passed on this app, run 53254056998
 05:48:15 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml...
 05:48:21   Launch app "app.everything.q7m4x2"... COMPLETED
 05:48:28   Assert that "Bucketwise" is visible... COMPLETED
@@ -155,6 +160,7 @@
 05:49:04   Assert that "Everything" is visible... COMPLETED
 05:49:04 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml... COMPLETED
 05:49:04 Take screenshot pictures/done-5-link... COMPLETED
+light: 5b-ask already passed on this app, run 53254056998
 05:49:04 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
 05:49:08   Launch app "app.everything.q7m4x2"... COMPLETED
 05:49:15   Assert that "Bucketwise" is visible... COMPLETED
@@ -218,6 +224,7 @@
 05:52:08   Assert that "Connect Claude" is visible... COMPLETED
 05:52:08 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
 05:52:09 Take screenshot pictures/done-5b-ask... COMPLETED
+light: 6-save already passed on this app, run 53254056998
 05:52:09 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml...
 05:52:17   Launch app "app.everything.q7m4x2"... COMPLETED
 05:52:28   Assert that "Bucketwise" is visible... COMPLETED
@@ -300,6 +307,7 @@
 05:56:09   Assert that "More for Bike" is not visible... COMPLETED
 05:56:09 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml... COMPLETED
 05:56:09 Take screenshot pictures/done-6-save... COMPLETED
+light: 7-mine already passed on this app, run 53254056998
 05:56:09 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml...
 05:56:19   Launch app "app.everything.q7m4x2"... COMPLETED
 05:56:31   Assert that "Bucketwise" is visible... COMPLETED
@@ -348,6 +356,7 @@
 05:58:20   Assert that "Left to save each month" is visible... COMPLETED
 05:58:20 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml... COMPLETED
 05:58:20 Take screenshot pictures/done-7-mine... COMPLETED
+light: 90-builder already passed on this app, run 53254056998
 05:58:20 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
 05:58:25   Launch app "app.everything.q7m4x2"... COMPLETED
 05:58:34   Assert that "Builder" is visible... COMPLETED
@@ -503,7 +512,7 @@
 06:02:48   Assert that "Tapped 2" is visible... COMPLETED
 06:02:48 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... COMPLETED
 06:02:48 Take screenshot pictures/done-90-builder... COMPLETED
-light: the tool stopped during 91-voice, so it starts once more
+light: 91-voice already passed on this app, run 53254056998
 06:05:53 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
 06:05:53  > Flow parts
 06:05:53 Run flow when "Open in .*" is visible...
@@ -578,74 +587,7 @@ light: the tool stopped during 91-voice, so it starts once more
 06:08:48   Assert that "Talk to Claude" is visible... COMPLETED
 06:08:48 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml... COMPLETED
 06:08:48 Take screenshot pictures/done-91-voice... COMPLETED
-06:08:48 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
-06:09:07   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-06:09:18   Assert that "Builder" is visible... COMPLETED
-06:09:20   Wait for animation to end... COMPLETED
-06:09:24   Tap on "Builder"... COMPLETED
-06:09:24   Assert that "Connect your server" is visible... COMPLETED
-06:09:27   Tap on "Connect your server"... COMPLETED
-06:09:29   Tap on "Code"... COMPLETED
-06:09:34   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-06:09:37   Tap on "Connect"... COMPLETED
-06:09:42   Assert that "Connected" is visible... COMPLETED
-06:09:45   Tap on "Close"... COMPLETED
-06:09:49   Tap on "What should it do\?.*"... COMPLETED
-06:09:51   Input text Use my things... COMPLETED
-06:09:51   Assert that ".*Use my things.*" is visible... COMPLETED
-06:09:56   Tap on "Send"... COMPLETED
-06:09:57   Assert that "Contacts: try it" is visible... COMPLETED
-06:09:58   Wait for animation to end... COMPLETED
-06:10:01   Tap on "Contacts: try it"... COMPLETED
-06:10:03   Assert that "Continue|Contacts: some, such as .*" is visible... COMPLETED
-06:10:04   Wait for animation to end... COMPLETED
-06:10:05   Take screenshot pictures/A0-personal-contacts... COMPLETED
-06:10:07   Tap on (Optional) "Continue"... COMPLETED
-06:10:12   Assert that "Share All.*|Allow Full Access|Contacts: some, such as .*" is visible... COMPLETED
-06:10:14   Wait for animation to end... COMPLETED
-06:10:14   Take screenshot pictures/A1-personal-contacts-which... COMPLETED
-06:10:16   Tap on (Optional) "Share All.*|Allow Full Access"... COMPLETED
-06:10:17   Assert that "Contacts: some, such as .*" is visible... COMPLETED
-06:10:18   Tap on "Calendar: try it"... COMPLETED
-06:10:22   Assert that "Allow Full Access|Calendar: added" is visible... COMPLETED
-06:10:23   Wait for animation to end... COMPLETED
-06:10:24   Take screenshot pictures/A2-personal-calendar... COMPLETED
-06:10:27   Tap on (Optional) "Allow Full Access"... COMPLETED
-06:10:27   Assert that "Calendar: added" is visible... COMPLETED
-06:10:30   Tap on "Reminders: try it"... COMPLETED
-06:10:31   Wait for animation to end... COMPLETED
-06:10:32   Assert that "Allow Full Access|Allow|Reminders: ticked off, on time" is visible... COMPLETED
-06:10:34   Tap on (Optional) "Allow Full Access|Allow"... COMPLETED
-06:10:35   Assert that "Reminders: ticked off, on time" is visible... COMPLETED
-06:10:37   Tap on "Photos: try it"... COMPLETED
-06:10:40   Assert that "Allow Full Access|Photos: some" is visible... COMPLETED
-06:10:41   Wait for animation to end... COMPLETED
-06:10:41   Take screenshot pictures/A3-personal-photos... COMPLETED
-06:10:45   Tap on (Optional) "Allow Full Access"... COMPLETED
-06:10:45   Assert that "Photos: some" is visible... COMPLETED
-06:10:48   Tap on "Save: try it"... COMPLETED
-06:10:50   Wait for animation to end... COMPLETED
-06:10:51   Assert that "Allow|Save: saved" is visible... COMPLETED
-06:10:59   Tap on (Optional) "Allow"... WARNED
-06:11:00   Assert that "Save: saved" is visible... COMPLETED
-06:11:07   Wait for animation to end... COMPLETED
-06:11:07   Take screenshot pictures/A4-personal-all... COMPLETED
-06:11:09   Tap on "Health: try it"... COMPLETED
-06:14:11   Assert that "Turn On All|Health: 250 ml" is visible... FAILED
-06:14:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... FAILED
-06:14:35 
-06:14:35 Assertion is false: "Turn On All|Health: 250 ml" is visible
-06:14:35 
-06:14:35 Assertion '"Turn On All|Health: 250 ml" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-06:14:35 
-06:14:35 Possible causes:
-06:14:35 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-06:14:35 - Element may be temporarily unavailable due to loading state
-06:14:35 - This could be a real regression that needs to be addressed
-06:14:35 
-06:14:35 ==== Debug output (logs & screenshots) ====
-06:14:35 
-06:14:35 /Users/runner/.maestro/tests/2027-01-02_060447
+light: 93-pages already passed on this app, run 53254056998
 06:15:14 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
 06:15:14  > Flow parts
 06:15:15 Run flow when "Open in .*" is visible...
@@ -733,6 +675,7 @@ light: the tool stopped during 91-voice, so it starts once more
 06:17:46   Take screenshot pictures/B8-pages-left... COMPLETED
 06:17:46 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml... COMPLETED
 06:17:46 Take screenshot pictures/done-93-pages... COMPLETED
+light: 94-allowed already passed on this app, run 53254056998
 06:17:46 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml...
 06:18:00   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 06:18:09   Assert that "Bucketwise" is visible... COMPLETED
@@ -792,6 +735,7 @@ light: the tool stopped during 91-voice, so it starts once more
 06:24:10   Take screenshot pictures/E7-settings... COMPLETED
 06:24:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml... COMPLETED
 06:24:10 Take screenshot pictures/done-94-allowed... COMPLETED
+light: 95-many already passed on this app, run 53254056998
 06:24:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml...
 06:24:26   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 06:24:40   Assert that "Builder" is visible... COMPLETED
@@ -874,3 +818,91 @@ light: the tool stopped during 91-voice, so it starts once more
 06:29:20   Take screenshot pictures/C8-many-home... COMPLETED
 06:29:20 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml... COMPLETED
 06:29:20 Take screenshot pictures/done-95-many... COMPLETED
+06:52:10 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:52:10  > Flow parts
+06:52:12 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+06:52:51   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+06:53:12   Assert that "Bucketwise" is visible... COMPLETED
+06:53:18   Tap on "Bucketwise"... COMPLETED
+06:53:19   Assert that (Optional) "See an example first" is visible... COMPLETED
+06:53:19   Run flow when "Ask or change anything" is visible...
+06:53:26   Run flow when "Ask or change anything" is visible... SKIPPED
+06:53:26   Assert that "See an example first" is visible... COMPLETED
+06:53:29   Wait for animation to end... COMPLETED
+06:53:31   Tap on "See an example first"... COMPLETED
+06:53:34   Assert that "Net savings.*" is visible... COMPLETED
+06:53:34 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+06:53:34 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
+06:54:10   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+06:54:21   Assert that "Builder" is visible... COMPLETED
+06:54:26   Wait for animation to end... COMPLETED
+06:54:30   Tap on "Builder"... COMPLETED
+06:54:30   Assert that "Connect your server" is visible... COMPLETED
+06:54:33   Tap on "Connect your server"... COMPLETED
+06:54:36   Tap on "Code"... COMPLETED
+06:54:42   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+06:54:44   Tap on "Connect"... COMPLETED
+06:54:48   Assert that "Connected" is visible... COMPLETED
+06:54:50   Tap on "Close"... COMPLETED
+06:54:54   Tap on "What should it do\?.*"... COMPLETED
+06:54:58   Input text Use my things... COMPLETED
+06:55:01   Assert that ".*Use my things.*" is visible... COMPLETED
+06:55:11   Tap on "Send"... COMPLETED
+06:55:12   Assert that "Contacts: try it" is visible... COMPLETED
+06:55:17   Wait for animation to end... COMPLETED
+06:55:19   Tap on "Contacts: try it"... COMPLETED
+06:55:22   Assert that "Continue|Contacts: some, such as .*" is visible... COMPLETED
+06:55:23   Wait for animation to end... COMPLETED
+06:55:24   Take screenshot pictures/A0-personal-contacts... COMPLETED
+06:55:25   Tap on (Optional) "Continue"... COMPLETED
+06:55:33   Assert that "Share All.*|Allow Full Access|Contacts: some, such as .*" is visible... COMPLETED
+06:55:35   Wait for animation to end... COMPLETED
+06:55:36   Take screenshot pictures/A1-personal-contacts-which... COMPLETED
+06:55:38   Tap on (Optional) "Share All.*|Allow Full Access"... COMPLETED
+06:55:39   Assert that "Contacts: some, such as .*" is visible... COMPLETED
+06:55:40   Tap on "Calendar: try it"... COMPLETED
+06:55:43   Assert that "Allow Full Access|Calendar: added" is visible... COMPLETED
+06:55:45   Wait for animation to end... COMPLETED
+06:55:45   Take screenshot pictures/A2-personal-calendar... COMPLETED
+06:55:50   Tap on (Optional) "Allow Full Access"... COMPLETED
+06:55:50   Assert that "Calendar: added" is visible... COMPLETED
+06:55:52   Tap on "Reminders: try it"... COMPLETED
+06:55:56   Wait for animation to end... COMPLETED
+06:55:57   Assert that "Allow Full Access|Allow|Reminders: ticked off, on time" is visible... COMPLETED
+06:56:00   Tap on (Optional) "Allow Full Access|Allow"... COMPLETED
+06:56:01   Assert that "Reminders: ticked off, on time" is visible... COMPLETED
+06:56:04   Tap on "Photos: try it"... COMPLETED
+06:56:07   Assert that "Allow Full Access|Photos: some" is visible... COMPLETED
+06:56:09   Wait for animation to end... COMPLETED
+06:56:10   Take screenshot pictures/A3-personal-photos... COMPLETED
+06:56:13   Tap on (Optional) "Allow Full Access"... COMPLETED
+06:56:13   Assert that "Photos: some" is visible... COMPLETED
+06:56:15   Tap on "Save: try it"... COMPLETED
+06:56:20   Wait for animation to end... COMPLETED
+06:56:20   Assert that "Allow|Save: saved" is visible... COMPLETED
+06:56:30   Tap on (Optional) "Allow"... WARNED
+06:56:31   Assert that "Save: saved" is visible... COMPLETED
+06:56:32   Wait for animation to end... COMPLETED
+06:56:32   Take screenshot pictures/A4-personal-all... COMPLETED
+06:56:35   Tap on "Health: try it"... COMPLETED
+06:56:53   Assert that (Optional) "Turn On All" is visible... COMPLETED
+06:56:53   Run flow when "Health: try it" is visible and "Turn On All" is not visible...
+06:56:55   Run flow when "Health: try it" is visible and "Turn On All" is not visible... SKIPPED
+06:56:56   Assert that "Turn On All|Health: (250|500) ml" is visible... COMPLETED
+06:57:01   Wait for animation to end... COMPLETED
+06:57:02   Take screenshot pictures/A4a-personal-health... COMPLETED
+06:57:04   Tap on (Optional) "Turn On All"... COMPLETED
+06:57:05   Assert that "Allow|Health: (250|500) ml" is visible... COMPLETED
+06:57:08   Tap on (Optional) "Allow"... COMPLETED
+06:57:09   Assert that "Health: (250|500) ml" is visible... COMPLETED
+06:57:11   Tap on "Alarm: try it"... COMPLETED
+06:57:12   Assert that "Allow|Alarm: set" is visible... COMPLETED
+06:57:14   Wait for animation to end... COMPLETED
+06:57:14   Take screenshot pictures/A4b-personal-alarm... COMPLETED
+06:57:16   Tap on (Optional) "Allow"... COMPLETED
+06:57:17   Assert that "Alarm: set" is visible... COMPLETED
+06:57:19   Tap on "Face ID: try it"... COMPLETED
+06:57:25   Wait for animation to end... COMPLETED
+06:57:25   Take screenshot pictures/A5-personal-passcode... COMPLETED
+06:57:25 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... COMPLETED
+06:57:26 Take screenshot pictures/done-92-personal... COMPLETED
