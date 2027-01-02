@@ -9,7 +9,7 @@ appId: app.everything.q7m4x2
     permissions: { all: unset }
 - extendedWaitUntil:
     visible: Builder
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - tapOn:
     text: Builder
@@ -35,11 +35,11 @@ appId: app.everything.q7m4x2
     visible: "Contacts: try it"
     timeout: 30000
 - waitForAnimationToEnd
-# On a slow Mac the question comes late, so each one is waited for before the tap.
+# On a simulated iPhone that just started, the calendar can take over a minute to ask, so each question is waited for before the tap.
 - tapOn: "Contacts: try it"
 - extendedWaitUntil:
     visible: "Continue|Contacts: some, such as .*"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A0-personal-contacts
 - tapOn:
@@ -47,7 +47,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Share All.*|Allow Full Access|Contacts: some, such as .*"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A1-personal-contacts-which
 - tapOn:
@@ -59,7 +59,7 @@ appId: app.everything.q7m4x2
 - tapOn: "Calendar: try it"
 - extendedWaitUntil:
     visible: "Allow Full Access|Calendar: added"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A2-personal-calendar
 - tapOn:
@@ -72,7 +72,7 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Allow Full Access|Allow|Reminders: ticked off, on time"
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     text: Allow Full Access|Allow
     optional: true
@@ -82,7 +82,7 @@ appId: app.everything.q7m4x2
 - tapOn: "Photos: try it"
 - extendedWaitUntil:
     visible: "Allow Full Access|Photos: some"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A3-personal-photos
 - tapOn:
@@ -95,7 +95,7 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: "Allow|Save: saved"
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     text: Allow
     optional: true
@@ -107,7 +107,7 @@ appId: app.everything.q7m4x2
 - tapOn: "Health: try it"
 - extendedWaitUntil:
     visible: "Turn On All|Health: 250 ml"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4a-personal-health
 - tapOn:
@@ -115,7 +115,7 @@ appId: app.everything.q7m4x2
     optional: true
 - extendedWaitUntil:
     visible: "Allow|Health: 250 ml"
-    timeout: 60000
+    timeout: 180000
 - tapOn:
     text: Allow
     optional: true
@@ -125,7 +125,7 @@ appId: app.everything.q7m4x2
 - tapOn: "Alarm: try it"
 - extendedWaitUntil:
     visible: "Allow|Alarm: set"
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4b-personal-alarm
 - tapOn:
