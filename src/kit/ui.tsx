@@ -127,8 +127,8 @@ export function Screen({
 
 /** A piece of the iPhone's own glass that holds something you type in or tap. The same rule as below: never fade it. */
 export function GlassBox({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const c = useColors()
-  if (isLiquidGlassAvailable()) return <GlassView isInteractive style={style}>{children}</GlassView>
+  const c = useColors(), night = useDark()
+  if (isLiquidGlassAvailable()) return <GlassView isInteractive colorScheme={night ? 'dark' : 'light'} style={style}>{children}</GlassView>
   return <View style={[style, { backgroundColor: c.card }]}>{children}</View>
 }
 

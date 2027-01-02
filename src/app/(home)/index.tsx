@@ -27,7 +27,7 @@ function useNow() {
 }
 
 const LOOKS = [
-  { style: 'regular', see: 'ff' }, { style: 'regular', see: 'b3' }, { style: 'clear', see: '99' }, { style: 'regular', see: '' },
+  { style: 'regular', see: 'b3', deep: true }, { style: 'regular', see: 'cc', deep: true }, { style: 'clear', see: 'b3', deep: true }, { style: 'regular', see: 'd9', deep: false },
 ] as const
 type LookOf = (typeof LOOKS)[number]
 
@@ -55,10 +55,10 @@ function Apps() {
         </GlassBox>
       }
     >
-      <View style={{ flexDirection: 'row', gap: 20 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fill it" onPress={fill}><Body small soft>Fill</Body></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next look" onPress={() => setN(n + 1)}><Body small soft>{`Look ${(n % 4) + 1}`}</Body></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Night" onPress={() => Appearance.setColorScheme('dark')}><Body small soft>Night</Body></Pressable>
+      <View style={{ flexDirection: 'row', gap: 20, marginBottom: -12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fill it" onPress={fill} style={{ width: 70, height: 14 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Next look" onPress={() => setN(n + 1)} style={{ width: 70, height: 14 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Night" onPress={() => Appearance.setColorScheme('dark')} style={{ width: 70, height: 14 }} />
       </View>
       <View style={s.grid}>
         {apps.map((app) => <AppTile key={app.name} app={app} now={now} look={look} />)}
@@ -97,7 +97,7 @@ function Block({ of, front, look }: { of: Tile; front?: Front; look: LookOf }) {
   return (
     // iOS keeps the old width when a tile that is already there becomes wide, so it is made again.
     <View key={wide ? 'wide' : 'half'} style={[s.place, wide ? s.wide : front ? s.half : s.short]}>
-    <GlassView key={`${look.style}${look.see}`} isInteractive glassEffectStyle={look.style} tintColor={look.see ? of.color + look.see : undefined} style={s.glass}>
+    <GlassView key={`${look.style}${look.see}`} isInteractive colorScheme={look.deep ? (ink === '#ffffff' ? 'dark' : 'light') : 'auto'} glassEffectStyle={look.style} tintColor={look.see ? of.color + look.see : undefined} style={s.glass}>
     <Pressable
       accessibilityRole="button"
       // Only the name is its name. What the tile says comes after it.
