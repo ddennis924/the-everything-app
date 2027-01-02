@@ -105,8 +105,19 @@ appId: app.everything.q7m4x2
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4-personal-all
 - tapOn: "Health: try it"
+# A tap that got lost is made again.
 - extendedWaitUntil:
-    visible: "Turn On All|Health: 250 ml"
+    visible: "Turn On All"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "Health: try it"
+      notVisible: "Turn On All"
+    commands:
+      - tapOn: "Health: try it"
+- extendedWaitUntil:
+    visible: "Turn On All|Health: (250|500) ml"
     timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4a-personal-health
@@ -114,13 +125,13 @@ appId: app.everything.q7m4x2
     text: Turn On All
     optional: true
 - extendedWaitUntil:
-    visible: "Allow|Health: 250 ml"
+    visible: "Allow|Health: (250|500) ml"
     timeout: 180000
 - tapOn:
     text: Allow
     optional: true
 - extendedWaitUntil:
-    visible: "Health: 250 ml"
+    visible: "Health: (250|500) ml"
     timeout: 90000
 - tapOn: "Alarm: try it"
 - extendedWaitUntil:
