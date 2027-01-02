@@ -37,3 +37,10 @@ export const GLOW = {
 
 /** New York, the iPhone's own serif. For big numbers and the one line that opens a screen. */
 export const SERIF = Platform.select({ ios: 'ui-serif', default: 'Georgia, serif' })
+
+/** White or dark, whichever is easier to read on a color such as `#5546c8`. */
+export function inkOn(color: string): string {
+  const part = (at: number) => { const v = parseInt(color.slice(at, at + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+  const light = 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5)
+  return 1.05 / (light + 0.05) >= 4 ? '#ffffff' : dark.page
+}

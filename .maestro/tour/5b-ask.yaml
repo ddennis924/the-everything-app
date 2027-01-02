@@ -74,6 +74,21 @@ appId: app.everything.q7m4x2
     timeout: 20000
 - tapOn: Start over
 - assertVisible: Lower Food to .*
+# The sound wave on the home screen opens Ask and listens right away.
+- tapOn: Close
+- waitForAnimationToEnd
+- tapOn: All apps
+- extendedWaitUntil:
+    visible: Ask or change anything
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/39-home-tiles
+- tapOn: Talk
+- extendedWaitUntil:
+    visible: Stop listening
+    timeout: 20000
+- takeScreenshot: pictures/39-home-talk
+- tapOn: Stop listening
 - tapOn: Ask settings
 - tapOn: Remove key
 - waitForAnimationToEnd

@@ -2,6 +2,7 @@ import type { App } from '../../kit/app'
 import { fresh, rules } from './ai'
 import about from './app.json'
 import { arrive, skip, type Data } from './core'
+import { front } from './front'
 import { store } from './store'
 import { widgets } from './widgets'
 
@@ -9,6 +10,7 @@ export const everything = {
   ...(about as Pick<App, 'name' | 'folder' | 'symbol' | 'color' | 'open'>),
   ...rules,
   store,
+  front,
   widgets,
   apart: [],
   // Whoever has the address can read the calendar, and friends' numbers are theirs.

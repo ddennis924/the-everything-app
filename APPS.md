@@ -11,6 +11,7 @@ One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only
 | `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example, page: true } satisfies App<Data>` |
 | `Page.tsx` | The app's screen, as the default export. It takes no props |
 | `widgets.ts` | Only if it shows something on the Home Screen: `export const widgets: Widgets<Data>`, and `widgets` in `app.ts` |
+| `front.ts` | What its tile on the home screen of Everything says: `export const front = (d: Data, at: Date): Front`, and `front` in `app.ts`. One short line, and only if it has one a `big` amount, a `badge` for what waits for you, or pictures. Without it, the tile has the name and the symbol |
 | `<name>.test.ts` | Tests of the rules |
 
 Two small files make it a screen, the same for every app:

@@ -51,6 +51,7 @@ The hand-drawn ink style belongs only in the drawing at the top of a month. Ever
 - `src/apps/bucketwise/ai.ts`: what an AI can see, and every change it may make.
 - `src/kit/personal.ts`: contacts, calendar, reminders, photos and Face ID, for any app.
 - `src/kit/listen.ts`: talking instead of typing, for any chat. `modules/ears` is its native half, with Apple's speech model, which a simulated iPhone doesn't have. So the tour hears `standin.ts`, and real listening has to be tried on the owner's iPhone.
+- `src/apps/<name>/front.ts`: what an app's tile on the home screen says, as plain data. The home screen draws every tile by the same rules, in the app's own color.
 - `app-intents/`: the Shortcuts action every app can use. `src/kit/outside.ts` is its other half, and makes the reminders.
 - `src/kit/widgets.ts`: what an app can show on the Home Screen and the Lock Screen, as plain data (`APPS.md` says how). `widgetData.ts` checks a drawing and works out a week in advance, and `onHome.tsx` hands it to iOS through `expo-widgets`. There is one native widget, `AppWidget` in `app.json`, and you choose in Edit Widget what it shows. So a new widget, and also a new kind of piece in `onHome.tsx`, goes out as an update. Another size, or a button in Control Center, is native and needs TestFlight.
 - `src/app/+native-intent.tsx`: where a tapped widget goes.
