@@ -25,16 +25,22 @@ const Lock = () => require('expo-local-authentication') as typeof import('expo-l
 
 interface Simple { may(): 'yes' | 'no' | 'ask' | 'gone'; ask(): Promise<unknown> }
 export const native = <T,>(name: string) => requireOptionalNativeModule<T>(name)
-const simple = (module: string, name: string, what: string): Door => ({ name, for: what, now: () => native<Simple>(module)?.may() ?? 'gone', ask: async () => native<Simple>(module)?.ask() })
-
 // For what iOS doesn't tell, the phone remembers that it was asked, and the answer if there was one.
 const KEY = (what: string) => `doors.${what}`
 const remembered = (what: string): State => (storage.get(KEY(what)) as State | null) ?? 'ask'
-const silent = (what: string, module: string, name: string, about: string): Door => ({
-  name, for: about,
-  now: () => (native(module) ? remembered(what) : 'gone'),
-  ask: async () => { const may = await native<{ ask(): Promise<boolean> }>(module)!.ask(); storage.set(KEY(what), may ? 'yes' : 'no') },
+// Sometimes iOS still says it has something to ask right after you answered: Health does, and Bluetooth where there is none. So having asked counts.
+const once = (key: string, door: Door): Door => ({
+  ...door,
+  now: async () => { const now = await door.now(); return now === 'ask' ? remembered(key) : now },
+  ask: async () => { await door.ask(); if ((await door.now()) === 'ask') storage.set(KEY(key), 'asked') },
 })
+const simple = (module: string, name: string, what: string): Door => ({ name, for: what, now: () => native<Simple>(module)?.may() ?? 'gone', ask: async () => native<Simple>(module)?.ask() })
+
+const silent = (what: string, module: string, name: string, about: string): Door => {
+  const ask = async (): Promise<State> => { const now = (await native<{ ask(): Promise<boolean> }>(module)!.ask()) ? 'yes' : 'no'; storage.set(KEY(what), now); return now }
+  // iOS never asks twice, so after a no this only finds out whether you changed it in Settings.
+  return { name, for: about, ask, now: async () => (!native(module) ? 'gone' : remembered(what) === 'no' ? ask() : remembered(what)) }
+}
 
 /** What Health may be asked about. In `reach.ts` each has a name an app can use. */
 export const HEALTH = {
@@ -57,12 +63,13 @@ export const DOORS = {
   'location': expo('Location', 'What is around you', () => Place().getForegroundPermissionsAsync(), () => Place().requestForegroundPermissionsAsync()),
   'location always': expo('Location in the background', 'Noticing that you arrive or leave', () => Place().getBackgroundPermissionsAsync(), async () => { if ((await Place().getForegroundPermissionsAsync()).granted) await Place().requestBackgroundPermissionsAsync() }),
   'motion': { name: 'Motion and steps', for: 'Steps, tilting and shaking', now: async () => ((await Steps().isAvailableAsync()) ? said(await Steps().getPermissionsAsync()) : 'gone'), ask: () => Steps().requestPermissionsAsync() },
-  'health': {
+  // Named after how much there is to ask, so more of it later is asked for again.
+  'health': once(`health.${HEALTH.read.length + HEALTH.write.length + HEALTH.stretches.length}`, {
     name: 'Health', for: 'Steps, sleep, workouts and more',
     now: async () => { const h = native<Health>('ReachHealth'); return !h?.has() ? 'gone' : (await h.asks(...healthLists())) ? 'ask' : 'asked' },
     ask: async () => native<Health>('ReachHealth')?.ask(...healthLists()),
-  },
-  'bluetooth': simple('ReachBluetooth', 'Bluetooth', 'Scales, straps and other small devices'),
+  }),
+  'bluetooth': once('bluetooth', simple('ReachBluetooth', 'Bluetooth', 'Scales, straps and other small devices')),
   'wifi': silent('wifi', 'ReachNearby', 'Devices on your Wi-Fi', 'Speakers and lamps'),
   'home': silent('home', 'ReachHome', 'Apple Home', 'Lamps, plugs and scenes'),
   'music': simple('ReachMusic', 'Music', 'Your library, and playing it'),

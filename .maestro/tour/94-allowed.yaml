@@ -33,17 +33,17 @@ appId: app.everything.q7m4x2
     visible: Talk instead of typing
     timeout: 15000
 - waitForAnimationToEnd
-- takeScreenshot: pictures/B0-talk-anywhere
+- takeScreenshot: pictures/E0-talk-anywhere
 - tapOn: Talk instead of typing
 - extendedWaitUntil:
     visible: Add a counter.*
     timeout: 20000
-- takeScreenshot: pictures/B1-talk-heard
+- takeScreenshot: pictures/E1-talk-heard
 - tapOn: Use these words
 - extendedWaitUntil:
     visible: Talk instead of typing
     timeout: 15000
-- takeScreenshot: pictures/B2-talk-typed
+- takeScreenshot: pictures/E2-talk-typed
 - assertVisible: .*Add a counter
 # Numbers are typed, so there is no microphone.
 - tapOn: Amount needed
@@ -60,7 +60,7 @@ appId: app.everything.q7m4x2
     visible: Ask for everything
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: pictures/B3-allowed-before
+- takeScreenshot: pictures/E3-allowed-before
 - tapOn: Ask for everything
 # iOS asks one after the other. What it asks differs a little from one version to the next.
 - repeat:
@@ -72,7 +72,7 @@ appId: app.everything.q7m4x2
           when:
             visible: Turn On All
           commands:
-            - takeScreenshot: pictures/B4-allowed-health
+            - takeScreenshot: pictures/E4-allowed-health
             - tapOn: Turn On All
       - tapOn:
           text: Allow Full Access|Allow While Using App|Change to Always Allow|Share All.*|Allow|OK|Continue
@@ -80,16 +80,17 @@ appId: app.everything.q7m4x2
       - waitForAnimationToEnd:
           timeout: 3000
 - waitForAnimationToEnd
-- takeScreenshot: pictures/B5-allowed-after
-- assertNotVisible: Ask for everything
+- takeScreenshot: pictures/E5-allowed-after
 - assertVisible: Contacts.*Allowed
 - scrollUntilVisible:
     element: Alarms.*
-- takeScreenshot: pictures/B6-allowed-more
+- takeScreenshot: pictures/E6-allowed-more
+- assertNotVisible: .*Not asked yet.*
 # The switches are in Settings now.
 - scrollUntilVisible:
     element: Open Settings
     direction: UP
+- assertNotVisible: Ask for everything
 - tapOn: Open Settings
 - waitForAnimationToEnd
-- takeScreenshot: pictures/B7-settings
+- takeScreenshot: pictures/E7-settings
