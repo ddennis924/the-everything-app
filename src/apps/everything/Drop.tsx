@@ -7,6 +7,7 @@ import { Moving } from '../../kit/Moving'
 import { Glyph } from '../../kit/ui'
 import { CALM } from './calm'
 import type { Kind } from './core'
+import { Face } from './Face'
 import { ICON, INK, useSky } from './glass'
 import { usePicture } from './pictures'
 import { colorOf, Someone } from './Someone'
@@ -22,18 +23,19 @@ export const newHandle = (angle: number): Handle => ({ warm: makeMutable(0.05), 
 
 export const BOX = 1000
 const MID = BOX / 2
-/** The size a planet is drawn at, before it grows or shrinks. */
+/** What a planet's movement counts from. How big it is drawn is up to how big it is seen. */
 const R = 44
 /** From one dot of a trail to the next. */
 const GAP = 9
 
 interface Props {
-  id: number; name: string; color: number; face?: string; handle: Handle
+  id: number; name: string; /** What is written under them. */ label: string; color: number; face?: string; handle: Handle
   /** Where it belongs. */ warm: number; angle: number
   /** How much closer they came in a month. Less than 0 is further away. */ drift: number
   /** They are drifting away, and not only quiet for a bit. */ apart: boolean
   /** The app points them out. */ called: boolean
   /** How big next to its usual size. */ grown: number
+  /** How close you look. It is drawn for that size, so it stays sharp. */ lens: number
   /** What you ticked for the day it asks about. */ marks: Kind[]
   half: number; crowd: number; room: Room
   /** How many days ahead you look. */ ahead: SharedValue<number>
@@ -42,8 +44,10 @@ interface Props {
   onPress: () => void
 }
 
-export function Planet({ id, name, color, face, handle: h, warm, angle, drift, apart, called, grown, marks, half, crowd, room, ahead, still, says, onPress }: Props) {
+export function Planet({ id, name, label, color, face, handle: h, warm, angle, drift, apart, called, grown, lens, marks, half, crowd, room, ahead, still, says, onPress }: Props) {
   const c = useSky(), own = colorOf(color), { turn } = h
+  // Drawn about as big as it is seen. In steps, so it isn't drawn again for every small change.
+  const big = Math.max(20, Math.ceil((radius(warm / (warm + 3), crowd) * 2 * grown * lens) / 4) * 4), mid = big / 2, ring = 5 * lens
   useEffect(() => { h.warm.value = withTiming(warm, CALM) }, [warm, h])
   useEffect(() => {
     // The short way around.
@@ -63,7 +67,7 @@ export function Planet({ id, name, color, face, handle: h, warm, angle, drift, a
     return { transform: [{ translateX: v.x }, { translateY: v.y }, { rotate: `${turn.value}rad` }, { translateX: full / 2 }, { scaleX: full / 100 }, { scaleY: (v.r * 1.3) / 60 }] }
   })
   const body = useAnimatedStyle(() => { const v = live.value; return { transform: [{ translateX: v.x }, { translateY: v.y }, { scale: v.r / R }] } })
-  const under = useAnimatedStyle(() => { const v = live.value; return { transform: [{ translateX: v.x }, { translateY: v.y + v.r + 12 }] } })
+  const under = useAnimatedStyle(() => { const v = live.value; return { transform: [{ translateX: v.x }, { translateY: v.y + v.r + 10 }] } })
   const corner = useAnimatedStyle(() => { const v = live.value; return { transform: [{ translateX: v.x + v.r * 0.72 }, { translateY: v.y - v.r * 0.72 }] } })
 
   // Each one drifts a little along its own orbit.
@@ -87,12 +91,15 @@ export function Planet({ id, name, color, face, handle: h, warm, angle, drift, a
         ))}
       </Animated.View>}
       <Animated.View style={[s.planet, body]}>
-        {called && <Animated.View entering={FadeIn.duration(CALM.duration)} style={[s.halo, { borderColor: own }]} />}
-        <View style={[s.light, { backgroundImage: `radial-gradient(circle at 50% 50%, ${own}33 0%, ${own}1a 32%, ${own}00 60%)` } as ViewStyle]} />
-        <Someone id={id} color={color} face={face} size={R * 2} close={close} angle={angle} still={still} />
+        {/* Turns the size it is drawn at into the one that moves, in the same step, so nobody flickers when it changes. */}
+        <View style={{ position: 'absolute', left: R - mid, top: R - mid, width: big, height: big, transform: [{ scale: (R * 2) / big }] }}>
+        {called && <Animated.View entering={FadeIn.duration(CALM.duration)} style={[s.halo, { borderColor: own, left: -ring, top: -ring, right: -ring, bottom: -ring, borderRadius: mid + ring, borderWidth: lens }]} />}
+        <View style={[s.light, { left: -mid, top: -mid, width: big * 2, height: big * 2, backgroundImage: `radial-gradient(circle at 50% 50%, ${own}33 0%, ${own}1a 32%, ${own}00 60%)` } as ViewStyle]} />
+        <Someone id={id} color={color} face={face} size={big} close={close} angle={angle} still={still} />
+        </View>
       </Animated.View>
       <Animated.View accessible accessibilityRole="button" accessibilityLabel={`${name}. ${says}`} onAccessibilityTap={onPress} style={[s.tag, under]}>
-        <Text numberOfLines={1} style={[s.name, { color: c.ink }]}>{name}</Text>
+        <Text numberOfLines={1} style={[s.name, { color: c.ink }, crowd < 1 && s.less]}>{label}</Text>
       </Animated.View>
       {marks.length > 0 && <Animated.View style={[s.marks, corner]}>{marks.map((k) => <View key={k} style={[s.mark, { backgroundColor: c.on }]}><Glyph name={ICON[k]} size={12} color={c.onInk} /></View>)}</Animated.View>}
     </Moving>
@@ -106,7 +113,7 @@ export function Star({ face, onPress }: { face?: string; onPress: () => void }) 
     <View pointerEvents="none" style={s.box}>
       {light && <Image source={{ uri: light }} style={s.corona} />}
       <View accessible accessibilityRole="button" accessibilityLabel="You. Opens your settings and what counts" onAccessibilityTap={onPress} style={[s.me, GLOW]}>
-        {face ? <><Image source={{ uri: face }} style={s.mine} /><View style={[s.mine, s.over, EDGE]} /></> : <Text style={s.you}>You</Text>}
+        {face ? <><Face uri={face} size={SUN * 2 - 2} /><View style={[s.mine, s.over, EDGE]} /></> : <Text style={s.you}>You</Text>}
       </View>
     </View>
   )
@@ -115,7 +122,7 @@ export function Star({ face, onPress }: { face?: string; onPress: () => void }) 
 const EDGE = { backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(40,22,14,0) 0%, rgba(40,22,14,0.04) 46%, rgba(40,22,14,0.5) 70%)' } as ViewStyle
 const GLOW = { backgroundImage: 'radial-gradient(circle at 50% 46%, #f0d2a8 0%, #dfae7c 38%, #b97d5c 70%)' } as ViewStyle
 /** How big the star looks. You can touch a little around it, too. */
-const SUN = 34
+const SUN = 29
 
 const s = StyleSheet.create({
   box: { position: 'absolute', left: 0, top: 0, width: BOX, height: BOX },
@@ -124,15 +131,16 @@ const s = StyleSheet.create({
   path: { position: 'absolute', left: MID, top: MID, width: 0, height: 0 },
   dot: { position: 'absolute', top: -2, width: 4, height: 4 },
   spark: { width: 4, height: 4, borderRadius: 2 },
-  halo: { position: 'absolute', left: -10, top: -10, right: -10, bottom: -10, borderRadius: R + 10, borderWidth: 2, opacity: 0.8 },
-  light: { position: 'absolute', left: -R, top: -R, width: R * 4, height: R * 4 },
+  halo: { position: 'absolute', opacity: 0.8 },
+  light: { position: 'absolute' },
   tag: { position: 'absolute', left: MID - 60, top: MID - 9, width: 120, height: 18, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 13, lineHeight: 17, fontWeight: '400', opacity: 0.88 },
+  less: { fontSize: 12, lineHeight: 15 },
   marks: { position: 'absolute', left: MID - 40, top: MID - 13, width: 80, height: 26, flexDirection: 'row', justifyContent: 'center' },
   mark: { width: 26, height: 26, borderRadius: 13, marginHorizontal: -3, alignItems: 'center', justifyContent: 'center' },
   corona: { position: 'absolute', left: MID - SUN * CORONA, top: MID - SUN * CORONA, width: SUN * CORONA * 2, height: SUN * CORONA * 2 },
   me: { position: 'absolute', left: MID - SUN, top: MID - SUN, width: SUN * 2, height: SUN * 2, borderRadius: SUN, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   mine: { width: SUN * 2 - 2, height: SUN * 2 - 2, borderRadius: SUN - 1 },
   over: { position: 'absolute' },
-  you: { fontSize: 16, lineHeight: 21, fontWeight: '500', color: INK },
+  you: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: INK },
 })

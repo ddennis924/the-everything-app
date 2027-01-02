@@ -3,6 +3,7 @@ import { shortDay, today } from '../../kit/date'
 import { createStore, useStore } from '../../kit/store'
 import { ActionRow, Body, Card, PickerRow, Row, Section, TextRow } from '../../kit/ui'
 import { readCalendar, type Plan } from './calendar'
+import { sync, syncContacts } from './Contacts'
 import { fromCalendar } from './core'
 import { TallPanel } from './Panels'
 import { store } from './store'
@@ -36,9 +37,19 @@ export function useCalendar() {
   useEffect(() => { if (found) store.set((now) => fromCalendar(now, found)) }, [found, names])
 }
 
+/** How the last look at Contacts went, in words. */
+function synced({ busy: now, done, photos, numbers, lost, wrong }: ReturnType<typeof sync.get>) {
+  if (wrong === 'no') return 'Orbit may not see your contacts. You can allow it in Settings, under Contacts.'
+  if (wrong) return 'Your contacts could not be read. Try again in a moment.'
+  if (now || !done) return 'Brings over new photos and missing numbers of the friends on your map. Once you allow it, this happens by itself when you open Orbit. Photos you chose here stay.'
+  const some = (n: number, what: string) => (n ? [`${n} ${n === 1 ? what : `${what}s`}`] : []), came = [...some(photos, 'new photo'), ...some(numbers, 'new number')].join(' and ')
+  const names = lost.length > 3 ? `${lost.slice(0, 3).join(', ')} and ${lost.length - 3} more` : lost.join(', ')
+  return `${came ? `${came} came over.` : 'Nothing new in Contacts.'}${lost.length ? ` Not found by name: ${names}. Tap them on the map, then the dots, and Use photo from Contacts.` : ''}`
+}
+
 /** What counts, and where it comes from. */
 export function Sources({ top, bottom, onClose, onFace, onAsk, onPeople, onPhotos }: { top: number; bottom: number; onClose: () => void; /** Picks your own face. */ onFace: () => void; /** Opens the question of the day. */ onAsk: () => void; /** Picks friends from Contacts. */ onPeople: () => void; /** Names faces in your photos. */ onPhotos: () => void }) {
-  const [more, setMore] = useState(false), d = useStore(store), wrong = useStore(problem), reading = useStore(busy), [link, setLink] = useState(d.link)
+  const [more, setMore] = useState(false), how = useStore(sync), d = useStore(store), wrong = useStore(problem), reading = useStore(busy), [link, setLink] = useState(d.link)
   const save = (next: string) => {
     plans.set(() => null)
     problem.set(() => '')
@@ -47,6 +58,7 @@ export function Sources({ top, bottom, onClose, onFace, onAsk, onPeople, onPhoto
   return (
     <TallPanel title="You" top={top} bottom={bottom} onClose={onClose}>
       <Section><ActionRow label="Choose your photo" onPress={onFace} /><ActionRow label="Add friends from Contacts" onPress={onPeople} /><ActionRow label="Add friends from Photos" onPress={onPhotos} /></Section>
+      {d.friends.length > 0 && <Section title="Contacts" footer={synced(how)}><ActionRow label="Sync with Contacts" busy={how.busy} onPress={() => void syncContacts()} /></Section>}
       <Section title="Every day" footer="It asks who you talked to, and you tap their faces. The finished app also reminds you at this time.">
         <PickerRow label="Ask me" value={d.hour ?? -1} options={[...new Set([18, 19, 20, 21, 22, 23, ...(d.hour === null ? [] : [d.hour])])].sort((a, b) => a - b).map((h): [number, string] => [h, `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`]).concat([[-1, 'Never']])} onChange={(h) => store.set((now) => ({ ...now, hour: h < 0 ? null : h }))} />
         <ActionRow label={d.friends.length ? 'Answer now' : 'See an example'} onPress={onAsk} />

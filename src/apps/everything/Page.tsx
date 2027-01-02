@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, AppState, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { FadeIn, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { useLowPowerMode } from '../../kit/battery'
@@ -13,18 +13,19 @@ import { useToday } from '../../kit/useToday'
 import { useTap } from '../../kit/widgets'
 import { CALM, QUICK } from './calm'
 import { openChat } from './chat'
-import { addFriend, bring, byName, closeness, closeOf, dayBefore, dayToAsk, example, freeAngle, halfLife, isDue, linkTo, log, namesIn, nudgeFor, place, real, rename, setReach, spare, trend, unlog, warmOf, warmth, type Data, type Friend, type Kind } from './core'
+import { addFriend, bring, byName, closeness, closeOf, dayBefore, dayToAsk, example, freeAngle, halfLife, isDue, linkTo, log, namesIn, nudgeFor, place, real, rename, setReach, shortNames, spare, trend, unlog, warmOf, warmth, type Data, type Friend, type Kind } from './core'
 import { Batch, Cutter } from './Cutter'
 import { BOX, newHandle, Planet, Star, type Handle } from './Drop'
 import { faces, pickPhotos, YOU, type Photo } from './faces'
 import { Glass, GlassButton, Sky, useSky } from './glass'
 import { colorOf, Someone } from './Someone'
 import { ASKING, FriendPanel, NamePanel, NudgePanel, QuestionPanel, story, StrangerPanel } from './Panels'
-import { Borrowed, People } from './People'
+import { FromContacts } from './Contacts'
+import { People } from './People'
 import { Portraits } from './Portraits'
 import { Pull } from './Pull'
 import { Sources, useCalendar } from './Sources'
-import { crowdOf, ME, outer, radius, settle, spot, whereIs, type Room } from './space'
+import { crowdOf, ME, nearest, outer, radius, settle, spot, whereIs, type Room } from './space'
 import { store } from './store'
 
 // You are a star, and friends float around you: as their photo, or as a small alien until there is one. The closer someone is to you, the closer their orbit.
@@ -34,6 +35,8 @@ type Open = { what: 'friend' | 'nudge' | 'rename' | 'phone' | 'messenger'; id: n
 interface View3 { x: number; y: number; zoom: number }
 
 const HOME: View3 = { x: 0, y: 0, zoom: 1 }, MINUTE = 60000
+/** In a few steps, so everyone is only drawn again when you look from clearly closer or further. */
+const lensOf = (zoom: number) => Math.ceil(zoom * 4 - 0.05) / 4
 /** Calms the map behind what you type. */
 const SHADE = { backgroundImage: 'linear-gradient(to bottom, #05050700 0%, #050507e6 36%, #050507e6 76%, #05050700 100%)' } as ViewStyle
 
@@ -65,6 +68,7 @@ export default function Page() {
       return { ...f, angle, r: radius(f.close, crowd), ...spot(f.close, angle, outer(angle, room)) }
     })
   }, [d.friends, day, room, crowd])
+  const labels = useMemo(() => shortNames(d.friends), [d.friends])
   const [handles] = useState(() => new Map<number, Handle>())
   const handleOf = (id: number, angle: number) => {
     const had = handles.get(id) ?? newHandle(angle)
@@ -75,8 +79,10 @@ export default function Page() {
   // Moving over the map, and closer to it.
   const ahead = useSharedValue(0), x = useSharedValue(0), y = useSharedValue(0), zoom = useSharedValue(1), view = useRef<View3>(HOME), rest = useRef<View3>(HOME)
   const camera = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: zoom.value }] }))
+  const [lens, setLens] = useState(1)
   const moveTo = (to: View3, soft = false) => {
     view.current = to
+    setLens(lensOf(to.zoom))
     x.value = soft ? withTiming(to.x, CALM) : to.x
     y.value = soft ? withTiming(to.y, CALM) : to.y
     zoom.value = soft ? withTiming(to.zoom, CALM) : to.zoom
@@ -84,13 +90,9 @@ export default function Page() {
   /** Where the map belongs, unless you look around. */
   const settleAt = (to: View3) => { rest.current = to; moveTo(to, true) }
   /** A place on the screen, seen from you. */
-  const onMap = (px: number, py: number) => {
-    const v = view.current
+  const onMap = (px: number, py: number, v: View3) => {
+    'worklet'
     return { x: (px - size.w / 2 - v.x) / v.zoom, y: (py - size.h / 2 - v.y) / v.zoom + size.h / 2 - middle }
-  }
-  const under = (p: { x: number; y: number }) => {
-    const far = (f: { x: number; y: number }) => Math.hypot(f.x - p.x, f.y - p.y)
-    return all.filter((f) => far(f) < f.r + 12).sort((a, b) => far(a) - far(b))[0]
   }
   useEffect(() => {
     if (asking) {
@@ -207,12 +209,24 @@ export default function Page() {
   }
 
   // Touch: tap to open or to add, drag a friend to place them, drag the light to look around, pinch to come closer.
-  const held = useRef<{ id: number; dx: number; dy: number; last: { angle: number; close: number } | null } | null>(null), from = useRef<View3>(HOME)
+  // iOS follows a drag and a pinch by itself, so nothing else the app is doing can hold them up. The app hears how it ended.
+  const grips = useMemo(() => all.map((f) => { const { warm, turn, size: big } = handleOf(f.id, f.angle); return { id: f.id, x: f.x, y: f.y, r: f.r, warm, turn, big } }), [all]) // eslint-disable-line react-hooks/exhaustive-deps
+  const held = useSharedValue<{ id: number; dx: number; dy: number } | null>(null), put = useSharedValue<{ angle: number; close: number } | null>(null), from = useSharedValue<View3>(HOME), dragging = useSharedValue(false), pinching = useSharedValue(false)
+  const dropped = (id: number, angle: number, near: number) => {
+    thump()
+    store.set((now) => place(now, id, near, angle))
+  }
+  const looked = (to: View3) => {
+    const home = rest.current
+    view.current = to
+    setLens(lensOf(to.zoom))
+    if (!open && Math.abs(to.zoom - home.zoom) < 0.12 && (to.x !== home.x || to.y !== home.y || to.zoom !== home.zoom)) moveTo(home, true)
+  }
   const tap = useTapGesture({
     runOnJS: true,
     maxDistance: 10,
     onActivate: (e) => {
-      const p = onMap(e.x, e.y), friend = under(p), v = view.current
+      const v = view.current, p = onMap(e.x, e.y, v), friend = nearest(all, p.x, p.y)
       if (typing) return close()
       if (asking) return friend && answer(friend.id)
       if (friend) return friend.id === chosen ? close() : show(friend.id)
@@ -223,46 +237,66 @@ export default function Page() {
     },
   })
   const drag = usePanGesture({
-    runOnJS: true,
-    minDistance: 8,
+    minDistance: 5,
     maxPointers: 1,
     onActivate: (e) => {
-      const p = onMap(e.x - e.translationX, e.y - e.translationY), friend = asking ? undefined : under(p)
-      from.current = view.current
-      held.current = friend ? { id: friend.id, dx: friend.x - p.x, dy: friend.y - p.y, last: null } : null
-      if (!friend) return
-      tick()
-      const h = handles.get(friend.id)
-      if (h) h.size.value = withTiming(1.12, QUICK)
+      'worklet'
+      const v = { x: x.value, y: y.value, zoom: zoom.value }, p = onMap(e.x - e.translationX, e.y - e.translationY, v), friend = asking ? undefined : nearest(grips, p.x, p.y)
+      dragging.value = true
+      from.value = v
+      put.value = null
+      if (!friend) { held.value = null; return }
+      // From where the finger is now, so they don't jump to catch up.
+      const now = onMap(e.x, e.y, v)
+      held.value = { id: friend.id, dx: friend.x - now.x, dy: friend.y - now.y }
+      friend.big.value = withTiming(1.12, QUICK)
+      runOnJS(tick)()
     },
     onUpdate: (e) => {
-      const h = held.current
-      if (!h) return moveTo({ ...from.current, x: from.current.x + e.translationX, y: from.current.y + e.translationY })
-      const p = onMap(e.x, e.y), to = whereIs(p.x + h.dx, p.y + h.dy, room), handle = handles.get(h.id)
-      h.last = to
-      if (!handle) return
-      handle.warm.value = warmOf(to.close)
-      handle.turn.value = to.angle
+      'worklet'
+      const h = held.value
+      if (!h) {
+        x.value = from.value.x + e.translationX
+        y.value = from.value.y + e.translationY
+        return
+      }
+      const p = onMap(e.x, e.y, from.value), to = whereIs(p.x + h.dx, p.y + h.dy, room), friend = grips.find((f) => f.id === h.id)
+      if (!friend) return
+      put.value = to
+      friend.warm.value = warmOf(to.close)
+      friend.turn.value = to.angle
     },
     onFinalize: () => {
-      const h = held.current, handle = h && handles.get(h.id)
-      held.current = null
-      if (handle) handle.size.value = withTiming(1, QUICK)
-      if (h?.last) {
-        const { angle, close: near } = h.last
-        thump()
-        store.set((now) => place(now, h.id, near, angle))
-      } else if (!h && !open && view.current.zoom === rest.current.zoom && (view.current.x !== rest.current.x || view.current.y !== rest.current.y)) moveTo(rest.current, true)
+      'worklet'
+      // A tap ends here as well, without ever having been a drag.
+      if (!dragging.value) return
+      dragging.value = false
+      const h = held.value, to = put.value, friend = h && grips.find((f) => f.id === h.id)
+      held.value = null
+      if (friend) friend.big.value = withTiming(1, QUICK)
+      if (h && to) runOnJS(dropped)(h.id, to.angle, to.close)
+      if (!h) runOnJS(looked)({ x: x.value, y: y.value, zoom: zoom.value })
     },
   })
   const pinch = usePinchGesture({
-    runOnJS: true,
-    onActivate: () => { from.current = view.current },
-    onUpdate: (e) => {
-      const next = Math.min(2.4, Math.max(0.7, from.current.zoom * e.scale)), by = next / from.current.zoom
-      moveTo({ x: from.current.x * by, y: from.current.y * by, zoom: next })
+    onActivate: () => {
+      'worklet'
+      pinching.value = true
+      from.value = { x: x.value, y: y.value, zoom: zoom.value }
     },
-    onDeactivate: () => { if (!open && Math.abs(view.current.zoom - rest.current.zoom) < 0.12) moveTo(rest.current, true) },
+    onUpdate: (e) => {
+      'worklet'
+      const v = from.value, next = Math.min(2.4, Math.max(0.7, v.zoom * e.scale)), by = next / v.zoom
+      x.value = v.x * by
+      y.value = v.y * by
+      zoom.value = next
+    },
+    onFinalize: () => {
+      'worklet'
+      if (!pinching.value) return
+      pinching.value = false
+      runOnJS(looked)({ x: x.value, y: y.value, zoom: zoom.value })
+    },
   })
   const touch = useSimultaneousGestures(tap, drag, pinch)
 
@@ -272,8 +306,8 @@ export default function Page() {
   /** What waits for you, at the top. One thing at a time. */
   const waits = due ? `Who did you talk to ${when}?` : stranger ? (d.strangers.length === 1 ? `Who is ${stranger.name}?` : `${d.strangers.length} new names`) : nudge ? `${nudge.name} is drifting away` : null
   const ghost = open?.what === 'new' ? { ...spot(open.close, open.angle, outer(open.angle, room)), r: radius(open.close, crowd) } : null
-  // Each planet has an orbit of its own. Before there are any, three empty ones show what it will be.
-  const orbits = useMemo(() => (all.length ? all.map((f) => f.close) : [0.75, 0.45, 0.15]).map((n) => orbit(room, n)), [all, room])
+  // A few friends each have an orbit of their own. With more, and before there are any, three are enough to see how far it is.
+  const orbits = useMemo(() => (all.length && all.length <= 8 ? all.map((f) => f.close) : [0.75, 0.45, 0.15]).map((n) => orbit(room, n)), [all, room])
 
   const ways = ([['Contacts', 'person.crop.circle', contacts], ['Photos', 'photo.on.rectangle', () => void fromPhotos()]] as const).map(([label, icon, go]) => (
     <GlassButton key={label} label={`Add friends from ${label}`} onPress={go} style={s.import}><View style={s.way}><Glyph name={icon} size={18} color={c.ink} /><Text style={[s.pillText, { color: c.ink }]}>{label}</Text></View></GlassButton>
@@ -282,7 +316,7 @@ export default function Page() {
   return (
     <View style={s.page} onLayout={({ nativeEvent: { layout: { width: w, height: h } } }) => { if (!typing) setSize((was) => (was.w === w && was.h === h ? was : { w, h })) }}>
       <Portraits friends={mine.friends} faces={have} />
-      <Borrowed />
+      <FromContacts />
       <Sky still={still} top={top} bottom={bottom} />
       <GestureDetector gesture={touch}>
         <View collapsable={false} style={StyleSheet.absoluteFill}>
@@ -299,7 +333,7 @@ export default function Page() {
               </View>}
               {all.map((f, i) => {
                 const who = d.friends[i]
-                return <Planet key={f.id} id={f.id} name={who.name} color={who.color} face={have[f.id]} handle={handleOf(f.id, f.angle)} warm={f.warm} angle={f.angle} drift={f.drift} apart={f.apart} called={open?.what === 'nudge' && open.id === f.id} grown={asking ? 1.12 : 1} marks={marksOf(who)} half={halfLife(who)} crowd={crowd} room={room} ahead={ahead} still={still} says={story(who, day)} onPress={() => (asking ? answer(f.id) : show(f.id))} />
+                return <Planet key={f.id} id={f.id} name={who.name} label={labels.get(f.id) ?? who.name} color={who.color} face={have[f.id]} handle={handleOf(f.id, f.angle)} warm={f.warm} angle={f.angle} drift={f.drift} apart={f.apart} called={open?.what === 'nudge' && open.id === f.id} grown={asking ? 1.12 : 1} lens={lens} marks={marksOf(who)} half={halfLife(who)} crowd={crowd} room={room} ahead={ahead} still={still} says={story(who, day)} onPress={() => (asking ? answer(f.id) : show(f.id))} />
               })}
             </View>
           </Animated.View>

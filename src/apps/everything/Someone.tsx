@@ -1,8 +1,9 @@
-import { useId } from 'react'
-import { Image, StyleSheet, View, type ViewStyle } from 'react-native'
+import { memo, useId } from 'react'
+import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg'
 import { loop } from '../../kit/moves'
 import { Moving } from '../../kit/Moving'
+import { Face } from './Face'
 
 // A friend: their photo, or a small soft alien until there is one. It looks at you, and its face shows how close you are:
 // happy close by, calm further out, and asleep far away.
@@ -64,19 +65,19 @@ function Alien({ id, color, size, close, angle, still }: AlienProps) {
   )
 }
 
-/** Someone, as big as `size`. */
-export function Someone({ id, color, face, size, close, angle = 0.5, still }: { id: number; /** Their number in the list of colors. */ color: number; face?: string; size: number; close: number; angle?: number; still?: boolean }) {
+/** Someone, as big as `size`. Only drawn again when something about them changed, because there can be many. */
+export const Someone = memo(function Someone({ id, color, face, size, close, angle = 0.5, still }: { id: number; /** Their number in the list of colors. */ color: number; face?: string; size: number; close: number; angle?: number; still?: boolean }) {
   const own = colorOf(color), big = size * 1.12
   if (!face) return <View style={{ width: size, height: size }}><View style={{ position: 'absolute', left: (size - big) / 2, top: (size - big) / 2 }}><Alien id={id} color={own} size={big} close={close} angle={angle} still={still} /></View></View>
   // A photo is a round window with a thin edge in their color, a little darker on the side away from you.
-  const edge = Math.max(2, size * 0.03), inside = size - edge * 4, round = { width: inside, height: inside, borderRadius: inside / 2 }
+  const edge = Math.max(size < 50 ? 1.25 : 2, size * 0.03), inside = size - edge * 4, round = { width: inside, height: inside, borderRadius: inside / 2 }
   return (
     <View style={[s.middle, { width: size, height: size, borderRadius: size / 2, borderWidth: edge, borderColor: blend(own, '#15141f', (1 - close) * 0.38) }]}>
-      <Image source={{ uri: face }} style={round} />
+      <Face uri={face} size={inside} />
       <View style={[round, s.over, { backgroundImage: 'linear-gradient(to right, rgba(10,8,20,0) 45%, rgba(10,8,20,0.42) 100%)', transform: [{ rotate: `${angle}rad` }] } as ViewStyle]} />
     </View>
   )
-}
+})
 
 const s = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' },

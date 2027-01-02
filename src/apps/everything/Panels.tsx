@@ -8,7 +8,8 @@ import { Glyph, MenuButton } from '../../kit/ui'
 import { fromAbove, fromBelow } from './calm'
 import { openChat } from './chat'
 import { addFriend, closeness, dayBefore, daysBetween, ignore, isFriend, lastTime, linkTo, log, real, remove, rhythm, takeBack, trend, unlog, WEIGHT, type Friend, type Kind, type Reach, type Stranger } from './core'
-import { dropFace } from './faces'
+import { photoFromContacts } from './Contacts'
+import { dropFace, forgetFace } from './faces'
 import { Glass, ICON, useSky } from './glass'
 import { colorOf, Someone } from './Someone'
 import { store } from './store'
@@ -64,8 +65,9 @@ export function FriendPanel({ friend, face, reach, day, bottom, onFace, onRename
             { label: 'Change number', icon: 'message', onPress: () => onReach('phone') },
             { label: 'Change Messenger name', icon: 'bubble.left.and.bubble.right', onPress: () => onReach('messenger') },
             { label: 'Take back last time', icon: 'arrow.uturn.backward', disabled: !lastTime(friend), onPress: () => { tick(); store.set((d) => takeBack(d, friend.id)) } },
+            { label: 'Use photo from Contacts', icon: 'person.crop.circle', onPress: () => void photoFromContacts(friend) },
             { label: 'Remove photo', icon: 'person.crop.circle.badge.xmark', disabled: !face, onPress: () => dropFace(friend.id) },
-            { label: 'Remove friend', icon: 'trash', danger: true, onPress: () => confirm(`Remove ${friend.name}?`, 'Everything counted for them goes too.', 'Remove', () => { onClose(); dropFace(friend.id); store.set((d) => remove(d, friend.id)) }) },
+            { label: 'Remove friend', icon: 'trash', danger: true, onPress: () => confirm(`Remove ${friend.name}?`, 'Everything counted for them goes too.', 'Remove', () => { onClose(); forgetFace(friend.id); store.set((d) => remove(d, friend.id)) }) },
           ]} /></Look.Provider>
           <Off onPress={onClose} />
         </View>

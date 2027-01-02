@@ -1,23 +1,25 @@
-import { Circle, drawAsImage, FilterMode, Group, Image, ImageFormat, MipmapMode, Oval, Path, RadialGradient, useImage } from '@shopify/react-native-skia'
+import { Circle, drawAsImage, FilterMode, Group, Image, ImageFormat, LinearGradient, MipmapMode, Oval, Path, RadialGradient, useImage } from '@shopify/react-native-skia'
 import { useEffect, type ReactElement } from 'react'
 import { useStore } from '../../kit/store'
 import type { Friend } from './core'
 import { YOU } from './faces'
 import { blend, BODIES, colorOf, DARK } from './Someone'
-import { alienStamp, faceStamp, MOODS, stamps, type Mood } from './stamps'
+import { alienStamp, faceStamp, isOld, MOODS, stamps, type Mood } from './stamps'
 import { store } from './store'
+import { HORIZON } from './widgets'
 
 // Makes the small pictures the Home Screen needs: everyone's face, or their alien in each mood. Shows nothing itself.
 
-const SIDE = 160
+// Small, because the phone goes through all of them each time it draws the widgets.
+const SIDE = 112
 
-async function picture(what: ReactElement, format: ImageFormat.PNG | ImageFormat.JPEG) {
-  const image = await drawAsImage(what, { width: SIDE, height: SIDE })
+async function picture(what: ReactElement, format: ImageFormat.PNG | ImageFormat.JPEG, size = { width: SIDE, height: SIDE }) {
+  const image = await drawAsImage(what, size)
   return image ? `data:image/${format === ImageFormat.PNG ? 'png' : 'jpeg'};base64,${image.encodeToBase64(format, 86)}` : null
 }
 /** Keeps them, and draws the widget again: that follows the app's own data. */
 function keep(made: Record<string, string>) {
-  stamps.set((s) => ({ ...s, ...made }))
+  stamps.set((s) => ({ ...Object.fromEntries(Object.entries(s).filter(([name]) => !isOld(name))), ...made }))
   store.set((d) => ({ ...d }))
 }
 
@@ -41,7 +43,23 @@ function alien(id: number, color: number, mood: Mood) {
     </Group>
   )
 }
+/** The horizon, a little wider than the widest widget. */
+const WIDE = (() => {
+  const k = 600 / HORIZON.w, h = Math.round(HORIZON.h * k), up = HORIZON.up * k, r = 750 * k, low = up + r - Math.sqrt(r * r - 300 * 300)
+  return { size: { width: 600, height: h }, up, h, line: `M0 ${low.toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 600 ${low.toFixed(2)}` }
+})()
+function horizon() {
+  const light = () => <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 600, y: 0 }} colors={['#a396ee30', '#a396eed9', '#fbdcc0', '#a396eed9', '#a396ee30']} positions={[0, 0.3, 0.5, 0.7, 1]} />
+  return (
+    <Group>
+      <Path path={`${WIDE.line}L600 ${WIDE.h}L0 ${WIDE.h}Z`}><LinearGradient start={{ x: 0, y: WIDE.up }} end={{ x: 0, y: WIDE.up + 50 }} colors={['#2b2840', '#050507']} /></Path>
+      <Path path={WIDE.line} style="stroke" strokeWidth={11} opacity={0.28}>{light()}</Path>
+      <Path path={WIDE.line} style="stroke" strokeWidth={3}>{light()}</Path>
+    </Group>
+  )
+}
 const OTHERS: Record<string, () => ReactElement> = {
+  horizon,
   star: () => <Circle cx={SIDE / 2} cy={SIDE / 2} r={SIDE / 2 - 1}><RadialGradient c={{ x: SIDE / 2, y: SIDE * 0.46 }} r={SIDE / 2} colors={['#f0d2a8', '#dfae7c', '#b97d5c']} positions={[0, 0.54, 1]} /></Circle>,
 }
 
@@ -71,7 +89,7 @@ export function Portraits({ friends, faces }: { friends: Friend[]; faces: Record
       const made: Record<string, string> = {}
       try {
         for (const [name, draw] of missing) {
-          const got = await picture(draw(), ImageFormat.PNG)
+          const got = await picture(draw(), ImageFormat.PNG, name === 'horizon' ? WIDE.size : undefined)
           if (gone) return
           if (got) made[name] = got
         }
