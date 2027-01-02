@@ -1,12 +1,8 @@
-19:33:37 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-19:33:37  > Flow example
-19:34:20 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-19:34:31 Assert that "Bucketwise" is visible... COMPLETED
-19:34:36 Tap on "Bucketwise"... COMPLETED
-19:34:37 Assert that (Optional) "See an example first" is visible... COMPLETED
-19:34:37 Run flow when "Ask or change anything" is visible...
-19:34:44 Run flow when "Ask or change anything" is visible... SKIPPED
-19:34:45 Assert that "See an example first" is visible... COMPLETED
-19:34:55 Wait for animation to end... COMPLETED
-19:34:58 Tap on "See an example first"... COMPLETED
-19:35:02 Assert that "Net savings.*" is visible... COMPLETED
+02:39:44 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+02:39:44  > Flow example
+02:41:18 Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+02:41:33 Assert that "Bucketwise" is visible... COMPLETED
+02:43:39 Tap on "Bucketwise"...
+02:43:39 ==== Debug output (logs & screenshots) ====
+02:43:39 
+02:43:39 /Users/runner/.maestro/tests/2027-01-02_023629
