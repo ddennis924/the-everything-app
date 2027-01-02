@@ -4,6 +4,7 @@ import { router, type Href } from 'expo-router'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import type { App } from './app'
+import { AHEAD, timesOf } from './remind'
 import { createStore } from './store'
 
 // What reaches an app from outside its own screens: things the Shortcuts app passes on, and one reminder a day.
@@ -41,12 +42,12 @@ const collect = (apps: App[]) => inTurn(async () => {
 
 const remind = (a: App) => inTurn(async () => {
   const daily = dailyOf(a), identifier = `daily-${a.folder}`
-  await Notifications.cancelScheduledNotificationAsync(identifier)
-  if (daily?.body && (await askToRemind())) await Notifications.scheduleNotificationAsync({
-    identifier,
-    content: { title: a.name, body: daily.body, data: { open: String(a.open) } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: daily.hour, minute: 0 },
-  })
+  for (const id of [identifier, ...Array.from({ length: AHEAD }, (_, i) => `${identifier}-${i}`)]) await Notifications.cancelScheduledNotificationAsync(id)
+  if (!daily?.body || !(await askToRemind())) return
+  const content = { title: a.name, body: daily.body, data: { open: String(a.open) } }, { DAILY, DATE } = Notifications.SchedulableTriggerInputTypes
+  if (daily.done === undefined) await Notifications.scheduleNotificationAsync({ identifier, content, trigger: { type: DAILY, hour: daily.hour, minute: 0 } })
+  // iOS can't skip one day of a reminder that repeats.
+  else for (const [i, date] of timesOf(daily.hour, daily.done, new Date()).entries()) await Notifications.scheduleNotificationAsync({ identifier: `${identifier}-${i}`, content, trigger: { type: DATE, date } })
 })
 
 /** Keeps all of it going. The wrapper calls it once. */

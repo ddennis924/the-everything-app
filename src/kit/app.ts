@@ -13,6 +13,7 @@ export interface Arrival { title: string; details: string; /** The app it came f
 export interface Daily {
   /** 0 to 23. */ hour: number
   /** Null when there is nothing to remind you of. */ body: string | null
+  /** What it is about is done for today, so the next one comes tomorrow. Leave it out for one that comes every day. */ done?: boolean
   /** The words for something that arrives while the app is closed. */ arrived?: string
 }
 

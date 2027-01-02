@@ -50,7 +50,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 Two optional parts of `app.ts`, both handled by `src/kit/outside.ts`. Neither needs a new TestFlight build.
 
 - `takes: { skip, add }` lets the Shortcuts action "Send to an App" (`app-intents/SendToApp.swift`) pass on a title, such as who sent a message. It works while the app is closed. The wrapper then calls `add` and sets your store, so the app's data is still only written through its store. `skip` is a pattern for what to leave out, and iOS drops that before anything is kept.
-- `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder.
+- `remind: (data) => ({ hour, body, arrived })` gives one reminder a day, made again when your data changes. No `body` means no reminder. With `done`, it stays away on a day that is done already: say whether today is.
 
 ## On the Home Screen
 
