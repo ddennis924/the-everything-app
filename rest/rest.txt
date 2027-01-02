@@ -1,2 +1,2 @@
-now, Reduce Motion true, seconds of work in 30: app 0.8, screen 0.0
-now, Reduce Motion false, seconds of work in 30: app 0.9, screen 7.8
+now, Reduce Motion true, seconds of work in 30: app 0.7, screen 0.0
+now, Reduce Motion false, seconds of work in 30: app 0.9, screen 7.4
