@@ -23,8 +23,8 @@ export default function Yesterday({ done, dark }: PieceProps) {
   const labels = useMemo(() => shortNames(d.friends), [d.friends])
   const near = useMemo(() => new Map(d.friends.map((f) => [f.id, closeness(f, day)])), [d.friends, day])
   // In the order they had at first, so nobody moves away under your finger.
-  const [order] = useState(() => new Map(d.friends.toSorted((a, b) => near.get(b.id)! - near.get(a.id)!).map((f, i) => [f.id, i])))
-  const people = d.friends.toSorted((a, b) => (order.get(a.id) ?? 1e6) - (order.get(b.id) ?? 1e6)), shown = all ? people : people.slice(0, FIRST)
+  const [order] = useState(() => new Map([...d.friends].sort((a, b) => near.get(b.id)! - near.get(a.id)!).map((f, i) => [f.id, i])))
+  const people = [...d.friends].sort((a, b) => (order.get(a.id) ?? 1e6) - (order.get(b.id) ?? 1e6)), shown = all ? people : people.slice(0, FIRST)
   const how = (id: number) => real(d.friends.find((f) => f.id === id)!).filter((x) => x.day === day).map((x) => x.kind)
   const count = people.filter((f) => how(f.id).length).length
 
