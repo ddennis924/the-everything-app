@@ -55,14 +55,14 @@ function Apps() {
         </GlassBox>
       }
     >
-      <View style={s.grid}>
-        {apps.map((app) => <AppTile key={app.name} app={app} now={now} look={look} />)}
-        {apps.map((app) => <More key={app.name} app={app} look={look} />)}
-      </View>
       <View style={{ flexDirection: 'row', gap: 20 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fill it" onPress={fill}><Body small soft>Fill</Body></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Next look" onPress={() => setN(n + 1)}><Body small soft>{`Look ${(n % 4) + 1}`}</Body></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Night" onPress={() => Appearance.setColorScheme('dark')}><Body small soft>Night</Body></Pressable>
+      </View>
+      <View style={s.grid}>
+        {apps.map((app) => <AppTile key={app.name} app={app} now={now} look={look} />)}
+        {apps.map((app) => <More key={app.name} app={app} look={look} />)}
       </View>
     </Screen>
   )
@@ -95,7 +95,8 @@ function Block({ of, front, look }: { of: Tile; front?: Front; look: LookOf }) {
     ? <View pointerEvents="none" style={wide ? s.wideArt : s.art}>{pictures.slice(0, 3).map((p, i) => <Drawn key={i} of={p} high={wide ? 176 : pictures.length > 1 ? 46 : 92} />)}</View>
     : <View style={s.art}><Glyph name={of.symbol} size={50} color={look.see || dark ? ink : of.color} /></View>)
   return (
-    <GlassView key={`${look.style}${look.see}`} isInteractive glassEffectStyle={look.style} tintColor={look.see ? of.color + look.see : undefined} style={[s.glass, wide ? s.wide : front ? s.half : s.short]}>
+    <View style={[s.place, wide ? s.wide : front ? s.half : s.short]}>
+    <GlassView key={`${look.style}${look.see}`} isInteractive glassEffectStyle={look.style} tintColor={look.see ? of.color + look.see : undefined} style={s.glass}>
     <Pressable
       accessibilityRole="button"
       // Only the name is its name. What the tile says comes after it.
@@ -109,6 +110,7 @@ function Block({ of, front, look }: { of: Tile; front?: Front; look: LookOf }) {
       {words}
     </Pressable>
     </GlassView>
+    </View>
   )
 }
 
@@ -123,6 +125,7 @@ const s = StyleSheet.create({
   inAsk: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingLeft: 20 },
   talk: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  place: { flexGrow: 1 },
   glass: { borderRadius: 30, borderCurve: 'continuous', flexGrow: 1 },
   tile: { paddingHorizontal: 20, paddingVertical: 18, justifyContent: 'space-between', gap: 10, flexGrow: 1 },
   wide: { flexBasis: '100%', minHeight: 236 },
