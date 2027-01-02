@@ -77,7 +77,10 @@ export function warmth(f: Friend, day = today()) {
 }
 /** 0 is gone, 1 is as close as it gets. */
 export const closeOf = (warm: number) => warm / (warm + HALF)
-export const warmOf = (close: number) => (HALF * close) / (1 - close)
+export function warmOf(close: number) {
+  'worklet'
+  return (HALF * close) / (1 - close)
+}
 export const closeness = (f: Friend, day = today()) => closeOf(warmth(f, day))
 
 export const lastTime = (f: Friend) => real(f).reduce<Contact | null>((a, c) => (!a || c.day >= a.day ? c : a), null)
@@ -113,6 +116,14 @@ export const isDue = (d: Data, day: string) => d.hour !== null && d.friends.leng
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const keep = (d: Data, id: number, change: (f: Friend) => Friend): Data => ({ ...d, friends: d.friends.map((f) => (f.id === id ? change(f) : f)) })
 export const byName = (d: Data, name: string) => d.friends.find((f) => [f.name, ...f.also].some((n) => same(n, name)))
+
+/** What to write under everyone: a first name, with a letter more when two friends share it. */
+export function shortNames(friends: Friend[]): Map<number, string> {
+  const parts = friends.map((f) => { const all = f.name.split(' ').filter(Boolean); return { id: f.id, name: f.name, first: all[0] ?? f.name, more: all.length > 1 ? `${all[0]} ${all[all.length - 1].charAt(0)}.` : f.name } })
+  const only = (said: string, by: (p: (typeof parts)[number]) => string) => parts.filter((p) => same(by(p), said)).length === 1
+  // "Dr." alone says nothing.
+  return new Map(parts.map((p) => [p.id, p.first.endsWith('.') ? p.name : only(p.first, (x) => x.first) ? p.first : only(p.more, (x) => x.more) ? p.more : p.name]))
+}
 
 /** The middle of the widest gap between friends, for someone who has no place yet. */
 export function freeAngle(friends: Pick<Friend, 'angle'>[]): number {

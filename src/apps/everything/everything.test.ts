@@ -2,9 +2,10 @@ import { crc32, inflateSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { rules } from './ai'
 import { plansIn } from './calendar'
-import { addFriend, arrive, bring, byName, closeness, dayBefore, dayToAsk, empty, fromCalendar, halfLife, ignore, isDue, isFriend, linkTo, log, namesIn, nudgeFor, place, remove, setReach, skip, spare, takeBack, trend, unlog, type Data } from './core'
+import { addFriend, arrive, bring, byName, closeness, dayBefore, dayToAsk, empty, fromCalendar, halfLife, ignore, isDue, isFriend, linkTo, log, namesIn, nudgeFor, place, remove, setReach, shortNames, skip, spare, takeBack, trend, unlog, type Data } from './core'
 import { lightsAt } from './horizon'
-import { crowdOf, outer, radius, settle, spot, whereIs } from './space'
+import { alike, contactOf, decide, keepsOwn, maybe, merged, printOf, withNumbers } from './match'
+import { crowdOf, nearest, outer, radius, settle, spot, whereIs } from './space'
 import { corona, type Job } from './worlds'
 
 const NOW = '2027-03-01', noon = (day: string) => new Date(`${day}T12:00:00`).getTime()
@@ -154,6 +155,39 @@ it('brings people from Contacts, and leaves who is there where they are', () => 
   expect(bring(d, { name: 'Kim Hale', phone: '555 010 0003' }).reach[2].phone).toBe('+15550100002')
 })
 
+it('finds a friend in Contacts by name or by number, and never by a guess', () => {
+  const d = setReach(addFriend(addFriend(one(), 'Kim', 0.5), 'Alex', 0.5), 2, 'phone', '555 010 0002')
+  const all = merged([
+    { name: 'Robin  Vale', phones: [], photo: null }, { name: 'robin vale', phones: ['555 010 0001'], photo: 'a' },
+    { name: 'Kim Hale', phones: ['+1 (555) 010-0002'], photo: 'b' }, { name: 'Alex Moss', phones: ['555 010 0003'], photo: 'c' }, { name: 'Alex Reed', phones: [], photo: null },
+  ])
+  const who = (id: number) => contactOf(d, d.friends[id - 1], all)?.name
+  expect([who(1), who(2), who(3)]).toEqual(['Robin Vale', 'Kim Hale', undefined])
+  expect(maybe(d, d.friends[2], all).map((p) => p.name)).toEqual(['Alex Moss', 'Alex Reed'])
+  const full = withNumbers(d, all)
+  expect(full.reach).toMatchObject({ 1: { phone: '5550100001' }, 2: { phone: '5550100002' } })
+  expect(full.reach[3]).toBeUndefined()
+  expect(withNumbers(full, all)).toBe(full)
+  // Two with the same number say nothing.
+  expect(contactOf(d, d.friends[1], [...all, { name: 'Jo Hale', phones: ['5550100002'], photo: null }])).toBeUndefined()
+})
+it('follows a new photo in Contacts, and leaves the ones you chose', () => {
+  const dots = (n: number) => printOf(Array.from({ length: 16 * 16 * 4 }, (_, i) => (i % 4 === 3 ? 255 : (n + i) % 200)), 16, 16), a = dots(0), same = dots(1), b = dots(90)
+  expect(alike(a, same)).toBe(true)
+  expect(alike(a, b)).toBe(false)
+  expect(decide(undefined, false, a)).toEqual({ take: true, lent: { print: a, on: true } })
+  expect(decide({ print: a, on: true }, true, same).take).toBe(false)
+  expect(decide({ print: a, on: true }, true, b)).toEqual({ take: true, lent: { print: b, on: true } })
+  // From before this was kept.
+  expect(decide(undefined, true, a, same)).toEqual({ take: false, lent: { print: a, on: true } })
+  expect(decide(undefined, true, a, b)).toEqual({ take: false, lent: { print: a, on: false } })
+  // Your own, and one you took away.
+  expect(keepsOwn({ print: a, on: false }, true)).toBe(true)
+  expect(decide({ print: a, on: false }, false, same).take).toBe(false)
+  expect(decide({ print: '', on: false }, false, a)).toEqual({ take: false, lent: { print: a, on: false } })
+  expect(decide({ print: a, on: false }, false, b).take).toBe(true)
+})
+
 it('forgets the number of someone you remove', () => {
   const d = remove(bring(one(), { name: 'Kim Hale', phone: '555 010 0002' }, 0.5, NOW), 2)
   expect(d.reach[2]).toBeUndefined()
@@ -171,6 +205,10 @@ it('puts a finger and a friend in the same place', () => {
     expect(Math.cos(w.angle - angle)).toBeCloseTo(1)
   }
 })
+it('writes first names, and more only when two friends share one', () => {
+  const d = ['Robin Vale', 'Kim Hale', 'Kim Moss', 'Dr. Reed', 'Alex'].reduce((all, name) => addFriend(all, name, 0.5), empty)
+  expect([...shortNames(d.friends).values()]).toEqual(['Robin', 'Kim H.', 'Kim M.', 'Dr. Reed', 'Alex'])
+})
 it('has room for thirty friends', () => {
   const room = { w: 390, h: 844, top: 119, bottom: 180 }, crowd = crowdOf(30)
   const all = Array.from({ length: 30 }, (_, i) => ({ id: i, angle: i * 2.4, close: 0.04 + 0.85 * (1 - i / 30) ** 1.6 }))
@@ -178,13 +216,20 @@ it('has room for thirty friends', () => {
     const sized = all.map((f, i) => ({ ...f, r: few ? (i < 12 ? radius(f.close, 0.85) : 7) : radius(f.close, crowd) })), to = settle(sized, room)
     const at = sized.map((f) => ({ r: f.r, ...spot(f.close, to.get(f.id)!, outer(to.get(f.id)!, room)) }))
     const gaps = at.flatMap((a, i) => at.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r))
-    expect(Math.min(...gaps), few ? 'with small ones' : 'all of them').toBeGreaterThan(0)
+    // A name of 15 high fits in between.
+    expect(Math.min(...gaps), few ? 'with small ones' : 'all of them').toBeGreaterThan(few ? 0 : 13)
   }
 })
 it('colors the horizon by the time of day', () => {
   expect(lightsAt(13)).toMatchObject({ from: { side: '#7fc0f2' }, to: { side: '#7fc0f2' } })
   expect(lightsAt(19).from.side).toBe('#ee7f86')
   for (let h = 0; h <= 24; h += 0.25) { const { t } = lightsAt(h); expect(t).toBeGreaterThanOrEqual(0); expect(t).toBeLessThan(1) }
+})
+it('takes hold of the friend under your finger, also of a small one', () => {
+  const all = [{ id: 1, x: 100, y: 0, r: 12 }, { id: 2, x: 150, y: 0, r: 12 }]
+  expect(nearest(all, 75, 0)?.id).toBe(1)
+  expect(nearest(all, 130, 0)?.id).toBe(2)
+  expect(nearest(all, 0, 0)).toBeUndefined()
 })
 it('moves friends apart who would lie on top of each other', () => {
   const room = { w: 390, h: 844, top: 110, bottom: 120 }, all = [1, 2, 3].map((id) => ({ id, angle: 0.5, close: 0.4 })), to = settle(all, room)

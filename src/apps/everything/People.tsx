@@ -1,40 +1,26 @@
-import { useImage } from '@shopify/react-native-skia'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { done, tick } from '../../kit/feel'
-import { mayUse, openSettings, people } from '../../kit/personal'
-import { createStore, useStore } from '../../kit/store'
+import { mayUse, openSettings } from '../../kit/personal'
+import { useStore } from '../../kit/store'
 import { Glyph } from '../../kit/ui'
 import { fromBelow } from './calm'
+import { everyone, lend } from './Contacts'
 import { bring, byName, type Data } from './core'
-import { cut, faces, setFace } from './faces'
+import { faces } from './faces'
 import { Glass, useSky } from './glass'
+import type { One } from './match'
 import { store } from './store'
 
 // Picks friends from Contacts. You say how close, and tap everyone that goes for. Only who you pick is kept.
 
 const RINGS: [close: number, label: string][] = [[0.75, 'Very close'], [0.5, 'Close'], [0.25, 'Further']]
-interface One { name: string; phone?: string; photo: string | null }
 
-/** Photos from Contacts that are still on their way to the map. */
-const coming = createStore<{ id: number; uri: string }[]>([])
-
-async function everyone(): Promise<One[] | null> {
-  const found = await people()
-  if (!found) return null
-  // The same person is often in there twice.
-  const all = new Map<string, One>()
-  for (const p of found) {
-    const name = p.name.replace(/\s+/g, ' ').trim(), key = name.toLowerCase(), had = all.get(key)
-    if (name) all.set(key, { name: had?.name ?? name, phone: had?.phone ?? p.phones[0], photo: had?.photo ?? p.photo })
-  }
-  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name))
-}
 /** What picking someone would still add. */
 function news(d: Data, have: Record<string, string>, p: One): 'new' | 'more' | 'none' {
   const known = byName(d, p.name)
-  return !known ? 'new' : (p.phone && !d.reach?.[known.id]?.phone) || (p.photo && !have[known.id]) ? 'more' : 'none'
+  return !known ? 'new' : (p.phones[0] && !d.reach?.[known.id]?.phone) || (p.photo && !have[known.id]) ? 'more' : 'none'
 }
 
 type Step = 'looking' | 'ask' | 'no' | 'wrong' | One[]
@@ -62,9 +48,8 @@ export function People({ top, bottom, onClose }: { top: number; bottom: number; 
   const add = () => {
     if (!Array.isArray(step)) return
     const mine = step.filter((p) => picked[p.name] !== undefined)
-    store.set((now) => mine.reduce<Data>((all, p) => bring(all, p, picked[p.name]), { ...now, seen: true }))
-    const photos = mine.flatMap((p) => { const id = byName(store.get(), p.name)?.id; return p.photo && id !== undefined && !have[id] ? [{ id, uri: p.photo }] : [] })
-    coming.set((was) => [...was, ...photos])
+    store.set((now) => mine.reduce<Data>((all, p) => bring(all, { name: p.name, phone: p.phones[0] }, picked[p.name]), { ...now, seen: true }))
+    lend(mine.flatMap((p) => { const id = byName(store.get(), p.name)?.id; return p.photo && id !== undefined && !have[id] ? [{ id, uri: p.photo, take: true }] : [] }))
     done()
     onClose()
   }
@@ -79,7 +64,7 @@ export function People({ top, bottom, onClose }: { top: number; bottom: number; 
           <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={onClose} style={[s.off, { backgroundColor: c.fill }]}><Glyph name="xmark" size={14} color={c.ink} /></Pressable>
         </View>
         {step === 'looking' && <View style={s.note}><ActivityIndicator color={c.soft} /></View>}
-        {step === 'ask' && note('Pick your friends, and their name, number and photo come along. Only the people you pick are kept, on this iPhone.', 'Show my contacts', () => void load())}
+        {step === 'ask' && note('Pick your friends, and their name, number and photo come along. A new photo in Contacts then shows up here, too. Only the people you pick are kept, on this iPhone.', 'Show my contacts', () => void load())}
         {step === 'no' && note('Orbit may not see your contacts. You can allow it in Settings, under Contacts, or add friends by name.', 'Open Settings', () => void openSettings())}
         {step === 'wrong' && note('Your contacts could not be read.', 'Try again', () => void load())}
         {Array.isArray(step) && <>
@@ -114,23 +99,6 @@ export function People({ top, bottom, onClose }: { top: number; bottom: number; 
       </Glass>
     </Animated.View>
   )
-}
-
-/** One photo from Contacts, kept the same way as one you cut out yourself. Until then they are an alien. */
-function Borrow({ id, uri }: { id: number; uri: string }) {
-  const gone = () => coming.set((all) => all.filter((x) => x.id !== id))
-  const image = useImage(uri.startsWith('/') ? `file://${uri}` : uri, gone)
-  useEffect(() => {
-    if (!image) return
-    const w = image.width(), h = image.height()
-    cut(image, { w, h }, w / 2, h / 2, Math.min(w, h) / 2).then((face) => { if (store.get().friends.some((f) => f.id === id)) setFace(id, face) }, () => {}).finally(gone)
-  }, [image]) // eslint-disable-line react-hooks/exhaustive-deps
-  return null
-}
-/** Brings them over one at a time. Shows nothing itself. */
-export function Borrowed() {
-  const [next] = useStore(coming)
-  return next ? <Borrow key={next.id} id={next.id} uri={next.uri} /> : null
 }
 
 const s = StyleSheet.create({

@@ -18427,7 +18427,10 @@ function warmth(f, day = today()) {
 }
 /** 0 is gone, 1 is as close as it gets. */
 const closeOf = (warm) => warm / (warm + 3);
-const warmOf = (close) => 3 * close / (1 - close);
+function warmOf(close) {
+	"worklet";
+	return 3 * close / (1 - close);
+}
 const closeness = (f, day = today()) => closeOf(warmth(f, day));
 const lastTime = (f) => real(f).reduce((a, c) => !a || c.day >= a.day ? c : a, null);
 const MONTH = 30;

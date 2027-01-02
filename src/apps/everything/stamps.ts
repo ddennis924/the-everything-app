@@ -11,5 +11,7 @@ export const moodOf = (close: number): Mood => (close < 0.2 ? 'asleep' : close >
 
 const SHAPES = 6, COLORS = 7
 /** Two friends with the same shape and color share their pictures. */
-export const alienStamp = (id: number, color: number, mood: Mood) => `alien.${id % SHAPES}.${color % COLORS}.${mood}`
-export const faceStamp = (id: number) => `face.${id}`
+export const alienStamp = (id: number, color: number, mood: Mood) => `small.alien.${id % SHAPES}.${color % COLORS}.${mood}`
+export const faceStamp = (id: number) => `small.face.${id}`
+/** From before they were this small, and from the haze around the star. */
+export const isOld = (name: string) => /^(alien|face|glow)/.test(name)
