@@ -72,9 +72,11 @@ export function handOver(folder: string) {
   for (const key of keysOf(folder)) storage.set(`builder.draft.${key}`, '')
 }
 
-/** A version that is in the iPhone test on GitHub. It takes an hour or more, so it is remembered while the app is closed. */
-export interface Trying { folder: string; commit: string }
-export const testing = createStore<Trying | null>(readKept('builder.testing'), (t) => storage.set('builder.testing', JSON.stringify(t)))
+/** An app that is being kept. It is remembered while Everything is closed, because GitHub goes on without it. */
+export interface Trying { folder: string; /** What it is called. */ name?: string; /** The commit GitHub has. Without one, this iPhone still has to save it. */ commit?: string; /** A commit that was made, and what is in it. It may not have reached GitHub. */ made?: string; tree?: string; /** The one before it, which may still be in the checks. */ last?: { made: string; tree?: string }; /** The version on your server that it is. */ at?: string; /** Your server knows it is kept. */ told?: true }
+/** An older version of Everything remembered only one, and told your server right away. */
+export const remembered = (had: Trying | Trying[] | null): Trying[] => (Array.isArray(had) ? had : had ? [{ ...had, told: true }] : [])
+export const testing = createStore<Trying[]>(remembered(readKept('builder.testing')), (t) => storage.set('builder.testing', JSON.stringify(t)))
 
 /** The last version that worked, so a draft also opens without a connection. */
 export const good = {

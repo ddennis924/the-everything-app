@@ -18,7 +18,7 @@ export function sets(pages: readonly Drawn[]): { set: number; what: string; at: 
   return [...out.values()]
 }
 export interface KeptFile { path: string; /** Null takes the file away. */ text: string | null }
-export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[] }
+export interface Finished { folder: string; /** The commit these files belong on. */ base: string; files: KeptFile[]; /** The version they are from. An older server doesn't say. */ at?: string }
 
 export type Heard =
   | { type: 'apps'; apps: Card[]; can?: string[] }

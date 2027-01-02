@@ -15,7 +15,6 @@ import { Pages } from '../../apps/builder/Pages'
 import { Look, Stage } from '../../apps/builder/Stage'
 import { forgetDraft, store } from '../../apps/builder/store'
 import { plain } from '../../apps/builder/words'
-import { follow as followTest } from '../../apps/builder/github'
 import { openable, trials } from '../../kit/app'
 import { Bar } from '../../kit/bar'
 import { confirm } from '../../kit/confirm'
@@ -36,8 +35,6 @@ export default function Build() {
   const [talking, setTalking] = useState(false), [round, setRound] = useState(0), stage = useRef<ComponentRef<typeof View>>(null), [paper, setPaper] = useState<Paper | null>(null), [trouble, setTrouble] = useState('')
   const [tab, setTab] = useState<'app' | 'pages'>('app'), [at, setAt] = useState<string | null>(null), board = useRef<ComponentRef<typeof View>>(null)
   useFocusEffect(useCallback(() => follow(folder), [folder]))
-  // A test that was running while you were away may be done.
-  useEffect(() => void followTest(), [])
   const trial = Boolean(useStore(trials)[folder]), again = useStore(openable).includes(folder)
   // It only listens while you're here.
   useFocusEffect(useCallback(() => () => stopTalking(folder), [folder]))

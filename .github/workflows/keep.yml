@@ -1,0 +1,86 @@
+name: Keep
+
+# An app you kept in the builder. The phone puts it on a branch of its own in a few seconds, and everything after that happens here,
+# so the phone can be closed. Only what passes the checks goes to main and to the phone.
+on:
+  push:
+    branches: ['keep/*']
+  workflow_dispatch:
+    inputs:
+      try:
+        description: Set by the workflow itself, when main moved on during the checks
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency: { group: 'keep-${{ github.ref }}-${{ inputs.try }}', cancel-in-progress: true }
+
+jobs:
+  # Runs the app's own tests, so it may not write anything.
+  check:
+    if: startsWith(github.ref, 'refs/heads/keep/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      main: ${{ steps.join.outputs.main }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: join
+        run: bash tools/keep.sh join "$GITHUB_REF_NAME"
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: bash tools/keep.sh check
+
+  # Runs nothing of the app, because it may write.
+  put:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      commit: ${{ steps.put.outputs.commit }}
+      waits: ${{ steps.put.outputs.waits }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: put
+        run: bash tools/keep.sh put "$GITHUB_REF_NAME" "$MAIN" "$TRY"
+        env: { GH_TOKEN: '${{ github.token }}', MAIN: '${{ needs.check.outputs.main }}', TRY: "${{ inputs.try || '0' }}" }
+
+  send:
+    needs: put
+    if: needs.put.outputs.commit != '' && needs.put.outputs.waits == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/keep.sh send "$COMMIT"
+        env: { GH_TOKEN: '${{ github.token }}', COMMIT: '${{ needs.put.outputs.commit }}' }
+
+  # The phone reads from this job that the app is kept, but comes later.
+  waits:
+    needs: put
+    if: needs.put.outputs.waits != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'echo "::notice::Kept, but not sent by itself. $WHY"'
+        env: { WHY: '${{ needs.put.outputs.waits }}' }
+
+  clean:
+    needs: [check, put, send, waits]
+    if: always() && !cancelled() && startsWith(github.ref, 'refs/heads/keep/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      # Not when something newer is on it by now.
+      - run: git push -q --force-with-lease="$GITHUB_REF_NAME:$GITHUB_SHA" origin ":$GITHUB_REF_NAME" || true
