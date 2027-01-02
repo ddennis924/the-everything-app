@@ -19,6 +19,9 @@ const run = promisify(execFile)
 const same = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).digest(), createHash('sha256').update(String(b)).digest())
 const FOLDER = /^[a-z]{2,24}$/
 const TRIES = 3
+const WHO = ['-c', 'user.name=Everything builder', '-c', 'user.email=builder@localhost']
+/** Git's name for a folder with nothing in it. */
+const EMPTY = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 /** What this server understands beyond the first version, so that the phone shows only what works. */
 const CAN = ['photos', 'plan', 'model', 'mid', 'pages', 'trial']
 /** A photo as it comes from the phone. What it is, is read from the photo itself. */
@@ -36,7 +39,7 @@ function photo(data) {
  */
 export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent = claude, naming = nameFor, from = 'origin/main', fetchFirst = true, idle = 15 * 60_000 }) {
   mkdirSync(join(home, 'apps'), { recursive: true })
-  const git = async (cwd, ...args) => (await run('git', ['-c', 'user.name=Everything builder', '-c', 'user.email=builder@localhost', ...args], { cwd, maxBuffer: 1 << 26 })).stdout.trim()
+  const git = async (cwd, ...args) => (await run('git', [...WHO, ...args], { cwd, maxBuffer: 1 << 26 })).stdout.trim()
   const people = new Set(), open = new Map(), working = new Set()
   const tellApps = () => { for (const p of people) p.send(apps(p)) }
   const tell = (folder, m) => { for (const p of people) if (!folder || p.folder === folder) p.send(m) }
@@ -357,10 +360,18 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.saved.at = id
       // What others changed since that version comes back in right away, or keeping this one would undo it.
       if (this.trial) { this.saved.base = v.base ?? this.saved.base; await this.bring() }
+      else {
+        delete this.saved.told
+        for (const later of this.saved.versions.slice(this.saved.versions.indexOf(v) + 1).filter((x) => x.was)) if (!(await this.mix(later.was, later.base))) {
+          // It doesn't fit here, so it is still owed when this is kept.
+          this.saved.base = later.was
+          break
+        }
+      }
       this.save()
       this.tell(`Dennis went back to an earlier version, "${v.what}". Read the files again before you change anything.${text ? ` Before that, Dennis said this and you haven't read it: "${text}"` : ''}`)
       this.show()
-      tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: id })
+      tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
       this.say('note', `Back to: ${v.what}`, rest)
     }
     stop() {
@@ -373,41 +384,84 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.set('')
       return rest
     }
+    /** This app's files at some moment, by their content. Pages are never on `main`. */
+    async files(at) {
+      return (await git(this.dir, 'ls-tree', '-r', at, '--', ...this.own).catch(() => '')).split('\n').filter((l) => !l.includes(`src/apps/${this.folder}/pages/`)).join('\n')
+    }
+    /** What is on `main` that this app goes on from: the newest that is the same as one of its versions. Null when there is none. */
+    async goesOnFrom(now) {
+      if (this.trial) return this.saved.base ?? git(this.dir, 'merge-base', 'HEAD', now)
+      // Claude was shown what changed there, and made a version since.
+      if (this.saved.told && this.saved.told.at !== this.saved.at) {
+        this.saved.base = this.saved.told.main
+        delete this.saved.told
+      }
+      const mine = new Set(await Promise.all([...this.saved.versions.map((v) => v.id), 'HEAD'].map((id) => this.files(id)))), { base } = this.saved
+      mine.delete('')
+      for (const at of (await git(repo, 'log', '--format=%H', base ? `${base}..${now}` : now, '--', ...this.own)).split('\n').filter(Boolean)) if (mine.has(await this.files(at))) return at
+      if (base) return base
+      const began = await git(this.dir, 'merge-base', 'HEAD', now)
+      return (await this.files(began)) ? began : null
+    }
+    /** A commit with this app's files from another one, and everything around it as it is here. So only this app's files can be in the way of each other. */
+    async alone(at) {
+      const env = { ...process.env, GIT_INDEX_FILE: join(home, 'apps', `${this.folder}.index`) }, g = (...args) => run('git', args, { cwd: this.dir, env }).then((x) => x.stdout.trim())
+      await g('read-tree', 'HEAD')
+      await g('rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...this.own)
+      for (const p of this.own) if (await g('ls-tree', at, p)) await g('read-tree', `--prefix=${p}/`, `${at}:${p}`)
+      return g(...WHO, 'commit-tree', await g('write-tree'), '-m', 'To compare')
+    }
     /**
-     * Brings in what was changed in this app somewhere else, such as by a Claude that works in the repository. Only for one with `trial`,
-     * because two can work on that at once. False when both changed the same lines.
+     * Brings in what was changed in this app somewhere else, such as by a Claude that works in the repository. Otherwise keeping it
+     * would undo that. False when both changed the same lines.
      */
     async bring() {
-      if (!this.trial) return true
-      const now = await git(repo, 'rev-parse', from), base = this.saved.base ?? (await git(this.dir, 'merge-base', 'HEAD', now))
+      const now = await git(repo, 'rev-parse', from)
+      // One that was never kept is only here.
+      if (!this.trial && !(await this.files(now))) return true
+      const base = await this.goesOnFrom(now)
+      if (!base) return (await this.files('HEAD')) === (await this.files(now))
       if (base !== now && (await git(repo, 'diff', '--name-only', base, now, '--', ...this.own))) {
         // Something half done is never touched.
         if (await git(this.dir, 'status', '--porcelain', '--', ...this.own)) return false
-        const tree = await git(this.dir, 'merge-tree', '--write-tree', '--no-messages', `--merge-base=${base}`, 'HEAD', now).catch(() => null)
-        if (!tree) return false
-        if ((await git(this.dir, 'rev-parse', 'HEAD^{tree}')) !== tree) {
-          await git(this.dir, 'rm', '-r', '-q', '--', ...this.own)
-          await git(this.dir, 'checkout', tree, '--', ...this.own)
-          await git(this.dir, 'commit', '-q', '--allow-empty', '-m', 'What changed somewhere else')
-          // Going back to the newest version has to keep it.
-          const at = await git(this.dir, 'rev-parse', 'HEAD')
-          if (this.saved.at) this.saved.versions = [...this.saved.versions, { id: at, what: 'Changes made outside the Builder', at: Date.now(), from: this.saved.at, base: now }].slice(-100)
-          if (this.saved.at) this.saved.at = at
-          this.tell(`Some of this app was changed outside the Builder and is in your files now. Read a file again before you change it.`)
-        }
+        if (!(await this.mix(base, now))) return false
       }
       this.saved.base = now
       this.save()
       return true
     }
+    /** Makes the changes between two moments on `main` here too. False when they don't fit. */
+    async mix(base, now) {
+      const [was, is] = this.trial ? [base, now] : [await this.alone(base), await this.alone(now)]
+      const tree = await git(this.dir, 'merge-tree', '--write-tree', '--no-messages', `--merge-base=${was}`, 'HEAD', is).catch(() => null)
+      if (!tree) return false
+      if ((await git(this.dir, 'rev-parse', 'HEAD^{tree}')) !== tree) {
+        await git(this.dir, 'rm', '-r', '-q', '--', ...this.own)
+        await git(this.dir, 'checkout', tree, '--', ...this.own)
+        await git(this.dir, 'commit', '-q', '--allow-empty', '-m', 'What changed somewhere else')
+        // Going back to the newest version has to keep it.
+        const at = await git(this.dir, 'rev-parse', 'HEAD')
+        if (this.saved.at) this.saved.versions = [...this.saved.versions, { id: at, what: 'Changes made outside the Builder', at: Date.now(), from: this.saved.at, base: now, was: base }].slice(-100)
+        if (this.saved.at) this.saved.at = at
+        this.tell(`Some of this app was changed outside the Builder and is in your files now. Read a file again before you change it.`)
+      }
+      return true
+    }
     /** The files to keep, on top of the newest code. With `quick`, GitHub does the checks. Without, they come first, because an older phone puts the files on main itself. */
     async finished(quick) {
-      const at = this.saved.at
       if (fetchFirst) await git(repo, 'fetch', '-q', 'origin', 'main')
       const base = await git(repo, 'rev-parse', from), dir = join(home, 'keep', this.folder), mine = this.own
-      if (this.trial) {
-        await refresh(this.folder, this.dir)
-        if (!(await this.bring())) throw new Error('This app was changed somewhere else in the same places. Ask Claude in the project to bring the two together.')
+      await refresh(this.folder, this.dir)
+      const before = this.saved.at
+      if (!(await this.bring())) {
+        if (this.trial) throw new Error('This app was changed somewhere else in the same places. Ask Claude in the project to bring the two together.')
+        // Claude here knows what Dennis wanted with these lines, so it brings the two together.
+        const since = await this.goesOnFrom(base), what = await git(repo, 'diff', ...(since ? [since, base] : [EMPTY, base]), '--', ...mine)
+        this.saved.told = { main: base, at: this.saved.at }
+        this.save()
+        throw Object.assign(new Error(`This app was also changed outside the Builder, in the same places. Make these changes in your files too, and keep what Dennis asked for here:\n${what.slice(0, 60_000)}`), { checks: true })
+      }
+      if (this.trial || this.saved.at !== before) {
         this.show()
         tell(this.folder, { type: 'versions', folder: this.folder, versions: this.saved.versions, at: this.saved.at })
       }
@@ -417,11 +471,6 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       await git(repo, 'worktree', 'add', '-q', '--detach', dir, base)
       try {
         symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'))
-        const started = await git(this.dir, 'merge-base', 'HEAD', base)
-        if (!this.trial && await git(repo, 'diff', '--name-only', started, base, '--', ...mine)) {
-          const now = await Promise.all([git(this.dir, 'rev-parse', `HEAD:${mine[0]}`), git(repo, 'rev-parse', `${base}:${mine[0]}`)])
-          if (now[0] !== now[1] && !this.saved.versions.some((v) => v.kept)) throw new Error('This app was changed somewhere else since you started. Ask Claude in the project to bring the two together.')
-        }
         for (const m of mine) {
           rmSync(join(dir, m), { recursive: true, force: true })
           cpSync(join(this.dir, m), join(dir, m), { recursive: true, filter: (f) => f !== join(this.dir, mine[0], 'pages') })
@@ -436,7 +485,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         await step('npm', 'run', '-s', 'server')
         await git(dir, 'add', '-A', 'src', 'supabase', ...(this.trial ? ['.maestro'] : []))
         const changed = (await git(dir, 'diff', '--cached', '--name-status', '--no-renames')).split('\n').filter(Boolean).map((l) => l.split('\t'))
-        return { base, at: this.trial ? this.saved.at : at, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
+        return { base, at: this.saved.at, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
       } finally {
         await git(repo, 'worktree', 'remove', '--force', dir).catch(() => {})
       }
@@ -470,7 +519,12 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       await git(repo, 'fetch', '-q', 'origin', 'main').catch(() => {})
     }
     if (app.busy || app.keeping || app.catching) return
-    app.catching = refresh(app.folder, app.dir).then(() => app.show()).catch((e) => console.log(`${app.folder} stays as it was: ${String(e.message).slice(0, 300)}`)).finally(() => { app.catching = null })
+    app.catching = refresh(app.folder, app.dir).then(async () => {
+      const at = app.saved.at
+      await app.bring()
+      app.show()
+      if (app.saved.at !== at) tell(app.folder, { type: 'versions', folder: app.folder, versions: app.saved.versions, at: app.saved.at })
+    }).catch((e) => console.log(`${app.folder} stays as it was: ${String(e.message).slice(0, 300)}`)).finally(() => { app.catching = null })
   }
   /** Finished apps the builder can open, and the ones only it has. */
   const apps = (p) => {

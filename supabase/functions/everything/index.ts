@@ -18457,6 +18457,7 @@ const spare = (d, id, day = today()) => ({
 		[id]: day
 	}
 });
+const askAt = (d) => d.hour === null ? null : d.hour > 16 ? 9 : d.hour;
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = (d, id, change) => ({
 	...d,
@@ -18735,13 +18736,13 @@ const rules = {
 				...d,
 				ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase())
 			})),
-			set_question_time: action("Sets when the app asks each day who you talked to.", { hour: {
+			set_question_time: action("Sets when the app reminds you each morning to say who you talked to the day before, unless you did already.", { hour: {
 				kind: "number",
 				whole: true,
-				max: 23,
+				max: 16,
 				orNone: true,
 				needed: true,
-				about: "The hour, 0 to 23. Null stops asking."
+				about: "The hour, 0 to 16. Null stops asking."
 			} }, (d, { hour }) => ({
 				...d,
 				hour
@@ -18751,7 +18752,7 @@ const rules = {
 		},
 		setup: (d) => ({
 			today: today(),
-			asks_daily_at_hour: d.hour,
+			asks_daily_at_hour: askAt(d),
 			last_day_answered: d.asked || null,
 			friends: d.friends.map((f) => ({
 				name: f.name,

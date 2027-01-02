@@ -1,6 +1,6 @@
 import { action, find, Unclear, type AppRules, type Line } from '../../kit/actions'
 import { today } from '../../kit/date'
-import { addFriend, byName, closeness, dayBefore, empty, ignore, isFriend, lastTime, log, place, real, remove, rename, rhythm, setReach, spare, takeBack, trend, type Contact, type Data, type Friend, type Kind, type Reach } from './core'
+import { addFriend, askAt, byName, closeness, dayBefore, empty, ignore, isFriend, lastTime, LATEST, log, place, real, remove, rename, rhythm, setReach, spare, takeBack, trend, type Contact, type Data, type Friend, type Kind, type Reach } from './core'
 
 const percent = (f: Friend) => Math.round(closeness(f) * 100)
 const who = { kind: 'text', of: (d: Data) => d.friends, about: 'The friend, by the name on the map.', needed: true } as const
@@ -47,13 +47,13 @@ export const rules: AppRules<Data> = {
     }),
     ignore_name: action('Leaves out a name that gets in touch, such as a shop or a group.', { name: { kind: 'text', about: 'The name as the notification shows it.', needed: true } }, (d: Data, { name }) => ignore(d, name)),
     stop_ignoring: action('Lets a name that was left out count again.', { name: { kind: 'text', about: 'The name.', needed: true } }, (d: Data, { name }) => ({ ...d, ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase()) })),
-    set_question_time: action('Sets when the app asks each day who you talked to.', { hour: { kind: 'number', whole: true, max: 23, orNone: true, needed: true, about: 'The hour, 0 to 23. Null stops asking.' } }, (d: Data, { hour }) => ({ ...d, hour })),
+    set_question_time: action('Sets when the app reminds you each morning to say who you talked to the day before, unless you did already.', { hour: { kind: 'number', whole: true, max: LATEST, orNone: true, needed: true, about: 'The hour, 0 to 16. Null stops asking.' } }, (d: Data, { hour }) => ({ ...d, hour })),
     put_off_nudge: action('Stops pointing out for a month that a friend is drifting away.', { friend: who }, (d: Data, { friend }) => spare(d, at(d, friend))),
     remove_friend: action('Takes a friend off the map, with everything counted for them.', { friend: who }, (d: Data, { friend }) => remove(d, at(d, friend))),
   },
   setup: (d) => ({
     today: today(),
-    asks_daily_at_hour: d.hour,
+    asks_daily_at_hour: askAt(d),
     last_day_answered: d.asked || null,
     friends: d.friends.map((f) => ({ name: f.name, also_called: f.also, closeness: percent(f), last_month: trend(f), last_in_touch: lastTime(f)?.day ?? null, usual_days_between: rhythm(f), recent: real(f).slice(-12).map((c) => ({ day: c.day, how: c.kind, by: c.by, from: c.from })) })),
     not_on_the_map_yet: d.strangers.map((s) => ({ name: s.name, through: s.source, days: s.hits.length })),

@@ -4,7 +4,7 @@ import { createStore, useStore } from '../../kit/store'
 import { ActionRow, Body, Card, PickerRow, Row, Section, TextRow } from '../../kit/ui'
 import { readCalendar, type Plan } from './calendar'
 import { sync, syncContacts } from './Contacts'
-import { fromCalendar } from './core'
+import { askAt, fromCalendar } from './core'
 import { TallPanel } from './Panels'
 import { store } from './store'
 
@@ -59,8 +59,8 @@ export function Sources({ top, bottom, onClose, onFace, onAsk, onPeople, onPhoto
     <TallPanel title="You" top={top} bottom={bottom} onClose={onClose}>
       <Section><ActionRow label="Choose your photo" onPress={onFace} /><ActionRow label="Add friends from Contacts" onPress={onPeople} /><ActionRow label="Add friends from Photos" onPress={onPhotos} /></Section>
       {d.friends.length > 0 && <Section title="Contacts" footer={synced(how)}><ActionRow label="Sync with Contacts" busy={how.busy} onPress={() => void syncContacts()} /></Section>}
-      <Section title="Every day" footer="It asks who you talked to, and you tap their faces. The finished app also reminds you at this time.">
-        <PickerRow label="Ask me" value={d.hour ?? -1} options={[...new Set([18, 19, 20, 21, 22, 23, ...(d.hour === null ? [] : [d.hour])])].sort((a, b) => a - b).map((h): [number, string] => [h, `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`]).concat([[-1, 'Never']])} onChange={(h) => store.set((now) => ({ ...now, hour: h < 0 ? null : h }))} />
+      <Section title="Every day" footer="It asks once who you talked to the day before, and you tap their faces. The finished app reminds you at this time, unless you answered already.">
+        <PickerRow label="Ask me" value={askAt(d) ?? -1} options={[...new Set([6, 7, 8, 9, 10, 11, askAt(d) ?? 9])].sort((a, b) => a - b).map((h): [number, string] => [h, `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`]).concat([[-1, 'Never']])} onChange={(h) => store.set((now) => ({ ...now, hour: h < 0 ? null : h }))} />
         <ActionRow label={d.friends.length ? 'Answer now' : 'See an example'} onPress={onAsk} />
       </Section>
       <Section title="What counts" footer="Days count, not messages. Warmth fades with quiet time, and slower for friends you are rarely in touch with. Someone drifts away when it is quiet for twice as long as usual, or for a month while Orbit doesn't know yet. Drag someone to put them where they feel right.">

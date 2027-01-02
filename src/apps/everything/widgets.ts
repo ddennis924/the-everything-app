@@ -108,12 +108,10 @@ const MOST = { small: 12, medium: 18, large: 30 }
 export const widgets: Widgets<Data> = {
   closest: {
     name: 'Closest friends',
-    // From five in the afternoon the question is about today.
-    hours: [17],
     draw: (d, at, { size, w, h }) => {
       if (size === 'circle' || size === 'wide') return null
       // It doesn't say which day it is about, so that most days look the same and iOS gets fewer drawings. The app says it.
-      const day = today(at), asks = isDue(d, dayToAsk(day, at.getHours()))
+      const day = today(at), asks = isDue(d, dayToAsk(day))
       const near = d.friends.map((f) => ({ f, close: closeness(f, day) })).sort((a, b) => b.close - a.close).slice(0, MOST[size]), more = near.length - 4
       const base = { says: `Closest to you: ${near.slice(0, 4).map(({ f }) => f.name).join(', ') || 'nobody yet'}${more > 0 ? ` and ${more} more` : ''}.${asks ? ' Who did you talk to?' : ''}`, tap: 'question', back: SKY }
       if (!near.length) return { ...base, show: { text: 'Add your first friend', size: 17, color: WHITE, lines: 2, pad: 16 } }
