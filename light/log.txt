@@ -1,61 +1,62 @@
-05:39:21 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:39:21  > Flow parts
-05:39:22 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-05:40:12   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-05:40:28   Assert that "Bucketwise" is visible... COMPLETED
-05:40:36   Tap on "Bucketwise"... COMPLETED
-05:40:36   Assert that (Optional) "See an example first" is visible... COMPLETED
-05:40:36   Run flow when "Ask or change anything" is visible...
-05:40:43   Run flow when "Ask or change anything" is visible... SKIPPED
-05:40:43   Assert that "See an example first" is visible... COMPLETED
-05:40:44   Wait for animation to end... COMPLETED
-05:40:46   Tap on "See an example first"... COMPLETED
-05:40:51   Assert that "Net savings.*" is visible... COMPLETED
-05:40:51 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-05:40:51 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml...
-05:41:13   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-05:41:24   Assert that "Builder" is visible... COMPLETED
-05:41:26   Wait for animation to end... COMPLETED
-05:41:36   Open everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Sam%22%2C%22closeness%22%3A90%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Alex%22%2C%22closeness%22%3A78%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Robin%22%2C%22closeness%22%3A66%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Kim%22%2C%22closeness%22%3A54%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Noa%22%2C%22closeness%22%3A42%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Jules%22%2C%22closeness%22%3A30%7D%7D%5D%7D... COMPLETED
-05:41:37   Assert that "Open|Make these 6 changes" is visible... COMPLETED
-05:41:37   Run flow when "Open" is visible...
-05:41:41     Tap on "Open"... COMPLETED
-05:41:41   Run flow when "Open" is visible... COMPLETED
-05:41:42   Assert that "Make these 6 changes" is visible... COMPLETED
-05:41:44   Tap on "Make these 6 changes"... COMPLETED
-05:41:46   Assert that "Undo" is visible... COMPLETED
-05:41:48   Tap on "Close"... COMPLETED
-05:41:50   Wait for animation to end... COMPLETED
-05:41:53   Tap on "Builder"... COMPLETED
-05:41:53   Assert that "Connect your server" is visible... COMPLETED
-05:41:56   Tap on "Connect your server"... COMPLETED
-05:41:59   Tap on "Code"... COMPLETED
-05:42:04   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-05:42:07   Tap on "Connect"... COMPLETED
-05:42:09   Assert that "Connected" is visible... COMPLETED
-05:42:11   Tap on "Close"... COMPLETED
-05:42:14   Tap on "What should it do\?.*"... COMPLETED
-05:42:16   Input text Show my friends... COMPLETED
-05:42:16   Assert that ".*Show my friends.*" is visible... COMPLETED
-05:42:24   Tap on "Send"... COMPLETED
-05:42:24   Assert that "Robin" is visible... COMPLETED
-05:42:25   Wait for animation to end... COMPLETED
-05:42:25   Take screenshot pictures/P0-piece... COMPLETED
-05:42:26   Tap on "Sam"... COMPLETED
-05:42:27   Tap on "Called"... COMPLETED
-05:42:29   Tap on "Kim"... COMPLETED
-05:42:30   Wait for animation to end... COMPLETED
-05:42:30   Take screenshot pictures/P1-piece-tapped... COMPLETED
-05:42:31   Tap on "That's everyone \(2\)"... COMPLETED
-05:42:31   Assert that "Done, 2" is visible... COMPLETED
-05:42:37   Launch app "app.everything.q7m4x2"... COMPLETED
-05:42:46   Assert that "Orbit" is visible... COMPLETED
-05:42:48   Wait for animation to end... COMPLETED
-05:42:52   Tap on "Orbit"... COMPLETED
-05:42:53   Assert that "Sam.*" is visible... COMPLETED
-05:42:54   Wait for animation to end... COMPLETED
-05:42:54   Take screenshot pictures/P2-orbit... COMPLETED
-05:42:55   Assert that ".*You texted yesterday.*" is visible... COMPLETED
-05:42:55   Assert that ".*You called yesterday.*" is visible... COMPLETED
-05:42:55 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml... COMPLETED
-05:42:55 Take screenshot pictures/done-97-pieces... COMPLETED
+06:19:47 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+06:19:47  > Flow parts
+06:19:54 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+06:20:19   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+06:20:33   Assert that "Bucketwise" is visible... COMPLETED
+06:20:40   Tap on "Bucketwise"... COMPLETED
+06:20:41   Assert that (Optional) "See an example first" is visible... COMPLETED
+06:20:41   Run flow when "Ask or change anything" is visible...
+06:20:48   Run flow when "Ask or change anything" is visible... SKIPPED
+06:20:48   Assert that "See an example first" is visible... COMPLETED
+06:20:50   Wait for animation to end... COMPLETED
+06:20:52   Tap on "See an example first"... COMPLETED
+06:20:56   Assert that "Net savings.*" is visible... COMPLETED
+06:20:56 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+06:20:56 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml...
+06:21:33   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+06:21:46   Assert that "Builder" is visible... COMPLETED
+06:21:49   Wait for animation to end... COMPLETED
+06:22:08   Open everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Sam%22%2C%22closeness%22%3A90%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Alex%22%2C%22closeness%22%3A78%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Robin%22%2C%22closeness%22%3A66%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Kim%22%2C%22closeness%22%3A54%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Noa%22%2C%22closeness%22%3A42%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Jules%22%2C%22closeness%22%3A30%7D%7D%5D%7D... COMPLETED
+06:22:08   Assert that "Open|Make these 6 changes" is visible... COMPLETED
+06:22:08   Run flow when "Open" is visible...
+06:22:12     Tap on "Open"... COMPLETED
+06:22:12   Run flow when "Open" is visible... COMPLETED
+06:22:13   Assert that "Make these 6 changes" is visible... COMPLETED
+06:22:16   Tap on "Make these 6 changes"... COMPLETED
+06:22:19   Assert that "Undo" is visible... COMPLETED
+06:22:23   Tap on "Close"... COMPLETED
+06:22:24   Wait for animation to end... COMPLETED
+06:22:27   Tap on "Builder"... COMPLETED
+06:22:28   Assert that "Connect your server" is visible... COMPLETED
+06:22:31   Tap on "Connect your server"... COMPLETED
+06:22:34   Tap on "Code"... COMPLETED
+06:22:39   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
+06:22:42   Tap on "Connect"... COMPLETED
+06:22:44   Assert that "Connected" is visible... COMPLETED
+06:22:47   Tap on "Close"... COMPLETED
+06:22:50   Tap on "What should it do\?.*"... COMPLETED
+06:22:52   Input text Show my friends... COMPLETED
+06:22:52   Assert that ".*Show my friends.*" is visible... COMPLETED
+06:22:58   Tap on "Send"... COMPLETED
+06:22:58   Assert that "Robin" is visible... COMPLETED
+06:23:00   Wait for animation to end... COMPLETED
+06:23:01   Take screenshot pictures/P0-piece... COMPLETED
+06:23:03   Tap on "Sam"... COMPLETED
+06:23:04   Tap on "Called"... COMPLETED
+06:23:06   Tap on "Kim"... COMPLETED
+06:23:08   Wait for animation to end... COMPLETED
+06:23:08   Take screenshot pictures/P1-piece-tapped... COMPLETED
+06:23:09   Tap on "That's everyone \(2\)"... COMPLETED
+06:23:10   Assert that "Done, 2" is visible... COMPLETED
+06:23:18   Launch app "app.everything.q7m4x2"... COMPLETED
+06:23:27   Assert that "Orbit" is visible... COMPLETED
+06:23:29   Wait for animation to end... COMPLETED
+06:23:33   Tap on "Orbit"... COMPLETED
+06:23:33   Assert that "Sam.*" is visible... COMPLETED
+06:23:35   Wait for animation to end... COMPLETED
+06:23:35   Take screenshot pictures/P2-orbit... COMPLETED
+06:23:36   Assert that ".*You texted yesterday.*" is visible... COMPLETED
+06:23:36   Assert that ".*You called yesterday.*" is visible... COMPLETED
+06:23:37   Assert that "Who did you talk to yesterday\?" is not visible... COMPLETED
+06:23:37 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml... COMPLETED
+06:23:37 Take screenshot pictures/done-97-pieces... COMPLETED
