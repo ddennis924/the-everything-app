@@ -13,7 +13,39 @@
       "supportsTablet": false,
       "deploymentTarget": "17.0",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSHealthShareUsageDescription": "Your apps show what is in Health, such as your steps, sleep and workouts.",
+        "NSHealthUpdateUsageDescription": "Your apps add to Health when you ask, such as the water you drank.",
+        "NSBluetoothAlwaysUsageDescription": "Your apps use Bluetooth to talk to devices near you, such as a scale or a heart rate strap.",
+        "NSLocalNetworkUsageDescription": "Your apps find devices on your Wi-Fi, such as speakers and lamps.",
+        "NSBonjourServices": [
+          "_everything._tcp",
+          "_http._tcp",
+          "_https._tcp",
+          "_airplay._tcp",
+          "_raop._tcp",
+          "_googlecast._tcp",
+          "_spotify-connect._tcp",
+          "_sonos._tcp",
+          "_hue._tcp",
+          "_hap._tcp",
+          "_matter._tcp",
+          "_ipp._tcp",
+          "_printer._tcp",
+          "_shelly._tcp",
+          "_esphomelib._tcp",
+          "_home-assistant._tcp",
+          "_wled._tcp",
+          "_smb._tcp",
+          "_ssh._tcp",
+          "_workstation._tcp"
+        ],
+        "NSAppleMusicUsageDescription": "Your apps show the music in your library and play it.",
+        "NSHomeKitUsageDescription": "Your apps show what is in your home, and switch it when you ask.",
+        "NFCReaderUsageDescription": "Your apps read and write tags when you hold your iPhone to one.",
+        "NSAlarmKitUsageDescription": "Your apps set alarms that also ring in silent mode.",
+        "NSSpeechRecognitionUsageDescription": "Your apps turn what you say into words.",
+        "NSSupportsLiveActivities": true
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -49,6 +81,15 @@
             ]
           }
         ]
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true,
+        "com.apple.developer.healthkit.background-delivery": true,
+        "com.apple.developer.homekit": true,
+        "com.apple.developer.nfc.readersession.formats": [
+          "TAG"
+        ],
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "web": {
@@ -81,7 +122,7 @@
         "expo-audio",
         {
           "microphonePermission": "Your apps use the microphone when you talk to Claude, or record sound or a video.",
-          "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": true
         }
       ],
       [
@@ -129,16 +170,19 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Your apps use your location while you have them open, to show what is around you or to note where you were.",
-          "locationAlwaysPermission": false,
-          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": "Your apps use your location, also in the background if you allow that, to show what is around you or to note where you were.",
+          "locationAlwaysAndWhenInUsePermission": "Your apps use your location, also in the background if you allow that, to show what is around you or to note where you were.",
           "locationFullAccuracyPermission": false,
-          "motionUsagePermission": "Your apps use movement to react when you tilt or shake the iPhone."
+          "motionUsagePermission": "Your apps use movement to react when you tilt or shake the iPhone.",
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [
         "expo-notifications",
         {
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": true,
+          "enableBackgroundRemoteNotifications": true,
+          "mode": "production"
         }
       ],
       [
@@ -150,8 +194,8 @@
       [
         "expo-video",
         {
-          "supportsBackgroundPlayback": false,
-          "supportsPictureInPicture": false
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
         }
       ],
       [
@@ -192,7 +236,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,
