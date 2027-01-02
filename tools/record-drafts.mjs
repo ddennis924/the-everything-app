@@ -21,7 +21,7 @@ if (many) {
   writeFileSync(join(here, '.maestro/many.json'), JSON.stringify(drafts))
   process.exit()
 }
-for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it'], ['personal', 'Use my things'], ['widget', 'Put it on my Home Screen']]) { await say(text); drafts[name] = pack(root, folder) }
+for (const [name, text] of [['words', 'words are Water the fern'], ['counter', 'Add a counter'], ['broken', 'Break it'], ['personal', 'Use my things'], ['widget', 'Put it on my Home Screen'], ['friends', 'Show my friends']]) { await say(text); drafts[name] = pack(root, folder) }
 await say('Draw two ideas')
 // How they look in the list, as the server sends them.
 const pages = Object.entries(packPages(root, folder).pages).map(([id, p]) => ({ id, ...p }))

@@ -165,5 +165,34 @@
     }
    }
   }
+ },
+ "friends": {
+  "files": {
+   "./store.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.store=void 0;var _saved=require(\"../../kit/saved\");var _core=require(\"./core\");var store=exports.store=(0,_saved.saved)('plants',_core.empty);",
+    "uses": {
+     "../../kit/saved": "kit/saved",
+     "./core": "./core.ts"
+    }
+   },
+   "./core.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.empty=void 0;var empty=exports.empty={title:''};",
+    "uses": {}
+   },
+   "./widgets.ts": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.widgets=void 0;var GREENS=['#2f8f5b','#7bbf6a','#e0a53f','#c8553d','#5a8fc8'];var widgets=exports.widgets={pots:{name:'Your pots',draw:(d,_at,{size,w,h})=>{if(size==='circle'||size==='wide')return{says:'Plants',tap:'water',show:{symbol:'leaf.fill',size:30}};var far=Math.min(w,h)/2-24;var pots=GREENS.map((color,i)=>({shape:'circle',color,w:20+i*3,h:20+i*3,at:[Math.cos(i*1.26)*far,Math.sin(i*1.26)*far]}));return{says:'Five pots around you',tap:'water',back:['#eef6ea','#14251a'],show:{layers:[{shape:'circle',color:['#2f8f5b55','#7bbf6a55'],line:1.5,w:far*2,h:far*2},...pots,{column:[{symbol:'leaf.fill',size:22,color:'#2f8f5b'},{text:d.title||'Water',size:12,weight:'bold',font:'rounded'}],gap:2}]}};}}};",
+    "uses": {}
+   },
+   "./Page.tsx": {
+    "code": "Object.defineProperty(exports,\"__esModule\",{value:true});exports.default=Page;var _react=require(\"react\");var _reactNative=require(\"react-native\");var _offers=require(\"../../kit/offers\");var _ui=require(\"../../kit/ui\");var _jsxRuntime=require(\"react/jsx-runtime\");function Page(){var[said,setSaid]=(0,_react.useState)('');return(0,_jsxRuntime.jsxs)(_ui.Screen,{children:[(0,_jsxRuntime.jsx)(_ui.Opening,{children:\"Who did you talk to yesterday?\"}),said?(0,_jsxRuntime.jsx)(_ui.Body,{children:`Done, ${said}`}):(0,_jsxRuntime.jsx)(_offers.Piece,{of:\"everything/yesterday\",done:what=>setSaid(what??''),children:(0,_jsxRuntime.jsx)(_reactNative.Text,{children:\"Orbit is not here\"})})]});}",
+    "uses": {
+     "react": "react",
+     "react-native": "react-native",
+     "../../kit/offers": "kit/offers",
+     "../../kit/ui": "kit/ui",
+     "react/jsx-runtime": "react/jsx-runtime"
+    }
+   }
+  }
  }
 }

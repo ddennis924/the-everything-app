@@ -47,7 +47,7 @@ export function builder(req, socket) {
         }, 1000 * (drawn.length + 1))
       }
       if (text === 'Green') return state.say('claude', 'Green it is.', send)
-      const next = /change the month/i.test(text) ? 'month' : /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : /home screen/i.test(text) ? 'widget' : 'words'
+      const next = /change the month/i.test(text) ? 'month' : /counter/i.test(text) ? 'counter' : /break/i.test(text) ? 'broken' : /my things/i.test(text) ? 'personal' : /home screen/i.test(text) ? 'widget' : /friends/i.test(text) ? 'friends' : 'words'
       send({ type: 'busy', folder, busy: text === 'Add a counter.' ? 'Thinking' : 'Changing the screen' })
       // What was said out loud goes slower, so the pictures show each moment of it.
       const slow = text === 'Add a counter.' ? 4 : 1
