@@ -90,25 +90,28 @@ function hangUp() {
   lost()
   line.set(() => 'off')
 }
+let watching: { remove(): void } | undefined, stayed = false
+function moved(to: string) {
+  // A line that was left open may be dead without knowing it.
+  if (to === 'active') { wait = 500; if (stayed) reconnect(); else connect(); stayed = false }
+  // iOS gives a few seconds after you leave, which is often enough for an app you're keeping.
+  if (to === 'background') { if (waiting?.for === 'finished') stayed = true; else hangUp() }
+}
+/** Keeps the line open until you let go, also when the page it was for is closed. */
+export function hold() {
+  users++
+  watching ??= AppState.addEventListener('change', moved)
+  connect()
+  return () => {
+    users--
+    // The next page may already be on its way.
+    setTimeout(() => { if (users) return; watching?.remove(); watching = undefined; hangUp() }, 1000)
+  }
+}
 export function reconnect() { hangUp(); wait = 500; connect() }
 
 /** Keeps the line open while a page is. */
-export function useLine() {
-  useEffect(() => {
-    users++
-    connect()
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') { wait = 500; connect() }
-      if (s === 'background') hangUp()
-    })
-    return () => {
-      sub.remove()
-      users--
-      // The next page may already be on its way.
-      setTimeout(() => { if (!users) hangUp() }, 1000)
-    }
-  }, [])
-}
+export const useLine = () => useEffect(hold, [])
 
 /** Follows one app. Null when you leave it. */
 export function follow(to: string | null) {
@@ -134,7 +137,11 @@ export function lookAt(id: string | null) {
 const ask = <T>(what: 'app' | 'finished', m: { type: string; mid?: string; [key: string]: unknown }) => new Promise<T>((good, bad) => {
   settle(new Error('Something else came first.'))
   waiting = { for: what, m, good, bad }
-  if (!send(m)) settle(new Error("Your server can't be reached right now."))
+  if (send(m)) return
+  const no = () => { if (waiting?.m === m) settle(new Error("Your server can't be reached right now.")) }
+  // The line may still be opening, such as when you come back to an app you were keeping. It is asked as soon as it is open.
+  if (what === 'finished' && m.mid) setTimeout(() => { if (line.get() !== 'open') no() }, 20_000)
+  else no()
 })
 /** What goes along with your words: photos in base64, and whether you want the plan first. */
 export interface More { photos?: string[]; plan?: boolean; /** The page you're looking at, when it isn't the app. Empty for all of them. */ page?: string }
@@ -156,4 +163,5 @@ const deliver = ({ mid, folder, text, ...more }: Pending) => send({ type: 'say',
 export const retry = (of: string) => send({ type: 'again', folder: of })
 /** Makes a new app and tells Claude what it should be. */
 export const start = (called: string, wish: string, more: More = {}) => ask<Open>('app', { type: 'new', name: called, wish, ...along(more), ...(live.get().can.includes('mid') && { mid: name() }) }).then((a) => { folder = a.folder; return a })
-export const finish = (of: string) => ask<Finished>('finished', { type: 'keep', folder: of })
+/** The files to keep. `quick` leaves the checks to GitHub, so this takes seconds. An older server does them first. */
+export const finish = (of: string) => ask<Finished>('finished', { type: 'keep', folder: of, quick: true, mid: name() })
