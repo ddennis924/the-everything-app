@@ -400,8 +400,9 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       this.save()
       return true
     }
-    /** The files to keep, on top of the newest code, after the same checks GitHub does. */
-    async finished() {
+    /** The files to keep, on top of the newest code. With `quick`, GitHub does the checks. Without, they come first, because an older phone puts the files on main itself. */
+    async finished(quick) {
+      const at = this.saved.at
       if (fetchFirst) await git(repo, 'fetch', '-q', 'origin', 'main')
       const base = await git(repo, 'rev-parse', from), dir = join(home, 'keep', this.folder), mine = this.own
       if (this.trial) {
@@ -431,11 +432,11 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
         const step = (cmd, ...args) => run(cmd, args, { cwd: dir, maxBuffer: 1 << 26, env: { ...process.env, CI: '1' } }).catch((e) => {
           throw Object.assign(new Error(String(`${e.stdout ?? ''}${e.stderr ?? ''}` || e.message).replaceAll(`${dir}/`, '').trim().slice(-3000)), { checks: true })
         })
-        await Promise.all([step('npx', 'tsc', '--noEmit'), step('npx', 'vitest', 'run')])
+        if (!quick) await Promise.all([step('npx', 'tsc', '--noEmit'), step('npx', 'vitest', 'run')])
         await step('npm', 'run', '-s', 'server')
         await git(dir, 'add', '-A', 'src', 'supabase', ...(this.trial ? ['.maestro'] : []))
         const changed = (await git(dir, 'diff', '--cached', '--name-status', '--no-renames')).split('\n').filter(Boolean).map((l) => l.split('\t'))
-        return { base, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
+        return { base, at: this.trial ? this.saved.at : at, files: changed.map(([how, path]) => ({ path, text: how === 'D' ? null : readFileSync(join(dir, path), 'utf8') })) }
       } finally {
         await git(repo, 'worktree', 'remove', '--force', dir).catch(() => {})
       }
@@ -577,32 +578,38 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       app.tell(`Dennis threw away the page "${app.pages[page].title}".`)
       app.showPages()
     },
-    async keep(p, { folder }) {
+    async keep(p, { folder, quick }) {
       const app = await get(folder)
-      if (app.busy) throw new Error('Wait until Claude is done.')
-      app.set('Checking everything')
+      // A phone that lost its connection asks again while the first time still runs.
+      if (app.busy && !app.keeping) throw new Error('Wait until Claude is done.')
+      if (!app.keeping) app.set('Checking everything')
+      const mine = (app.keeping ??= app.finished(quick === true).finally(() => { app.keeping = null; app.set('') }))
       try {
-        const files = await app.finished()
-        p.send({ type: 'finished', folder, ...files })
+        p.send({ type: 'finished', folder, ...(await mine) })
       } catch (e) {
         if (!e.checks) throw e
+        p.send({ type: 'sorry', folder, about: 'keep', message: 'One of the checks found something, so Claude is fixing that first.' })
+        if (app.busy) return
         app.say('note', 'One of the checks found something, so Claude is fixing that first. Then you can keep it.')
         app.work(`Dennis wants to keep the app, but the checks before that failed:\n${e.message}\nFix it.`)
-        return
       }
-      app.set('')
     },
-    async kept(_, { folder }) {
-      const app = await get(folder), v = app.saved.versions.find((x) => x.id === app.saved.at)
+    async kept(_, { folder, at }) {
+      const app = await get(folder), v = app.saved.versions.find((x) => x.id === at) ?? app.saved.versions.find((x) => x.id === app.saved.at)
       if (v) v.kept = Date.now()
       app.save()
       app.say('note', app.trial ? 'The whole iPhone test runs on this version now. It reaches your iPhone only if that passes, which takes an hour or more.' : 'Kept. It goes to Everything once GitHub has checked it too.')
       tell(folder, { type: 'versions', folder, versions: app.saved.versions, at: app.saved.at })
     },
-    /** How the iPhone test of a version you kept went. */
+    /** How the checks on GitHub of a version you kept went. */
     async tested(_, { folder, ok, why }) {
       const app = await get(folder)
-      if (!app.trial) return
+      if (!app.trial) {
+        if (ok) return void app.say('note', 'GitHub checked it, and it is in Everything now.')
+        app.say('note', 'GitHub found a problem, so your iPhone keeps what it had. Claude is looking at it.')
+        const what = `Dennis wanted to keep the app, but the checks on GitHub stopped:\n${String(why || 'They gave no reason.').slice(0, 4000)}\nFix it if it is in this app. When you're done, tell Dennis to choose Keep again.`
+        return app.busy ? app.tell(what) : app.work(what)
+      }
       if (ok) return void app.say('note', 'The iPhone test passed, and this version is on its way to your iPhone.')
       app.say('note', 'The iPhone test stopped, so your iPhone keeps what it had. Claude is looking at it.')
       const what = `The iPhone test of the version Dennis wanted to keep stopped:\n${String(why ?? '').slice(0, 2000)}\nIf the app is wrong, fix it. If only the steps in .maestro/tour/ don't fit the new screens any more, change those, and keep everything they make sure of. When you're done, tell Dennis to choose Keep again.`
