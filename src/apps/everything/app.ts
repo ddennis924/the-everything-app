@@ -1,7 +1,8 @@
 import type { App } from '../../kit/app'
 import { fresh, rules } from './ai'
 import about from './app.json'
-import { arrive, skip, type Data } from './core'
+import { today } from '../../kit/date'
+import { arrive, askAt, dayToAsk, isDue, skip, type Data } from './core'
 import { store } from './store'
 import { offers } from './offers'
 import { widgets } from './widgets'
@@ -18,6 +19,6 @@ export const everything = {
   fresh,
   example: () => false,
   page: true,
-  remind: (d: Data) => ({ hour: d.hour ?? 21, body: d.hour === null || !d.friends.length ? null : `Who did you talk to ${d.hour >= 17 ? 'today' : 'yesterday'}?` }),
+  remind: (d: Data) => ({ hour: askAt(d) ?? 9, body: d.hour === null || !d.friends.length ? null : 'Who did you talk to yesterday?', done: !isDue(d, dayToAsk(today())) }),
   takes: { skip, add: (item) => (d) => arrive(d, item) },
 } satisfies App<Data>

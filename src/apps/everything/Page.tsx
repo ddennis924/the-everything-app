@@ -49,7 +49,7 @@ const orbit = (room: Room, close: number) => `${Array.from({ length: 73 }, (_, i
 export default function Page() {
   const c = useSky(), day = useToday(), { top, bottom } = useSafeAreaInsets(), screen = useWindowDimensions()
   const reduced = useReducedMotion(), saving = useLowPowerMode(), still = reduced || saving
-  const mine = useStore(store), have = useStore(faces), askFor = dayToAsk(day, new Date().getHours())
+  const mine = useStore(store), have = useStore(faces), askFor = dayToAsk(day)
   // Made-up friends, until you have seen the question once.
   const [sample, setSample] = useState<Data | null>(() => (mine.seen || mine.friends.length ? null : example(askFor))), d = sample ?? mine
   const due = isDue(d, askFor), [asking, setAsking] = useState(due || !d.seen), [kind, setKind] = useState<Kind>('text')
@@ -129,7 +129,7 @@ export default function Page() {
       if (state !== 'active' || !left.current) return
       const away = Date.now() - left.current
       left.current = 0
-      if (!idle.current || away < 5 * MINUTE || Date.now() - later.current < 60 * MINUTE || !isDue(store.get(), dayToAsk(today(), new Date().getHours()))) return
+      if (!idle.current || away < 5 * MINUTE || Date.now() - later.current < 60 * MINUTE || !isDue(store.get(), dayToAsk(today()))) return
       setOpen(null)
       setAsking(true)
     })
@@ -301,10 +301,10 @@ export default function Page() {
   const touch = useSimultaneousGestures(tap, drag, pinch)
 
   const friend = open && 'id' in open ? d.friends.find((f) => f.id === open.id) : undefined, lit = friend && all.find((a) => a.id === friend.id)
-  const stranger = d.strangers[0], empty = !d.friends.length, when = askFor === day ? 'today' as const : 'yesterday' as const
+  const stranger = d.strangers[0], empty = !d.friends.length
   const quiet = !asking && (!open || (open.what === 'stranger' && !stranger)), head = top + 56
   /** What waits for you, at the top. One thing at a time. */
-  const waits = due ? `Who did you talk to ${when}?` : stranger ? (d.strangers.length === 1 ? `Who is ${stranger.name}?` : `${d.strangers.length} new names`) : nudge ? `${nudge.name} is drifting away` : null
+  const waits = due ? 'Who did you talk to yesterday?' : stranger ? (d.strangers.length === 1 ? `Who is ${stranger.name}?` : `${d.strangers.length} new names`) : nudge ? `${nudge.name} is drifting away` : null
   const ghost = open?.what === 'new' ? { ...spot(open.close, open.angle, outer(open.angle, room)), r: radius(open.close, crowd) } : null
   // A few friends each have an orbit of their own. With more, and before there are any, three are enough to see how far it is.
   const orbits = useMemo(() => (all.length && all.length <= 8 ? all.map((f) => f.close) : [0.75, 0.45, 0.15]).map((n) => orbit(room, n)), [all, room])
@@ -355,7 +355,7 @@ export default function Page() {
         <GlassButton label="Add a friend" onPress={() => { tick(); setOpen({ what: 'new', angle: freeAngle(d.friends), close: 0.4 }) }} style={s.add}><Glyph name="plus" size={22} color={c.ink} /></GlassButton>
       </View>}
 
-      {asking && <QuestionPanel when={when} kind={kind} count={d.friends.filter((f) => marksOf(f).length).length} bottom={bottom} onKind={setKind} onLater={() => endAsking(false)} onDone={() => endAsking(true)} />}
+      {asking && <QuestionPanel kind={kind} count={d.friends.filter((f) => marksOf(f).length).length} bottom={bottom} onKind={setKind} onLater={() => endAsking(false)} onDone={() => endAsking(true)} />}
       {open?.what === 'friend' && friend && <FriendPanel key={friend.id} friend={friend} face={have[friend.id]} reach={d.reach[friend.id]} day={day} bottom={bottom} onFace={() => void choosePhoto(friend)} onRename={() => setOpen({ what: 'rename', id: friend.id })} onReach={(how) => setOpen({ what: how, id: friend.id })} onClose={close} />}
       {open?.what === 'nudge' && friend && <NudgePanel key={friend.id} friend={friend} face={have[friend.id]} day={day} bottom={bottom} onHi={() => void sayHi(friend)} onLater={() => notNow(friend)} />}
       {typing && <Animated.View pointerEvents="none" entering={FadeIn.duration(QUICK.duration)} style={[s.shade, SHADE, { height: head + (open?.what === 'new' ? 200 : 120) }]} />}

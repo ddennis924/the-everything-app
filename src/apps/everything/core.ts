@@ -41,7 +41,7 @@ export interface Data {
   /** The last thing a notification passed on. */ heard: { day: string; source: string } | null
   /** When someone who drifts away was last pointed out and dealt with, by the friend's id. */ spared: Record<string, string>
 }
-export const empty: Data = { spared: {}, reach: {}, friends: [], next: 1, asked: '', seen: false, hour: 21, strangers: [], ignored: [], link: '', read: 0, heard: null }
+export const empty: Data = { spared: {}, reach: {}, friends: [], next: 1, asked: '', seen: false, hour: 9, strangers: [], ignored: [], link: '', read: 0, heard: null }
 
 export const WEIGHT: Record<Kind, number> = { seen: 1, call: 0.5, text: 0.2 }
 /** A text that went both ways says more than one that got no answer. */
@@ -109,8 +109,11 @@ export function nudgeFor(d: Data, day = today()): Friend | null {
 /** Doesn't point them out again for a month. */
 export const spare = (d: Data, id: number, day = today()): Data => ({ ...d, spared: { ...d.spared, [id]: day } })
 
-/** Which day to ask about: today once it is evening, and before that yesterday. */
-export const dayToAsk = (day: string, hour: number) => (hour >= 17 ? day : dayBefore(day, 1))
+/** Which day to ask about: always the day before, so there is one question a day. */
+export const dayToAsk = (day: string) => dayBefore(day, 1)
+/** The last hour it may ask at. It used to ask about the day itself in the evening, so an evening hour from then counts as nine in the morning. */
+export const LATEST = 16
+export const askAt = (d: Data) => (d.hour === null ? null : d.hour > LATEST ? 9 : d.hour)
 export const isDue = (d: Data, day: string) => d.hour !== null && d.friends.length > 0 && d.asked < day
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
