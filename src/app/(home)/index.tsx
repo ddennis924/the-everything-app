@@ -95,7 +95,8 @@ function Block({ of, front, look }: { of: Tile; front?: Front; look: LookOf }) {
     ? <View pointerEvents="none" style={wide ? s.wideArt : s.art}>{pictures.slice(0, 3).map((p, i) => <Drawn key={i} of={p} high={wide ? 176 : pictures.length > 1 ? 46 : 92} />)}</View>
     : <View style={s.art}><Glyph name={of.symbol} size={50} color={look.see || dark ? ink : of.color} /></View>)
   return (
-    <View style={[s.place, wide ? s.wide : front ? s.half : s.short]}>
+    // iOS keeps the old width when a tile that is already there becomes wide, so it is made again.
+    <View key={wide ? 'wide' : 'half'} style={[s.place, wide ? s.wide : front ? s.half : s.short]}>
     <GlassView key={`${look.style}${look.see}`} isInteractive glassEffectStyle={look.style} tintColor={look.see ? of.color + look.see : undefined} style={s.glass}>
     <Pressable
       accessibilityRole="button"
