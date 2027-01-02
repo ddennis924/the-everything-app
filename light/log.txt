@@ -1,3 +1,4 @@
+light: 1-month already passed on this app, run 53265653457
 08:01:32 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
 08:01:32  > Flow parts
 08:01:42 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml...
@@ -77,6 +78,7 @@
 08:08:59   Tap on "Close"... COMPLETED
 08:08:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/1-month.yaml... COMPLETED
 08:08:59 Take screenshot pictures/done-1-month... COMPLETED
+light: 2-sort already passed on this app, run 53265653457
 08:08:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml...
 08:09:13   Launch app "app.everything.q7m4x2"... COMPLETED
 08:09:26   Assert that "Bucketwise" is visible... COMPLETED
@@ -97,6 +99,7 @@
 08:10:28   Tap on "Close"... COMPLETED
 08:10:28 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/2-sort.yaml... COMPLETED
 08:10:28 Take screenshot pictures/done-2-sort... COMPLETED
+light: 3-plan already passed on this app, run 53265653457
 08:10:28 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml...
 08:10:37   Launch app "app.everything.q7m4x2"... COMPLETED
 08:10:49   Assert that "Bucketwise" is visible... COMPLETED
@@ -114,6 +117,7 @@
 08:11:13   Tap on "Cancel"... COMPLETED
 08:11:13 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/3-plan.yaml... COMPLETED
 08:11:13 Take screenshot pictures/done-3-plan... COMPLETED
+light: 4-accounts already passed on this app, run 53265653457
 08:11:13 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml...
 08:11:24   Launch app "app.everything.q7m4x2"... COMPLETED
 08:11:35   Assert that "Bucketwise" is visible... COMPLETED
@@ -135,6 +139,7 @@
 08:12:11   Tap on "Close"... COMPLETED
 08:12:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/4-accounts.yaml... COMPLETED
 08:12:11 Take screenshot pictures/done-4-accounts... COMPLETED
+light: 5-link already passed on this app, run 53265653457
 08:12:11 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml...
 08:12:19   Launch app "app.everything.q7m4x2"... COMPLETED
 08:12:28   Assert that "Bucketwise" is visible... COMPLETED
@@ -155,6 +160,7 @@
 08:12:58   Assert that "Everything" is visible... COMPLETED
 08:12:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5-link.yaml... COMPLETED
 08:12:59 Take screenshot pictures/done-5-link... COMPLETED
+light: 5b-ask already passed on this app, run 53265653457
 08:12:59 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml...
 08:13:04   Launch app "app.everything.q7m4x2"... COMPLETED
 08:13:13   Assert that "Bucketwise" is visible... COMPLETED
@@ -228,6 +234,7 @@
 08:16:06   Assert that "Connect Claude" is visible... COMPLETED
 08:16:06 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/5b-ask.yaml... COMPLETED
 08:16:06 Take screenshot pictures/done-5b-ask... COMPLETED
+light: 6-save already passed on this app, run 53265653457
 08:16:06 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml...
 08:16:15   Launch app "app.everything.q7m4x2"... COMPLETED
 08:16:26   Assert that "Bucketwise" is visible... COMPLETED
@@ -310,6 +317,7 @@
 08:19:49   Assert that "More for Bike" is not visible... COMPLETED
 08:19:49 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/6-save.yaml... COMPLETED
 08:19:49 Take screenshot pictures/done-6-save... COMPLETED
+light: 7-mine already passed on this app, run 53265653457
 08:19:49 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml...
 08:19:59   Launch app "app.everything.q7m4x2"... COMPLETED
 08:20:10   Assert that "Bucketwise" is visible... COMPLETED
@@ -358,6 +366,7 @@
 08:22:15   Assert that "Left to save each month" is visible... COMPLETED
 08:22:15 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/7-mine.yaml... COMPLETED
 08:22:16 Take screenshot pictures/done-7-mine... COMPLETED
+light: 90-builder already passed on this app, run 53265653457
 08:22:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml...
 08:22:21   Launch app "app.everything.q7m4x2"... COMPLETED
 08:22:30   Assert that "Builder" is visible... COMPLETED
@@ -513,6 +522,7 @@
 08:26:49   Assert that "Tapped 2" is visible... COMPLETED
 08:26:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/90-builder.yaml... COMPLETED
 08:26:50 Take screenshot pictures/done-90-builder... COMPLETED
+light: 91-voice already passed on this app, run 53265653457
 08:26:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml...
 08:27:05   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 08:27:15   Assert that "Builder" is visible... COMPLETED
@@ -583,6 +593,7 @@
 08:29:51   Assert that "Talk to Claude" is visible... COMPLETED
 08:29:51 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/91-voice.yaml... COMPLETED
 08:29:52 Take screenshot pictures/done-91-voice... COMPLETED
+light: 92-personal already passed on this app, run 53265653457
 08:29:52 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
 08:30:10   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 08:30:21   Assert that "Builder" is visible... COMPLETED
@@ -657,6 +668,7 @@
 08:32:44   Take screenshot pictures/A5-personal-passcode... COMPLETED
 08:32:44 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... COMPLETED
 08:32:44 Take screenshot pictures/done-92-personal... COMPLETED
+light: 93-pages already passed on this app, run 53265653457
 08:32:44 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml...
 08:33:04   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 08:33:14   Assert that "Builder" is visible... COMPLETED
@@ -740,6 +752,7 @@
 08:35:46   Take screenshot pictures/B8-pages-left... COMPLETED
 08:35:46 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/93-pages.yaml... COMPLETED
 08:35:47 Take screenshot pictures/done-93-pages... COMPLETED
+light: 94-allowed already passed on this app, run 53265653457
 08:35:47 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml...
 08:36:08   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
 08:36:19   Assert that "Bucketwise" is visible... COMPLETED
@@ -799,85 +812,99 @@
 08:43:10   Take screenshot pictures/E7-settings... COMPLETED
 08:43:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml... COMPLETED
 08:43:10 Take screenshot pictures/done-94-allowed... COMPLETED
-08:43:10 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml...
-08:43:26   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-08:43:39   Assert that "Builder" is visible... COMPLETED
-08:43:45   Wait for animation to end... COMPLETED
-08:43:51   Tap on "Builder"... COMPLETED
-08:43:55   Wait for animation to end... COMPLETED
-08:43:55   Run flow when "Ask or change anything" is visible...
-08:44:02   Run flow when "Ask or change anything" is visible... SKIPPED
-08:44:03   Assert that "Connect your server" is visible... COMPLETED
-08:44:06   Tap on "Connect your server"... COMPLETED
-08:44:09   Tap on "Code"... COMPLETED
-08:44:14   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJtYW55LXBhZ2VzLWZvci10aGUtaXBob25lLXRlc3QtbWFueS1wYWdlcyJ9... COMPLETED
-08:44:16   Tap on "Connect"... COMPLETED
-08:44:19   Assert that "Connected" is visible... COMPLETED
-08:44:22   Tap on "Close"... COMPLETED
-08:44:22   Assert that "Change an app" is visible... COMPLETED
-08:44:24   Wait for animation to end... COMPLETED
-08:44:25   Take screenshot pictures/C0-many-list... COMPLETED
-08:44:28   Tap on "Bucketwise", Below "Change an app"... COMPLETED
-08:44:31   Assert that "Net savings.*" is visible... COMPLETED
-08:44:35   Wait for animation to end... COMPLETED
-08:44:35   Take screenshot pictures/C1-many-month... COMPLETED
-08:44:40   Tap on "Plan"... COMPLETED
-08:44:42   Wait for animation to end... COMPLETED
-08:44:42   Take screenshot pictures/C2-many-plan... COMPLETED
-08:44:44   Tap on "Accounts"... COMPLETED
-08:44:45   Assert that "Checking.*" is visible... COMPLETED
-08:44:46   Wait for animation to end... COMPLETED
-08:44:46   Take screenshot pictures/C3-many-accounts... COMPLETED
-08:44:48   Tap on "Checking.*"... COMPLETED
-08:44:52   Wait for animation to end... COMPLETED
-08:44:52   Take screenshot pictures/C4-many-sheet... COMPLETED
-08:44:56   Tap on "Close"... COMPLETED
-08:44:57   Assert that "Payments" is not visible... COMPLETED
-08:44:59   Tap on "Month"... COMPLETED
-08:45:01   Assert that "Net savings.*" is visible... COMPLETED
-08:45:01   Repeat while "See every month" is not visible (up to 15 times)...
-08:45:08     Swipe from (3%, 70%) to (3%, 40%) in 1000 ms... COMPLETED
-08:46:10   Repeat while "See every month" is not visible (up to 15 times)... COMPLETED
-08:46:13   Swipe from (3%, 70%) to (3%, 35%) in 1000 ms... COMPLETED
-08:46:17   Wait for animation to end... COMPLETED
-08:46:23   Tap on "See every month"... COMPLETED
-08:46:25   Assert that ".*from all your accounts" is visible... COMPLETED
-08:46:29   Tap on "Search payments"... COMPLETED
-08:46:33   Input text coffee... COMPLETED
-08:46:35   Assert that ".*found.*" is visible... COMPLETED
-08:46:35   Take screenshot pictures/C5-many-search... COMPLETED
-08:46:40   Tap on "Back", Below "Pages"... COMPLETED
-08:46:41   Assert that "See every month" is visible... COMPLETED
-08:46:45   Wait for animation to end... COMPLETED
-08:46:49   Tap on "Say what to change.*"... COMPLETED
-08:46:51   Wait for animation to end... COMPLETED
-08:46:56   Tap on "Say what to change.*"... COMPLETED
-08:46:58   Input text Change the month... COMPLETED
-08:47:00   Assert that ".*Change the month.*" is visible... COMPLETED
-08:47:11   Tap on "Send"... COMPLETED
-08:47:13   Assert that "Done. Have a look." is visible... COMPLETED
-08:47:15   Wait for animation to end... COMPLETED
-08:47:18   Tap on "Close the chat"... COMPLETED
-08:47:20   Wait for animation to end... COMPLETED
-08:47:20   Repeat while "Net savings.*" is not visible (up to 15 times)...
-08:47:28   Repeat while "Net savings.*" is not visible (up to 15 times)... SKIPPED
-08:47:28   Repeat while "Money that left" is not visible (up to 15 times)...
-08:47:35     Swipe from (3%, 70%) to (3%, 40%) in 1000 ms... COMPLETED
-08:48:11   Repeat while "Money that left" is not visible (up to 15 times)... COMPLETED
-08:48:16   Swipe from (3%, 70%) to (3%, 35%) in 1000 ms... COMPLETED
-08:48:23   Wait for animation to end... COMPLETED
-08:48:45   Assert that "Money that left" is visible... FAILED
-08:48:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml... FAILED
-08:49:28 
-08:49:28 Assertion is false: "Money that left" is visible
-08:49:28 
-08:49:28 Assertion '"Money that left" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-08:49:28 
-08:49:28 Possible causes:
-08:49:28 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-08:49:28 - Element may be temporarily unavailable due to loading state
-08:49:28 - This could be a real regression that needs to be addressed
-08:49:28 
-08:49:28 ==== Debug output (logs & screenshots) ====
-08:49:28 
-08:49:28 /Users/runner/.maestro/tests/2027-01-02_075956
+09:27:00 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+09:27:00  > Flow parts
+09:27:08 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+09:27:27   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+09:27:42   Assert that "Bucketwise" is visible... COMPLETED
+09:27:52   Tap on "Bucketwise"... COMPLETED
+09:27:53   Assert that (Optional) "See an example first" is visible... COMPLETED
+09:27:53   Run flow when "Ask or change anything" is visible...
+09:27:59   Run flow when "Ask or change anything" is visible... SKIPPED
+09:27:59   Assert that "See an example first" is visible... COMPLETED
+09:28:06   Wait for animation to end... COMPLETED
+09:28:13   Tap on "See an example first"... COMPLETED
+09:28:18   Assert that "Net savings.*" is visible... COMPLETED
+09:28:18 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+09:28:18 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml...
+09:28:39   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
+09:28:50   Assert that "Builder" is visible... COMPLETED
+09:28:52   Wait for animation to end... COMPLETED
+09:28:56   Tap on "Builder"... COMPLETED
+09:28:58   Wait for animation to end... COMPLETED
+09:28:58   Run flow when "Ask or change anything" is visible...
+09:29:06   Run flow when "Ask or change anything" is visible... SKIPPED
+09:29:06   Assert that "Connect your server" is visible... COMPLETED
+09:29:09   Tap on "Connect your server"... COMPLETED
+09:29:11   Tap on "Code"... COMPLETED
+09:29:16   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJtYW55LXBhZ2VzLWZvci10aGUtaXBob25lLXRlc3QtbWFueS1wYWdlcyJ9... COMPLETED
+09:29:19   Tap on "Connect"... COMPLETED
+09:29:19   Assert that "Connected" is visible... COMPLETED
+09:29:22   Tap on "Close"... COMPLETED
+09:29:23   Assert that "Change an app" is visible... COMPLETED
+09:29:25   Wait for animation to end... COMPLETED
+09:29:25   Take screenshot pictures/C0-many-list... COMPLETED
+09:29:28   Tap on "Bucketwise", Below "Change an app"... COMPLETED
+09:29:30   Assert that "Net savings.*" is visible... COMPLETED
+09:29:32   Wait for animation to end... COMPLETED
+09:29:32   Take screenshot pictures/C1-many-month... COMPLETED
+09:29:36   Tap on "Plan"... COMPLETED
+09:29:38   Wait for animation to end... COMPLETED
+09:29:38   Take screenshot pictures/C2-many-plan... COMPLETED
+09:29:40   Tap on "Accounts"... COMPLETED
+09:29:40   Assert that "Checking.*" is visible... COMPLETED
+09:29:42   Wait for animation to end... COMPLETED
+09:29:42   Take screenshot pictures/C3-many-accounts... COMPLETED
+09:29:44   Tap on "Checking.*"... COMPLETED
+09:29:46   Wait for animation to end... COMPLETED
+09:29:46   Take screenshot pictures/C4-many-sheet... COMPLETED
+09:29:49   Tap on "Close"... COMPLETED
+09:29:50   Assert that "Payments" is not visible... COMPLETED
+09:29:52   Tap on "Month"... COMPLETED
+09:29:54   Assert that "Net savings.*" is visible... COMPLETED
+09:29:54   Repeat while "See every month" is not visible (up to 15 times)...
+09:30:01     Swipe from (3%, 70%) to (3%, 40%) in 1000 ms... COMPLETED
+09:31:00   Repeat while "See every month" is not visible (up to 15 times)... COMPLETED
+09:31:03   Swipe from (3%, 70%) to (3%, 35%) in 1000 ms... COMPLETED
+09:31:06   Wait for animation to end... COMPLETED
+09:31:13   Tap on "See every month"... COMPLETED
+09:31:14   Assert that ".*from all your accounts" is visible... COMPLETED
+09:31:18   Tap on "Search payments"... COMPLETED
+09:31:23   Input text coffee... COMPLETED
+09:31:25   Assert that ".*found.*" is visible... COMPLETED
+09:31:25   Take screenshot pictures/C5-many-search... COMPLETED
+09:31:29   Tap on "Back", Below "Pages"... COMPLETED
+09:31:31   Assert that "See every month" is visible... COMPLETED
+09:31:32   Wait for animation to end... COMPLETED
+09:31:35   Tap on "Say what to change.*"... COMPLETED
+09:31:36   Wait for animation to end... COMPLETED
+09:31:40   Tap on "Say what to change.*"... COMPLETED
+09:31:42   Input text Change the month... COMPLETED
+09:31:43   Assert that ".*Change the month.*" is visible... COMPLETED
+09:31:55   Tap on "Send"... COMPLETED
+09:31:56   Assert that "Done. Have a look." is visible... COMPLETED
+09:31:57   Wait for animation to end... COMPLETED
+09:32:01   Tap on "Close the chat"... COMPLETED
+09:32:02   Wait for animation to end... COMPLETED
+09:32:02   Repeat while "Net savings.*" is not visible (up to 15 times)...
+09:32:10   Repeat while "Net savings.*" is not visible (up to 15 times)... SKIPPED
+09:32:10   Repeat while "Money that left" is not visible (up to 15 times)...
+09:32:15     Swipe from (3%, 70%) to (3%, 40%) in 1000 ms... COMPLETED
+09:32:45   Repeat while "Money that left" is not visible (up to 15 times)... COMPLETED
+09:32:47   Swipe from (3%, 70%) to (3%, 35%) in 1000 ms... COMPLETED
+09:32:51   Wait for animation to end... COMPLETED
+09:32:53   Assert that "Money that left" is visible... COMPLETED
+09:32:53   Take screenshot pictures/C6-many-changed... COMPLETED
+09:33:00   Tap on "More"... COMPLETED
+09:33:06   Tap on "Test and keep"... COMPLETED
+09:33:07   Assert that "Open GitHub" is visible... COMPLETED
+09:33:09   Wait for animation to end... COMPLETED
+09:33:09   Take screenshot pictures/C7-many-keep... COMPLETED
+09:33:10   Stop app.everything.q7m4x2... COMPLETED
+09:33:16   Launch app "app.everything.q7m4x2"... COMPLETED
+09:33:27   Assert that "Bucketwise" is visible... COMPLETED
+09:33:29   Wait for animation to end... COMPLETED
+09:33:30   Assert that "Bucketwise, Unfinished" is not visible... COMPLETED
+09:33:31   Take screenshot pictures/C8-many-home... COMPLETED
+09:33:31 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/95-many.yaml... COMPLETED
+09:33:31 Take screenshot pictures/done-95-many... COMPLETED
