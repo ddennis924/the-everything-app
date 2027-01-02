@@ -55,7 +55,7 @@ it('finds pictures wherever they are', () => {
   expect(pictures(d, (p) => `${p}!`).show).toEqual({ layers: [{ row: [{ picture: 'a!' }] }, { column: [{ picture: 'b!' }, { text: 'c' }] }] })
 })
 it('opens the app a widget belongs to, and the builder for an unfinished one', () => {
-  const apps = [{ folder: 'plants', open: '/plants' }] as App[]
+  const apps = [{ folder: 'plants', open: '/plants' }] as unknown as App[]
   expect([opens('plants', apps), opens(draftOf('plants'), apps), opens('gone', apps)]).toEqual(['/plants', '/builder/plants', '/'])
 })
 

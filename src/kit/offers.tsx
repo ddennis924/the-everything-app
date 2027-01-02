@@ -11,7 +11,7 @@ const Why = ({ it }: { it: string }) => <Text>{it}</Text>
 
 /** A mistake in another app's piece takes away that piece, and not the page around it. */
 class Net extends Component<{ instead: ReactNode; children: ReactNode }, { failed: boolean; why?: string }> {
-  state = { failed: false }
+  state: { failed: boolean; why?: string } = { failed: false }
   static getDerivedStateFromError(e: unknown) { return { failed: true, why: String(e) } }
   componentDidCatch(e: unknown) { console.warn(e) }
   render() { return this.state.failed ? <Why it={`draw: ${this.state.why}`} /> : this.props.children }
