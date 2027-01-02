@@ -25,5 +25,14 @@ try {
     const can = (await apple(`bundleIds/${it.id}/bundleIdCapabilities`)).some((c) => c.attributes.capabilityType === 'APP_GROUPS')
     if (!can) await apple('bundleIdCapabilities', { type: 'bundleIdCapabilities', attributes: { capabilityType: 'APP_GROUPS', settings: [] }, relationships: { bundleId: { data: { type: 'bundleIds', id: it.id } } } })
     console.log(`::notice::${id}: ${known ? 'was there' : 'registered now'}, app groups ${can ? 'were on' : 'turned on now'}. Its name at Apple: ${it.attributes.name}`)
+    // What the app may do besides, for any app in it. `app.json` has the same list as entitlements.
+    if (id !== app) continue
+    const on = (await apple(`bundleIds/${it.id}/bundleIdCapabilities`)).map((c) => c.attributes.capabilityType)
+    for (const type of ['HEALTHKIT', 'HOMEKIT', 'NFC_TAG_READING', 'PUSH_NOTIFICATIONS', 'USERNOTIFICATIONS_TIMESENSITIVE']) {
+      if (on.includes(type)) { console.log(`::notice::${type} was on`); continue }
+      // Apple may not take one of these from a key. Signing tries it again and says so if it can't.
+      await apple('bundleIdCapabilities', { type: 'bundleIdCapabilities', attributes: { capabilityType: type, settings: [] }, relationships: { bundleId: { data: { type: 'bundleIds', id: it.id } } } })
+        .then(() => console.log(`::notice::${type} is on now`), (e) => console.log(`::warning::${type}: ${e.message}`))
+    }
   }
 } catch (e) { console.log(`::error::${e.message}`); process.exitCode = 1 }

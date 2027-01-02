@@ -1,0 +1,96 @@
+# The page that lets iOS ask about everything at once, and the microphone above the keyboard, here in the name of a goal.
+# A simulated iPhone can't listen, so src/kit/standin.ts hears "Add a counter." instead.
+appId: app.everything.q7m4x2
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions: { all: unset }
+- extendedWaitUntil:
+    visible: Bucketwise
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn:
+    text: Bucketwise
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: See an example first
+    timeout: 90000
+- waitForAnimationToEnd
+- tapOn:
+    text: See an example first
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Net savings.*
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: Plan
+- tapOn: Add a goal
+- assertVisible: New goal
+- waitForAnimationToEnd
+- tapOn: Name
+- extendedWaitUntil:
+    visible: Talk instead of typing
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/E0-talk-anywhere
+- tapOn: Talk instead of typing
+- extendedWaitUntil:
+    visible: Add a counter.*
+    timeout: 20000
+- takeScreenshot: pictures/E1-talk-heard
+- tapOn: Use these words
+- extendedWaitUntil:
+    visible: Talk instead of typing
+    timeout: 15000
+- takeScreenshot: pictures/E2-talk-typed
+- assertVisible: .*Add a counter
+# Numbers are typed, so there is no microphone.
+- tapOn: Amount needed
+- waitForAnimationToEnd
+- assertNotVisible: Talk instead of typing
+- tapOn: Cancel
+- waitForAnimationToEnd
+- tapOn: Ask
+- tapOn: Ask settings
+- scrollUntilVisible:
+    element: What apps may use.*
+- tapOn: What apps may use.*
+- extendedWaitUntil:
+    visible: Ask for everything
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/E3-allowed-before
+- tapOn: Ask for everything
+# iOS asks one after the other. What it asks differs a little from one version to the next.
+- repeat:
+    times: 40
+    while:
+      visible: Turn On All|Allow|Allow Full Access|Allow While Using App|Change to Always Allow|OK|Continue|Share All.*|.*Asking.*
+    commands:
+      - runFlow:
+          when:
+            visible: Turn On All
+          commands:
+            - takeScreenshot: pictures/E4-allowed-health
+            - tapOn: Turn On All
+      - tapOn:
+          text: Allow Full Access|Allow While Using App|Change to Always Allow|Share All.*|Allow|OK|Continue
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/E5-allowed-after
+- assertVisible: Contacts.*Allowed
+- scrollUntilVisible:
+    element: Alarms.*
+- takeScreenshot: pictures/E6-allowed-more
+- assertNotVisible: .*Not asked yet.*
+# The switches are in Settings now.
+- scrollUntilVisible:
+    element: Open Settings
+    direction: UP
+- assertNotVisible: Ask for everything
+- tapOn: Open Settings
+- waitForAnimationToEnd
+- takeScreenshot: pictures/E7-settings

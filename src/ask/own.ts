@@ -12,7 +12,7 @@ export const own: Store<Own> = createStore<Own>({ details: storage.get(DETAILS) 
 
 const said = (o: Own) => (o.details ? 'Allowed' : 'Not allowed')
 export const everything: AppAI<Own> & { store: Store<Own> } = {
-  about: 'The settings around all the apps. The Claude key and the server are connected by hand, in Ask settings.',
+  about: 'The settings around all the apps. The Claude key and the server are connected by hand, in Ask settings. What the apps may use of the iPhone, such as the camera or Health, only the person can allow: under What apps may use in Ask settings.',
   shares: '',
   examples: [],
   actions: {

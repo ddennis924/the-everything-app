@@ -377,6 +377,15 @@ jobs:
             codesign -d --entitlements - --xml "$part" > part.plist 2>/dev/null
             plutil -extract 'com\.apple\.security\.application-groups.0' raw part.plist | grep -q '^group\.' || { echo "error: $(basename "$part") was signed without the shared folder" | tee -a build.log; exit 1; }
           done
+      # An entitlement that got lost makes an app crash or stay silent, so what was asked for has to be in the signed app.
+      - name: Check that the app may do what app.json asks
+        run: |
+          codesign -d --entitlements - --xml signed/Payload/Everything.app > part.plist 2>/dev/null
+          plutil -convert json -o has.json part.plist
+          for one in $(jq -r '.expo.ios.entitlements | keys[]' app.json) aps-environment; do
+            jq -e --arg one "$one" 'has($one)' has.json > /dev/null && echo "::notice::Apple allows $one" || { echo "error: signed without $one" | tee -a build.log; lost=1; }
+          done
+          [ -z "${lost:-}" ]
       - name: Send to TestFlight
         if: inputs.to == 'testflight'
         shell: bash

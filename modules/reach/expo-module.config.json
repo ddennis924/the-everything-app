@@ -1,0 +1,6 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["HealthModule", "BluetoothModule", "NearbyModule", "MusicModule", "HomeModule", "TagsModule", "AlarmsModule"]
+  }
+}

@@ -75,6 +75,8 @@ appId: app.everything.q7m4x2
 - tapOn: Start over
 - assertVisible: Lower Food to .*
 - tapOn: Ask settings
+- scrollUntilVisible:
+    element: Remove key
 - tapOn: Remove key
 - waitForAnimationToEnd
 - tapOn: Remove

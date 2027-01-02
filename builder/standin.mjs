@@ -2,10 +2,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** A page that uses everything in src/kit/personal.ts once. */
+/** A page that uses everything in src/kit/personal.ts once, and two things from src/kit/reach.ts. */
 const PERSONAL = `import { useState } from 'react'
 import { Image, Pressable, Text } from 'react-native'
 import { addPlan, addTodo, finishTodo, isItYou, latestPhotos, mayUse, people, plans, savePhoto, todos } from '../../kit/personal'
+import { addMeasure, alarms, measured, setAlarm, stopAlarm } from '../../kit/reach'
 import { useColors } from '../../kit/theme'
 import { Screen } from '../../kit/ui'
 
@@ -24,6 +25,8 @@ export default function Page() {
     },
     Photos: async () => { const all = await latestPhotos(3); setPhoto(all?.[0]?.uri ?? ''); return all ? (all.length ? 'some' : 'none') : 'no' },
     Save: async () => (await savePhoto(photo) ? 'saved' : 'no'),
+    Health: async () => { const now = Date.now(); if (!(await addMeasure('water', 250))) return 'no'; return \`\${Math.round((await measured('water', now - 24 * HOUR, now + HOUR))?.reduce((n, d) => n + d.value, 0) ?? 0)} ml\` },
+    Alarm: async () => { const id = await setAlarm('Water the fern', { at: Date.now() + HOUR }); if (!id) return 'no'; const on = (await alarms()).includes(id); await stopAlarm(id); return on ? 'set' : 'lost' },
     'Face ID': async () => (await isItYou('Show your plants') ? 'you' : 'not you'),
   }
   const go = (what: string) => {
@@ -34,7 +37,7 @@ export default function Page() {
   return (
     <Screen>
       {Object.keys(does).map((what) => (
-        <Pressable key={what} accessibilityRole="button" onPress={() => go(what)}><Text style={{ color: c.ink, fontSize: 20, padding: 12 }}>{\`\${what}: \${said[what] ?? 'try it'}\`}</Text></Pressable>
+        <Pressable key={what} accessibilityRole="button" onPress={() => go(what)}><Text style={{ color: c.ink, fontSize: 20, padding: 8 }}>{\`\${what}: \${said[what] ?? 'try it'}\`}</Text></Pressable>
       ))}
       {photo !== '' && <Image source={{ uri: photo }} style={{ width: 120, height: 90 }} />}
     </Screen>

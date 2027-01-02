@@ -1,4 +1,4 @@
-# An unfinished app that uses your contacts, calendar, reminders, photos and Face ID, after iOS asked for each. They come from src/kit/personal.ts.
+# An unfinished app that uses your contacts, calendar, reminders, photos, Health, alarms and Face ID, after iOS asked for each. They come from src/kit/personal.ts and src/kit/reach.ts.
 # A simulated iPhone has a few made-up contacts and photos. It has no face, so it asks for the passcode instead.
 # Uses: .maestro/builder.mjs .maestro/drafts.json
 appId: app.everything.q7m4x2
@@ -9,7 +9,7 @@ appId: app.everything.q7m4x2
     permissions: { all: unset }
 - extendedWaitUntil:
     visible: Builder
-    timeout: 60000
+    timeout: 180000
 - waitForAnimationToEnd
 - tapOn:
     text: Builder
@@ -35,12 +35,19 @@ appId: app.everything.q7m4x2
     visible: "Contacts: try it"
     timeout: 30000
 - waitForAnimationToEnd
+# On a simulated iPhone that just started, the calendar can take over a minute to ask, so each question is waited for before the tap.
 - tapOn: "Contacts: try it"
+- extendedWaitUntil:
+    visible: "Continue|Contacts: some, such as .*"
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A0-personal-contacts
 - tapOn:
     text: Continue
     optional: true
+- extendedWaitUntil:
+    visible: "Share All.*|Allow Full Access|Contacts: some, such as .*"
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A1-personal-contacts-which
 - tapOn:
@@ -50,6 +57,9 @@ appId: app.everything.q7m4x2
     visible: "Contacts: some, such as .*"
     timeout: 90000
 - tapOn: "Calendar: try it"
+- extendedWaitUntil:
+    visible: "Allow Full Access|Calendar: added"
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A2-personal-calendar
 - tapOn:
@@ -60,6 +70,9 @@ appId: app.everything.q7m4x2
     timeout: 90000
 - tapOn: "Reminders: try it"
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Allow Full Access|Allow|Reminders: ticked off, on time"
+    timeout: 180000
 - tapOn:
     text: Allow Full Access|Allow
     optional: true
@@ -67,6 +80,9 @@ appId: app.everything.q7m4x2
     visible: "Reminders: ticked off, on time"
     timeout: 90000
 - tapOn: "Photos: try it"
+- extendedWaitUntil:
+    visible: "Allow Full Access|Photos: some"
+    timeout: 180000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A3-personal-photos
 - tapOn:
@@ -77,6 +93,9 @@ appId: app.everything.q7m4x2
     timeout: 90000
 - tapOn: "Save: try it"
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Allow|Save: saved"
+    timeout: 180000
 - tapOn:
     text: Allow
     optional: true
@@ -85,6 +104,47 @@ appId: app.everything.q7m4x2
     timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4-personal-all
+- tapOn: "Health: try it"
+# A tap that got lost is made again.
+- extendedWaitUntil:
+    visible: "Turn On All"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "Health: try it"
+      notVisible: "Turn On All"
+    commands:
+      - tapOn: "Health: try it"
+- extendedWaitUntil:
+    visible: "Turn On All|Health: (250|500) ml"
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/A4a-personal-health
+- tapOn:
+    text: Turn On All
+    optional: true
+- extendedWaitUntil:
+    visible: "Allow|Health: (250|500) ml"
+    timeout: 180000
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: "Health: (250|500) ml"
+    timeout: 90000
+- tapOn: "Alarm: try it"
+- extendedWaitUntil:
+    visible: "Allow|Alarm: set"
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/A4b-personal-alarm
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: "Alarm: set"
+    timeout: 90000
 # iOS hides this sheet from the tapping tool, so only the picture shows that it came.
 - tapOn: "Face ID: try it"
 - waitForAnimationToEnd

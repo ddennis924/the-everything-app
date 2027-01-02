@@ -133,6 +133,7 @@ function Composer({ ref, text, said, going, busy, onChange, onSend, onTalk, onHu
     <GlassBox style={s.box}>
       {talks ? <Hearing before={text} /> : <TextInput
         ref={ref}
+        testID="own-ear"
         accessibilityLabel="Your question"
         multiline
         submitBehavior="blurAndSubmit"
