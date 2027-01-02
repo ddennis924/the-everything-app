@@ -46,8 +46,8 @@ index 0000000..8eb756d
 +  }
 +  const end = () => {
 +    finished()
-+    // Orbit itself doesn't ask about yesterday again.
-+    if (people.length) store.set((now) => (now.asked < day ? { ...now, asked: day } : now))
++    // Orbit itself doesn't ask about yesterday again, also when it was never opened.
++    if (people.length) store.set((now) => ({ ...now, seen: true, asked: now.asked < day ? day : now.asked }))
 +    done(count ? `${count}` : 'nobody')
 +  }
 +
