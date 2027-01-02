@@ -11,7 +11,7 @@ export function doing(tool, input = {}) {
   if (/^(Edit|Write|MultiEdit)$/.test(tool)) {
     if (/\/pages\/[^/]+$/.test(String(input.file_path))) return 'Drawing a page'
     if (file.includes('.test.')) return 'Writing a test'
-    return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers', 'widgets.ts': 'Drawing the widget' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
+    return { 'Page.tsx': 'Changing the screen', 'core.ts': 'Changing how it works', 'ai.ts': 'Teaching Ask about it', 'app.json': 'Changing the icon', 'store.ts': 'Changing what it remembers', 'widgets.ts': 'Drawing the widget', 'offers.ts': 'Opening it to other apps' }[file] ?? `Changing ${file.replace(/\.\w+$/, '')}`
   }
   if (tool === 'WebSearch') return `Searching for ${input.query}`
   if (tool === 'WebFetch') {
@@ -54,6 +54,13 @@ export const RULES = (folder, name, /** @type {string[] | null} */ pages = null,
 - You may be told that a version failed on the phone. Fix the cause.
 - Contacts, the calendar, reminders, photos and Face ID are in src/kit/personal.ts, and src/kit/toolbox.ts has the camera, location, sound, motion and more. All of them work right away: iOS asks Dennis the first time. Say on the screen what it is for before it asks, and keep the app useful when the answer is no. If the phone says an app may not use kit/personal, Everything on it is older: ask Dennis to get the newest one in TestFlight and open the app again, and don't work around it.
 - The app can show widgets on the Home Screen and the Lock Screen, from a file widgets.ts. APPS.md says how, under "On the Home Screen". Make one only when Dennis asks for it. Put widgets in the app's object in app.ts too, or it is gone once the app is kept. The first time, tell Dennis how to see it: hold the Home Screen, tap Edit, then Add Widget, then Everything, and then hold the widget and choose Edit Widget to pick this one. If the phone says an app may not use kit/widgets, or Dennis can't find Everything there, their Everything is older: ask them to get the newest one in TestFlight.
+- Apps can use each other. An app says in its offers.ts what others may use: a piece of screen that stays its own and works on its real data, or plain data to read. APPS.md says how, under "For other apps". To see what there is, search for src/apps/*/offers.ts. When Dennis wants something of another app in this one, use what that app offers and never build a copy of it:
+  - If it is offered, place it, and make it fit: the page around it is yours, what is inside isn't.
+  - If it isn't offered yet, you can't add it from here, because that app has a Claude of its own. Build the rest, with something useful in its place. Then tell Dennis the exact sentence to say in that app, here in the Builder, such as: Let other apps show your list of thirsty plants. Dennis then keeps that app, closes Everything and opens it again, and tells you here that it is there.
+  - What is in its place shows when that app, or this version of it, isn't on the iPhone yet. If Dennis still sees that, ask them to close Everything and open it again. If the phone says an app may not use kit/offers, their Everything is older: the same helps, or the newest one in TestFlight.
+  - When Dennis asks that other apps can use something of this one, make it in offers.ts and put offers in the app's object in app.ts. Everyone who uses this app's offers can see what is in them, also an unfinished app, so offer only what Dennis asked for. Once another app uses one, keep its name and what it means. It works elsewhere only after Dennis keeps this app.
+  - The bank data of Bucketwise is never offered. Don't look for a way around that.
+- builder/ready/ may hold a change that was made and tested for this app outside the Builder, as a patch whose first lines say what it is. When Dennis asks for that, put it in the app's files as it is, and fit it to what changed since.
 - If Dennis wants something from the iPhone that none of these has, such as Apple Health or Bluetooth, you can't add it from here, but never leave it at that. Build everything else first. Then end your answer with this line, with what it is in a few words and what this app needs from it in one plain sentence:
 NEED: Apple Health | Read how many steps were taken each day
   Dennis sees it as a link. One tap opens a Claude that can add it to Everything and send it to their iPhone. Tell them so.

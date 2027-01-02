@@ -1,4 +1,5 @@
 import { openable, trials, type App } from '../kit/app'
+import { offering } from '../kit/offering'
 import { bucketwise } from './bucketwise/app'
 import { builder } from './builder/app'
 import { everything } from './everything/app'
@@ -10,3 +11,5 @@ const all: App[] = [bucketwise, builder, everything]
 export const apps = all.filter((a) => !process.env.EXPO_PUBLIC_ONLY || a.folder === process.env.EXPO_PUBLIC_ONLY)
 openable.set(() => apps.filter((a) => a.page).map((a) => a.folder))
 trials.set(() => Object.fromEntries(apps.flatMap((a) => (a.trial ? [[a.folder, a.trial]] : []))))
+// One with something to protect, such as your bank, never offers anything.
+offering.set(() => Object.fromEntries(apps.flatMap((a) => (a.offers && !a.trial ? [[a.folder, { offers: a.offers, store: a.store }]] : []))))

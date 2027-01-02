@@ -5,6 +5,7 @@ import { accept, asking, show, takeBack } from '../ask/ask'
 import { askable } from '../ask/apps'
 import { own } from '../ask/own'
 import { NOT_FOR_APPS, TOOLBOX } from '../kit/toolbox'
+import { offered, offering } from '../kit/offering'
 import { frames, ready } from '../kit/widgetData'
 import { apps } from './index'
 import { rules } from './rules'
@@ -76,6 +77,24 @@ it('has every widget an app made', async () => {
   for (const a of apps.filter((x) => existsSync(`src/apps/${x.folder}/widgets.ts`))) {
     expect(a.widgets, `${a.folder}/app.ts has to name the widgets from widgets.ts`).toBe((await import(`./${a.folder}/widgets.ts`)).widgets)
     expect(ready({ app: a.folder, name: a.name, widgets: a.widgets!, data: a.store.get(), link: () => '' }, frames(393), (e) => { throw e })).toHaveLength(Object.keys(a.widgets!).length)
+  }
+})
+it('has everything an app uses of another one, and nothing of one with something to protect', async () => {
+  for (const a of apps.filter((x) => x.offers || existsSync(`src/apps/${x.folder}/offers.ts`))) {
+    expect(a.trial, `${a.folder} holds something to protect, so it offers nothing`).toBe(undefined)
+    expect(a.offers, `${a.folder}/app.ts has to name the offers from offers.ts`).toBe((await import(`./${a.folder}/offers.ts`)).offers)
+    for (const [name, o] of Object.entries(a.offers!)) {
+      expect(name).toMatch(/^[a-z]\w*$/)
+      expect(o.about, `${a.folder}/${name} needs an about`).toBeTruthy()
+      if ('give' in o) expect(JSON.stringify(o.give(a.store.get())), `${a.folder}/${name} has to give plain data`).toBeTypeOf('string')
+    }
+  }
+  for (const { folder } of apps) for (const from of [`src/apps/${folder}`, `src/app/${folder}`]) for (const f of readdirSync(from, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x) && !/\.test\.|^pages\//.test(x))) {
+    for (const [, kind, of] of readFileSync(`${from}/${f}`, 'utf8').matchAll(/(<Piece\b[^>]*?\sof=|\buseGiven(?:<[^(]*>)?\()\{?['"]([^'"]+)['"]/g)) {
+      const found = offered(offering.get(), of)
+      expect(found, `${from}/${f} uses ${of}, which that app doesn't offer. If it was made in the Builder, that app has to be kept first`).not.toBe(null)
+      expect(kind.startsWith('<') ? 'show' : 'give', `${from}/${f} uses ${of}`).toSatisfy((k: string) => k in found!.offer)
+    }
   }
 })
 it('gives every app a name and a bundle ID of its own, apart from Everything', () => {

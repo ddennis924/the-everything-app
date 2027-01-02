@@ -128,9 +128,10 @@ Builder is an app in Everything that makes the others. You say what you want, it
 - Keep puts the app in this repository. The phone saves it on a branch of its own in a few seconds, with a key only the phone has, and then you can close Everything. GitHub does the checks and, if they pass, puts it on `main` and sends it like any other update. If they don't, Claude hears why once you open the Builder again. Keeping it again updates that same app. While you try changes in it, it is still there once, on the home screen and in the Builder.
 
 - An app can show widgets on the Home Screen and the Lock Screen (`src/kit/widgets.ts`), also while it is unfinished. Hold the Home Screen, tap Edit, then Add Widget, then Everything. Then hold the widget and choose Edit Widget to say what it shows.
+- An app can offer a part of itself to the others, such as a question to answer or a list to read (`src/kit/offers.tsx`). Ask for it in that app and keep it. Then another app can show it, and what you tap there counts in the app it is from. Bucketwise offers nothing.
 - An app can use the camera, location, sound, reminders, contacts, the calendar, photos and Face ID (`src/kit/toolbox.ts` and `src/kit/personal.ts`). iOS asks you the first time, once for all of Everything. For anything else, Claude gives you a link that starts a Claude Code session to add it.
 
-What the check can't stop: an unfinished app that sends out what you type into that same app or let it see, such as your contacts, one that asks for a password it shouldn't, one that is slow, and a mistake in the check itself. So don't type anything secret into an unfinished app.
+What the check can't stop: an unfinished app that sends out what you type into that same app or let it see, such as your contacts or what another app offers, one that taps for you in another app's piece, one that asks for a password it shouldn't, one that is slow, and a mistake in the check itself. So don't type anything secret into an unfinished app.
 
 To set up the server, run this on it. It ends with how to show the code for the Builder. If someone saw that code, `builder/renew.sh` replaces the key and the pass in it:
 

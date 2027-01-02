@@ -11,6 +11,7 @@ One folder, `src/apps/<name>/`, holds an app. The name is lowercase letters only
 | `app.ts` | `export const <name> = { ...about, ...rules, store, apart, leaveOut, fresh, example, page: true } satisfies App<Data>` |
 | `Page.tsx` | The app's screen, as the default export. It takes no props |
 | `widgets.ts` | Only if it shows something on the Home Screen: `export const widgets: Widgets<Data>`, and `widgets` in `app.ts` |
+| `offers.ts` | Only if other apps may use something of it: `export const offers: Offers<Data>`, and `offers` in `app.ts` |
 | `<name>.test.ts` | Tests of the rules |
 
 Two small files make it a screen, the same for every app:
@@ -31,7 +32,7 @@ export { Trouble as ErrorBoundary } from '../../kit/Trouble'
 
 ## Rules
 
-- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `tidy`, `standin` and `Hearing`, or `onHome` and `widgetData`, which bring widgets to iOS), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
+- **Imports.** Its own folder, `src/kit/` (not `secrets`, `storage`, `updates` or what listens to you: `ears`, `listen`, `tidy`, `standin` and `Hearing`, or `onHome` and `widgetData`, which bring widgets to iOS, or `offering`, which only an app's `offers.ts` takes types from), and what `src/kit/toolbox.ts` lists. Nothing else. A test checks it.
 - **`Page.tsx` is all the builder shows.** `page: true` in `app.ts` says so. Keep everything you see inside it. Open more pages with state, a `Modal`, or your own switch, not with `expo-router`. Bucketwise has many routes and is older than this rule. It has `trial` in its `app.json` instead: the builder shows its routes with a stand-in for `expo-router` (`src/apps/builder/Routes.tsx`), on made-up data from its `trial.ts`, and a change there gets the whole iPhone test before it is kept. `held` names the files the builder may not change, and `tour` its own parts of that test.
 - **The page fills the whole screen,** under the buttons at the top and, in the builder, a glass bar at the bottom. `Screen` keeps its content clear of both. Without it, use `useSafeAreaInsets`.
 - **What must survive a change goes in the store.** The builder swaps the code while the app is open. `useState` starts again, the store doesn't.
@@ -79,6 +80,40 @@ export const widgets: Widgets<Data> = {
 - **`says`** is what VoiceOver reads.
 - **Anyone near the iPhone can see it.** Leave out what is private.
 - To see it: hold the Home Screen, then Edit, Add Widget, Everything. Hold the widget and choose Edit Widget to say which one it shows. An unfinished app's widgets are in that list too, once it has been open in the builder.
+
+## For other apps
+
+An app can offer parts of itself that other apps place in their own screens. Nothing is open unless its `offers.ts` names it, and an app with `trial`, such as Bucketwise, offers nothing. None of it needs a new TestFlight build.
+
+```ts
+// src/apps/plants/offers.ts, and `offers,` in app.ts
+import type { Offers } from '../../kit/offering'
+import type { Data } from './core'
+
+export const offers: Offers<Data> = {
+  // A piece of screen. Thirsty.tsx is a component that takes PieceProps: `done` and `dark`.
+  water: { about: 'The plants that need water today. Tap one to water it. Done once you tap "All watered".', show: () => (require('./Thirsty') as typeof import('./Thirsty')).default },
+  // Plain data to read.
+  thirsty: { about: '{ names: string[] }: the plants that need water today, driest first.', give: (d) => ({ names: thirsty(d) }) },
+}
+```
+```tsx
+// In another app
+import { Piece, useGiven } from '../../kit/offers'
+
+<Piece of="plants/water" done={() => next()}>
+  <Text>What you see when Plants isn't there</Text>
+</Piece>
+const plants = useGiven<{ names: string[] }>('plants/thirsty') // null when it isn't there
+```
+
+- **A piece stays its own app's.** It shows and changes that app's real data, with that app's code, also inside an unfinished app. The app around it gives it a place, hears `done`, and can't restyle it. So make a piece plain: no background, no title, as wide as it gets and as tall as it needs, colors for `dark` and for light, and nothing fixed to the edges of the screen.
+- **Data is a copy.** Reading never changes anything. Something that changes needs a piece, so that it happens by your own tap. Give as little as is useful.
+- **No app needs another.** Always put something useful in its place, because the other app can be missing: this one is installed alone, or the other isn't kept yet. A piece that fails takes only itself away.
+- **Names last.** Another app may use one, so keep its name and its meaning. A test fails when an app uses what isn't offered.
+- **Write the folder and the name in full** where you use one, as above, so the test can read it.
+- **Anyone in Everything can use it,** also an unfinished app. Offer nothing you wouldn't show there.
+- An old version of an app you look at, a page Claude drew and Bucketwise in the Builder show what is in its place.
 
 ## When something fails
 

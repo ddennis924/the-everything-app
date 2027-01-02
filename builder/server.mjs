@@ -462,6 +462,16 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     }).catch((e) => { open.delete(folder); throw e }))
     return open.get(folder)
   }
+  let fetched = 0
+  /** Gives an app you come back to what changed around it since, such as what another app offers by now. Never while Claude is at work on it. */
+  async function catchUp(app) {
+    if (fetchFirst && Date.now() - fetched > 60_000) {
+      fetched = Date.now()
+      await git(repo, 'fetch', '-q', 'origin', 'main').catch(() => {})
+    }
+    if (app.busy || app.keeping || app.catching) return
+    app.catching = refresh(app.folder, app.dir).then(() => app.show()).catch((e) => console.log(`${app.folder} stays as it was: ${String(e.message).slice(0, 300)}`)).finally(() => { app.catching = null })
+  }
   /** Finished apps the builder can open, and the ones only it has. */
   const apps = (p) => {
     const work = join(home, 'work'), drafts = existsSync(work) ? readdirSync(work).filter((f) => existsSync(join(work, f, 'src/apps', f, 'app.json'))) : []
@@ -504,6 +514,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       const app = await get(folder)
       p.folder = folder
       p.send(app.state())
+      void catchUp(app)
     },
     close(p) { p.folder = null },
     /** A phone that lost its connection asks again, and gets the app it asked for the first time. */
@@ -522,6 +533,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     },
     async say(_, { folder, text, photos: sent, plan, model, effort, mid, page, sees }) {
       const app = await get(folder), photos = (Array.isArray(sent) ? sent : []).slice(0, 4).map(photo), words = String(text ?? '').trim().slice(0, 8000) || (photos.length ? 'Have a look at this.' : '')
+      await app.catching
       // A phone that lost its connection says it again, because it can't know.
       if (!words || (mid && app.saved.chat.some((e) => e.mid === mid))) return
       if (model !== undefined) app.saved.model = MODELS.includes(model) ? model : undefined
@@ -582,6 +594,7 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
       const app = await get(folder)
       // A phone that lost its connection asks again while the first time still runs.
       if (app.busy && !app.keeping) throw new Error('Wait until Claude is done.')
+      await app.catching
       if (!app.keeping) app.set('Checking everything')
       const mine = (app.keeping ??= app.finished(quick === true).finally(() => { app.keeping = null; app.set('') }))
       try {
@@ -604,6 +617,8 @@ export function builder({ repo, home, key, port = 8010, host = '0.0.0.0', agent 
     /** How the checks on GitHub of a version you kept went. */
     async tested(_, { folder, ok, why }) {
       const app = await get(folder)
+      // Other apps may want what is new in it right away.
+      if (ok) fetched = 0
       if (!app.trial) {
         if (ok) return void app.say('note', 'GitHub checked it, and it is in Everything now.')
         app.say('note', 'GitHub found a problem, so your iPhone keeps what it had. Claude is looking at it.')

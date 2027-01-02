@@ -77,6 +77,9 @@ const skia = () => {
   return part(S, ['useData', 'useRawData', 'loadData', 'SkiaViewApi', 'Skia'], S.Skia ? { Skia: { ...S.Skia, Data: { fromBase64: (t: string) => S.Skia.Data.fromBase64(t), fromBytes: (b: Uint8Array) => S.Skia.Data.fromBytes(b) } } } : {})
 }
 
+/** As if no other app is there. */
+const NONE = { Piece: ({ children = null }: { children?: React.ReactNode }) => children, useGiven: () => null }
+
 /** Everything a draft may import. Each is only loaded when something asks for it. */
 const list = (folder: string, look: boolean): Tools => ({
   'react': () => part(React),
@@ -115,6 +118,8 @@ const list = (folder: string, look: boolean): Tools => ({
   'kit/moves': () => part(require('../../kit/moves')),
   'kit/personal': () => part(require('../../kit/personal')),
   'kit/nav': () => ({ TabStack: () => null, TabBar: () => null, AppBar: () => null, SheetHeader: () => null, openAsk() {}, closeSheet() {}, halfSheet: {} }),
+  // What another app offers is that app's own, on its real data. An older version and a page Claude drew only show what is in its place.
+  'kit/offers': () => (look ? NONE : only(require('../../kit/offers'), ['Piece', 'useGiven'])),
   'kit/outside': () => ({ mayRemind: createStore<boolean | null>(true), askToRemind: async () => true }),
   'kit/saved': () => ({ saved: savedIn(look ? placeToLook(folder) : placeFor(folder)) }),
   'kit/Sheet': () => part(require('../../kit/Sheet')),
@@ -138,6 +143,8 @@ const many = (folder: string, look: boolean): Tools => {
   const routes = () => (made ??= (require('./Routes') as typeof import('./Routes')).routesFor(folder))
   return {
     ...Object.fromEntries((['builder/routes', 'expo-router', 'expo-router/react-navigation', 'expo-router/native-tabs', 'kit/bar', 'kit/nav'] as const).map((name) => [name, () => routes()[name]])),
+    // It runs on made-up data, so nothing real goes in.
+    'kit/offers': () => NONE,
     'kit/storage': () => ({ storage: look ? placeToLook(folder) : placeFor(folder) }),
     'kit/secrets': () => ({ secrets: { get: () => null, set: () => { throw new Error('Keys stay out of the Builder. Add them in the finished app.') }, remove: () => {} } }),
   }

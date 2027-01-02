@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router'
 import type { SFSymbol } from 'sf-symbols-typescript'
 import type { AppRules, Copied } from './actions'
+import type { Offers } from './offering'
 import { createStore, type Store } from './store'
 import type { Widgets } from './widgets'
 
@@ -34,6 +35,8 @@ export interface App<D = any> extends AppRules<D>, Copied<D> {
   remind?: (d: D) => Daily | null
   /** What it shows on the Home Screen, from its `widgets.ts`. Drawn again whenever its data changes. */
   widgets?: Widgets<D>
+  /** What other apps may show and read of it, from its `offers.ts`. Nothing, unless it says so. */
+  offers?: Offers<D>
 }
 
 export interface Trial { held: string[]; tour: string[] }

@@ -72,6 +72,16 @@ it('never gives an app with something to protect your own data or keys, also aft
   trials.set(() => ({}))
   openable.set(() => [])
 })
+it('gives an app on made-up data, an old version and a page nothing of other apps', async () => {
+  const { offering } = await import('../../kit/offering')
+  expect(offering.get().bucketwise).toBe(undefined)
+  trials.set(() => ({ careful: { held: [], tour: [] } }))
+  for (const tools of [toolsFor('careful'), toolsFor('demo', true)]) {
+    const { Piece, useGiven } = tools['kit/offers']() as { Piece: (p: object) => unknown; useGiven: (of: string) => unknown }
+    expect([Piece({ of: 'plants/list', children: 'Instead' }), useGiven('plants/names')]).toEqual(['Instead', null])
+  }
+  trials.set(() => ({}))
+})
 it('runs the real Bucketwise on made-up data, next to your own', async () => {
   const { createRequire } = await import('node:module'), { open } = await import('./run'), { trials: real } = await import('../../kit/app')
   await import('../index')

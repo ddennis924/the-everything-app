@@ -141,6 +141,8 @@ exports.pack = (root, app, page = 'Page.tsx') => {
   else if (!existsSync(wanted[0])) throw new CantPack('The app has no Page.tsx yet.')
   // What it shows on the Home Screen. Its page doesn't import that, so the phone asks for it by name, and for the data it draws.
   if (page === 'Page.tsx' && existsSync(join(home, 'widgets.ts'))) wanted.push(...['widgets.ts', 'store.ts'].map((f) => join(home, f)).filter(existsSync))
+  // What it offers to other apps isn't on its page either. It is read by the same checks.
+  if (page === 'Page.tsx' && existsSync(join(home, 'offers.ts'))) wanted.push(join(home, 'offers.ts'))
   while (wanted.length) {
     const file = wanted.pop()
     if (files.has(file)) continue
