@@ -35,7 +35,8 @@ private final class Radio: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
   private var waiting: [(CBManagerState) -> Void] = []
   private var seen: [String: CBPeripheral] = [:], list: [String: [String: Any]] = [:]
   /// Who waits for an answer, by device and what was asked.
-  private var asked: [String: Promise] = [:]
+  private var asked: [String: (turn: Int, promise: Promise)] = [:]
+  private var turn = 0
   private var open: [String: Int] = [:]
 
   init(_ heard: @escaping ([String: Any]) -> Void) { self.heard = heard }
@@ -78,17 +79,19 @@ private final class Radio: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
   }
 
   private func wait(_ key: String, _ promise: Promise, _ seconds: Double = 15) {
-    asked.removeValue(forKey: key)?.reject(Trouble("Asked again before there was an answer."))
-    asked[key] = promise
+    asked.removeValue(forKey: key)?.promise.reject(Trouble("Asked again before there was an answer."))
+    turn += 1
+    let mine = turn
+    asked[key] = (mine, promise)
     DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
-      guard let self, let late = self.asked[key], late === promise else { return }
+      guard let self, let late = self.asked[key], late.turn == mine else { return }
       self.asked[key] = nil
       if key.hasPrefix("connect "), let p = self.seen[String(key.dropFirst(8))] { self.central?.cancelPeripheralConnection(p) }
-      late.reject(Trouble("The device didn't answer."))
+      late.promise.reject(Trouble("The device didn't answer."))
     }
   }
   private func answer(_ key: String, _ value: Any?, _ error: Error?) {
-    guard let promise = asked.removeValue(forKey: key) else { return }
+    guard let promise = asked.removeValue(forKey: key)?.promise else { return }
     if let error { promise.reject(Trouble(error.localizedDescription)) } else { promise.resolve(value) }
   }
 

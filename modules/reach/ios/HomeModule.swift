@@ -84,7 +84,14 @@ private final class HomeKeeper: NSObject, HMHomeManagerDelegate {
   func set(_ id: String, _ value: Double, _ promise: Promise) {
     ready { _ in
       guard let (_, _, c, _) = self.all.first(where: { $0.2.uniqueIdentifier.uuidString == id }) else { return promise.reject(Trouble("That isn't in your home.")) }
-      let wanted: Any = c.metadata?.format == HMCharacteristicMetadataFormatBool ? value != 0 : c.metadata?.format == HMCharacteristicMetadataFormatFloat ? value : Int(value)
+      let wanted: Any
+      switch c.metadata?.format {
+      case HMCharacteristicMetadataFormatBool: wanted = value != 0
+      case HMCharacteristicMetadataFormatFloat: wanted = value
+      default:
+        guard let whole = Int(exactly: value.rounded()) else { return promise.reject(Trouble("That isn't a number it can have.")) }
+        wanted = whole
+      }
       c.writeValue(wanted) { error in if let error { promise.reject(Trouble(error.localizedDescription)) } else { promise.resolve() } }
     }
   }
