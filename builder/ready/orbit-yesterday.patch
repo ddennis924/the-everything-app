@@ -221,24 +221,25 @@ index bff0cdb..86a37e8 100644
      friends: d.friends.map((f) => ({ name: f.name, also_called: f.also, closeness: percent(f), last_month: trend(f), last_in_touch: lastTime(f)?.day ?? null, usual_days_between: rhythm(f), recent: real(f).slice(-12).map((c) => ({ day: c.day, how: c.kind, by: c.by, from: c.from })) })),
      not_on_the_map_yet: d.strangers.map((s) => ({ name: s.name, through: s.source, days: s.hits.length })),
 diff --git a/src/apps/everything/app.ts b/src/apps/everything/app.ts
-index bb9eafd..2c581d3 100644
+index 0c1d7a7..1bd2508 100644
 --- a/src/apps/everything/app.ts
 +++ b/src/apps/everything/app.ts
-@@ -1,8 +1,10 @@
+@@ -1,9 +1,11 @@
  import type { App } from '../../kit/app'
  import { fresh, rules } from './ai'
  import about from './app.json'
 -import { arrive, skip, type Data } from './core'
 +import { today } from '../../kit/date'
 +import { arrive, askAt, dayToAsk, isDue, skip, type Data } from './core'
+ import { front } from './front'
  import { store } from './store'
 +import { offers } from './offers'
  import { widgets } from './widgets'
  
  export const everything = {
-@@ -10,12 +12,13 @@ export const everything = {
-   ...rules,
+@@ -12,12 +14,13 @@ export const everything = {
    store,
+   front,
    widgets,
 +  offers,
    apart: [],
@@ -304,6 +305,24 @@ index c56b998..72dacb8 100644
    expect(isDue(empty, NOW)).toBe(false)
    expect(isDue(one(), NOW)).toBe(true)
    expect(isDue({ ...one(), asked: NOW }, NOW)).toBe(false)
+diff --git a/src/apps/everything/front.ts b/src/apps/everything/front.ts
+index 24bb993..96083bc 100644
+--- a/src/apps/everything/front.ts
++++ b/src/apps/everything/front.ts
+@@ -6,11 +6,11 @@ import { alienStamp, faceStamp, moodOf, stamps } from './stamps'
+ /** The tile in Everything: who is closest, and the question of the day while you haven't answered it. */
+ export function front(d: Data, at: Date): Front {
+   if (!d.friends.length) return { line: 'Add your first friend' }
+-  const day = today(at), asks = dayToAsk(day, at.getHours()), names = shortNames(d.friends), all = stamps.get()
++  const day = today(at), asks = dayToAsk(day), names = shortNames(d.friends), all = stamps.get()
+   const near = d.friends.map((f) => ({ f, close: closeness(f, day) })).sort((a, b) => b.close - a.close).slice(0, 3)
+   const pictures = near.flatMap(({ f, close }): Picture[] => {
+     const face = all[faceStamp(f.id)], alien = all[alienStamp(f.id, f.color, moodOf(close))]
+     return face ? [{ uri: face, round: true }] : alien ? [{ uri: alien }] : []
+   })
+-  return { line: isDue(d, asks) ? `Who did you talk to ${asks === day ? 'today' : 'yesterday'}?` : `Closest: ${near.slice(0, 2).map(({ f }) => names.get(f.id)).join(' and ')}`, ...(pictures.length > 0 && { pictures }) }
++  return { line: isDue(d, asks) ? 'Who did you talk to yesterday?' : `Closest: ${near.slice(0, 2).map(({ f }) => names.get(f.id)).join(' and ')}`, ...(pictures.length > 0 && { pictures }) }
+ }
 diff --git a/src/apps/everything/offers.ts b/src/apps/everything/offers.ts
 new file mode 100644
 index 0000000..61c5c8b
