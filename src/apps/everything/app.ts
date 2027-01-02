@@ -3,7 +3,6 @@ import { fresh, rules } from './ai'
 import about from './app.json'
 import { arrive, skip, type Data } from './core'
 import { store } from './store'
-import { offers } from './offers'
 import { widgets } from './widgets'
 
 export const everything = {
@@ -11,7 +10,6 @@ export const everything = {
   ...rules,
   store,
   widgets,
-  offers,
   apart: [],
   // Whoever has the address can read the calendar, and friends' numbers are theirs.
   leaveOut: ['link', 'reach'],

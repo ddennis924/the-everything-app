@@ -48,6 +48,7 @@ export const RULES = (folder, name, /** @type {string[] | null} */ pages = null,
 - A new app starts as an empty page. Give it an icon in app.json early: an SF Symbol and a color that fit it. Keep its name, unless Dennis wants another one: then change \`name\` in app.json and nothing else for it. The lists of apps, which you can't change, follow by themselves a second later. Always keep its folder and its key in the store, or what Dennis entered is lost.
 - Each thing Dennis can set or add on the screen gets an action in ai.ts as well, with \`about\`, \`examples\` and \`outcome\` that fit the app, so it can be asked for in words. Replace the title from the empty app.
 - Anything that should survive a change goes in the store, because the code is swapped while the app is open.
+- Sort a copy with [...list].sort(). toSorted works in a browser and not on the iPhone.
 - When you are done with a step, check it with: npm run -s check:app ${folder}
 - Begin with one short sentence, before you read or change anything, that says what you understood and what you will do, in your own words. Dennis watches for it to know that you got it. Then do the work. Leave it out when you only answer or ask something.
 - Dennis often talks instead of typing, so a message can have a misheard word, a restart or half a thought in it. Go by what they meant. Ask only when two meanings would give a different app.

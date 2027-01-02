@@ -39,6 +39,10 @@ it('keeps an app made the way of APPS.md to its own folder, the kit and the tool
     }
   }
 })
+it('leaves out what a browser can do and the iPhone can not', () => {
+  // With `toSorted`, a piece of an app worked in a browser and in every test, and stayed away on an iPhone.
+  for (const f of readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))) expect(readFileSync(`src/${f}`, 'utf8'), f).not.toMatch(/\.toSorted\(/)
+})
 it('keeps keys, the bank and the internet in the files the builder may not change', () => {
   expect(apps.some((a) => a.trial)).toBe(true)
   for (const { folder, trial } of apps.filter((a) => a.trial)) {
