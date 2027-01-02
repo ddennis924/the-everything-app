@@ -6,7 +6,7 @@ import { apps } from '../../apps'
 import { talkFirst } from '../../ask/ask'
 import { alone, type App, type Front, type Picture, type Tile } from '../../kit/app'
 import { createStore, useStore } from '../../kit/store'
-import { inkOn, useColors, useDark, useHexColors } from '../../kit/theme'
+import { inkOn, useDark, useHexColors } from '../../kit/theme'
 import { Body, GlassBox, Glyph, Screen } from '../../kit/ui'
 
 /** All your apps. An app on its own needs no such page, so it opens straight away. */
@@ -26,14 +26,14 @@ function useNow() {
 }
 
 function Apps() {
-  const c = useColors(), now = useNow(), dark = useDark(), { page } = useHexColors()
+  const c = useHexColors(), now = useNow(), dark = useDark()
   const ask = (talk: boolean) => { talkFirst.set(() => talk); router.push('/ask') }
   return (
     <Screen
       glow
       foot={
-        // At night it would turn pale over a bright tile, and its words with it.
-        <GlassBox style={s.ask} color={dark ? page : undefined}>
+        // At night it would turn pale over a bright tile. Plain color codes, because glass flips the switching ones there.
+        <GlassBox style={s.ask} color={dark ? c.page : undefined}>
           <Pressable accessibilityRole="button" accessibilityLabel="Ask or change anything" onPress={() => ask(false)} style={s.inAsk}>
             <Glyph name="bubble.left" size={18} color={c.soft} />
             <Body soft>Ask or change anything</Body>
