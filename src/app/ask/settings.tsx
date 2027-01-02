@@ -53,6 +53,9 @@ export default function AskSettings() {
         <Section footer="Lets the Claude app see and change your setup without copying and pasting.">
           <Row label="Your server" value={url ? 'On' : 'Off'} onPress={() => router.push('/ask/server')} />
         </Section>
+        <Section footer="Your camera, contacts, health and more, for all your apps together.">
+          <Row label="What apps may use" onPress={() => router.push('/ask/allowed')} />
+        </Section>
         <Section footer={version.wentBack ? "The newest version didn't start, so this is the one before it." : undefined}>
           <Row label="Version" value={version.at ? version.at.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'From TestFlight'} />
         </Section>

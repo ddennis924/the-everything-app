@@ -1,4 +1,4 @@
-# An unfinished app that uses your contacts, calendar, reminders, photos and Face ID, after iOS asked for each. They come from src/kit/personal.ts.
+# An unfinished app that uses your contacts, calendar, reminders, photos, Health, alarms and Face ID, after iOS asked for each. They come from src/kit/personal.ts and src/kit/reach.ts.
 # A simulated iPhone has a few made-up contacts and photos. It has no face, so it asks for the passcode instead.
 # Uses: .maestro/builder.mjs .maestro/drafts.json
 appId: app.everything.q7m4x2
@@ -85,6 +85,27 @@ appId: app.everything.q7m4x2
     timeout: 90000
 - waitForAnimationToEnd
 - takeScreenshot: pictures/A4-personal-all
+- tapOn: "Health: try it"
+- waitForAnimationToEnd
+- takeScreenshot: pictures/A4a-personal-health
+- tapOn:
+    text: Turn On All
+    optional: true
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: "Health: 250 ml"
+    timeout: 90000
+- tapOn: "Alarm: try it"
+- waitForAnimationToEnd
+- takeScreenshot: pictures/A4b-personal-alarm
+- tapOn:
+    text: Allow
+    optional: true
+- extendedWaitUntil:
+    visible: "Alarm: set"
+    timeout: 90000
 # iOS hides this sheet from the tapping tool, so only the picture shows that it came.
 - tapOn: "Face ID: try it"
 - waitForAnimationToEnd

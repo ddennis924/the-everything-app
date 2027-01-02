@@ -12,7 +12,7 @@ export function Words({ of, hint, onFocus, onSubmit }: { of: string; hint: strin
     const t = setTimeout(() => { typeNext.set(() => null); input.current?.focus() }, 500)
     return () => clearTimeout(t)
   }, [next])
-  return <TextInput ref={input} accessibilityLabel={hint} multiline submitBehavior="blurAndSubmit" returnKeyType="send" placeholder={hint} placeholderTextColor={c.soft} value={text} onChangeText={(t) => change(of, { text: t })} onFocus={onFocus} onSubmitEditing={onSubmit} style={[s.input, { color: c.ink }]} />
+  return <TextInput ref={input} testID="own-ear" accessibilityLabel={hint} multiline submitBehavior="blurAndSubmit" returnKeyType="send" placeholder={hint} placeholderTextColor={c.soft} value={text} onChangeText={(t) => change(of, { text: t })} onFocus={onFocus} onSubmitEditing={onSubmit} style={[s.input, { color: c.ink }]} />
 }
 
 const s = StyleSheet.create({ input: { flexGrow: 1, flexShrink: 1, fontSize: 17, minHeight: 36, maxHeight: 132, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 6 } })
