@@ -1,55 +1,30 @@
-05:01:35 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-05:01:35  > Flow parts
-05:01:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-05:02:34   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-05:02:47   Assert that "Bucketwise" is visible... COMPLETED
-05:02:55   Tap on "Bucketwise"... COMPLETED
-05:02:55   Assert that (Optional) "See an example first" is visible... COMPLETED
-05:02:55   Run flow when "Ask or change anything" is visible...
-05:03:02   Run flow when "Ask or change anything" is visible... SKIPPED
-05:03:02   Assert that "See an example first" is visible... COMPLETED
-05:03:04   Wait for animation to end... COMPLETED
-05:03:06   Tap on "See an example first"... COMPLETED
-05:03:14   Assert that "Net savings.*" is visible... COMPLETED
-05:03:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-05:03:14 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml...
-05:03:28   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-05:03:35   Assert that "Builder" is visible... COMPLETED
-05:03:37   Wait for animation to end... COMPLETED
-05:03:40   Open everything://ask?do=%7B%22changes%22%3A%5B%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Sam%22%2C%22closeness%22%3A90%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Alex%22%2C%22closeness%22%3A78%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Robin%22%2C%22closeness%22%3A66%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Kim%22%2C%22closeness%22%3A54%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Noa%22%2C%22closeness%22%3A42%7D%7D%2C%7B%22app%22%3A%22Orbit%22%2C%22do%22%3A%22add_friend%22%2C%22with%22%3A%7B%22name%22%3A%22Jules%22%2C%22closeness%22%3A30%7D%7D%5D%7D... COMPLETED
-05:03:41   Assert that "Open|Make these 6 changes" is visible... COMPLETED
-05:03:41   Run flow when "Open" is visible...
-05:03:46     Tap on "Open"... COMPLETED
-05:03:46   Run flow when "Open" is visible... COMPLETED
-05:03:46   Assert that "Make these 6 changes" is visible... COMPLETED
-05:03:50   Tap on "Make these 6 changes"... COMPLETED
-05:03:52   Assert that "Undo" is visible... COMPLETED
-05:03:55   Tap on "Close"... COMPLETED
-05:03:57   Wait for animation to end... COMPLETED
-05:04:00   Tap on "Builder"... COMPLETED
-05:04:01   Assert that "Connect your server" is visible... COMPLETED
-05:04:03   Tap on "Connect your server"... COMPLETED
-05:04:06   Tap on "Code"... COMPLETED
-05:04:13   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-05:04:15   Tap on "Connect"... COMPLETED
-05:04:16   Assert that "Connected" is visible... COMPLETED
-05:04:18   Tap on "Close"... COMPLETED
-05:04:22   Tap on "What should it do\?.*"... COMPLETED
-05:04:24   Input text Show my friends... COMPLETED
-05:04:25   Assert that ".*Show my friends.*" is visible... COMPLETED
-05:04:31   Tap on "Send"... COMPLETED
-05:05:03   Assert that "Robin" is visible... FAILED
-05:05:03 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/97-pieces.yaml... FAILED
-05:05:12 
-05:05:12 Assertion is false: "Robin" is visible
-05:05:12 
-05:05:12 Assertion '"Robin" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-05:05:12 
-05:05:12 Possible causes:
-05:05:12 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-05:05:12 - Element may be temporarily unavailable due to loading state
-05:05:12 - This could be a real regression that needs to be addressed
-05:05:12 
-05:05:12 ==== Debug output (logs & screenshots) ====
-05:05:12 
-05:05:12 /Users/runner/.maestro/tests/2027-01-02_050036
+05:03:59 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+05:03:59  > Flow parts
+05:04:01 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+05:04:43   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+05:04:53   Assert that "Bucketwise" is visible... COMPLETED
+05:04:59   Tap on "Bucketwise"... COMPLETED
+05:05:00   Assert that (Optional) "See an example first" is visible... COMPLETED
+05:05:00   Run flow when "Ask or change anything" is visible...
+05:05:06   Run flow when "Ask or change anything" is visible... SKIPPED
+05:05:07   Assert that "See an example first" is visible... COMPLETED
+05:05:08   Wait for animation to end... COMPLETED
+05:05:10   Tap on "See an example first"... COMPLETED
+05:05:12   Assert that "Net savings.*" is visible... COMPLETED
+05:05:12 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+05:05:12 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml...
+05:05:16   Tap on "All apps"... COMPLETED
+05:05:16   Assert that "Fill it" is visible... COMPLETED
+05:05:18   Wait for animation to end... COMPLETED
+05:05:19   Take screenshot pictures/L1-first... COMPLETED
+05:05:21   Tap on "Fill it"... COMPLETED
+05:05:23   Wait for animation to end... COMPLETED
+05:05:23   Take screenshot pictures/L2-filled... COMPLETED
+05:05:26   Tap on "Night"... COMPLETED
+05:05:27   Wait for animation to end... COMPLETED
+05:05:27   Take screenshot pictures/L3-night... COMPLETED
+05:05:30   Swipe from (50%, 70%) to (50%, 40%) in 400 ms... COMPLETED
+05:05:39   Wait for animation to end... COMPLETED
+05:05:39   Take screenshot pictures/L4-night-end... COMPLETED
+05:05:39 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml... COMPLETED
+05:05:39 Take screenshot pictures/done-96-look... COMPLETED
