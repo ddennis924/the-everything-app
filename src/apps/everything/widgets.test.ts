@@ -15,9 +15,9 @@ it('shows the closest friends, however many there are', () => {
   for (const at of [noon, evening]) for (const size of sizes) for (const n of [0, 1, 2, 3, 5, 8, 30]) expect(JSON.stringify(drawn({ ...many(n), asked: '2027-01-31' }, at, size))).not.toMatch(/null|NaN/)
   expect(drawn(many(8)).says).toBe('Closest to you: Friend 0, Friend 1, Friend 2, Friend 3 and 4 more.')
 })
-it('asks about the day before, until you answered', () => {
-  for (const at of [noon, evening]) expect(drawn({ ...many(3), asked: '2027-01-31' }, at).says).not.toContain('Who did you')
-  expect(drawn({ ...many(3), asked: '2027-01-30' }).says).toContain('Who did you talk to?')
+it('asks from five, until you answered', () => {
+  expect(drawn({ ...many(3), asked: '2027-01-31' }).says).not.toContain('Who did you')
+  expect(drawn({ ...many(3), asked: '2027-01-31' }, evening).says).toContain('Who did you talk to?')
   expect(drawn(many(3), evening).says).not.toContain('Who did you')
   expect(drawn(many(3)).tap).toBe('question')
 })
@@ -34,7 +34,7 @@ it('uses a photo or an alien once the app has made it', () => {
 })
 it('keeps everyone inside the widget and off each other', () => {
   for (const at of [noon, evening]) for (const size of sizes) for (let n = 1; n <= 34; n++) {
-    const [w, h] = SIZES[size], show = drawn({ ...many(n, (i) => 0.9 - i * 0.028), asked: at === noon ? day : '2027-01-30' }, at, size).show as unknown as { layers: { shape?: string; line?: number; w: number; at?: [number, number]; text?: string }[] }
+    const [w, h] = SIZES[size], show = drawn({ ...many(n, (i) => 0.9 - i * 0.028), asked: at === noon ? day : '2027-01-31' }, at, size).show as unknown as { layers: { shape?: string; line?: number; w: number; at?: [number, number]; text?: string }[] }
     const big = show.layers.filter((p) => p.shape === 'circle' && !p.line && p.w > 14).map((p) => ({ r: p.w / 2, x: p.at?.[0] ?? 0, y: p.at?.[1] ?? 0 })), where = `${size} with ${n}, ${at.getHours()}, faces of ${Math.round(Math.min(...show.layers.filter((p) => p.shape === 'circle' && p.w > 14).map((p) => p.w)))}`
     expect(big, where).toHaveLength(Math.min(n, { small: 12, medium: 18, large: 30 }[size]) + 1)
     for (const t of show.layers.filter((p) => p.text)) expect(Math.abs(t.at![1]) + 6, where).toBeLessThan(h / 2)

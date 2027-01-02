@@ -181,13 +181,13 @@ export function StrangerPanel({ stranger, friends, faces, bottom, onClose }: { s
 /** How tall the question is, so the map can make room. */
 export const ASKING = 214
 /** The question of the day. The map is the answer: pick how, then tap everyone it goes for. */
-export function QuestionPanel({ kind, count, bottom, onKind, onDone, onLater }: { kind: Kind; count: number; bottom: number; onKind: (k: Kind) => void; onDone: () => void; onLater: () => void }) {
+export function QuestionPanel({ when, kind, count, bottom, onKind, onDone, onLater }: { when: 'today' | 'yesterday'; kind: Kind; count: number; bottom: number; onKind: (k: Kind) => void; onDone: () => void; onLater: () => void }) {
   const c = useSky()
   return (
     <Animated.View entering={fromBelow()} style={[s.place, { bottom: bottom + 10 }]}>
       <Glass style={[s.pane, s.question]}>
         <View style={s.head}>
-          <Text adjustsFontSizeToFit numberOfLines={1} style={[s.asks, { color: c.ink }]}>Who did you talk to yesterday?</Text>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={[s.asks, { color: c.ink }]}>Who did you talk to {when}?</Text>
           <Off label="Later" onPress={onLater} />
         </View>
         <View style={[s.segments, { backgroundColor: c.fill }]}>

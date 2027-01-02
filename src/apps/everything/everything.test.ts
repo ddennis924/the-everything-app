@@ -2,7 +2,7 @@ import { crc32, inflateSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { rules } from './ai'
 import { plansIn } from './calendar'
-import { addFriend, arrive, askAt, bring, byName, closeness, dayBefore, dayToAsk, empty, fromCalendar, halfLife, ignore, isDue, isFriend, linkTo, log, namesIn, nudgeFor, place, remove, setReach, shortNames, skip, spare, takeBack, trend, unlog, type Data } from './core'
+import { addFriend, arrive, bring, byName, closeness, dayBefore, dayToAsk, empty, fromCalendar, halfLife, ignore, isDue, isFriend, linkTo, log, namesIn, nudgeFor, place, remove, setReach, shortNames, skip, spare, takeBack, trend, unlog, type Data } from './core'
 import { lightsAt } from './horizon'
 import { alike, contactOf, decide, keepsOwn, maybe, merged, printOf, withNumbers } from './match'
 import { crowdOf, nearest, outer, radius, settle, spot, whereIs } from './space'
@@ -108,9 +108,9 @@ it('opens the right chat, and takes back only your half', () => {
   expect(back.friends[0].contacts).toMatchObject([{ by: 'them' }])
   expect(unlog(back, 1, NOW, 'text').friends[0].contacts[0].off).toBe(true)
 })
-it('asks once a day, about the day before', () => {
-  expect(dayToAsk(NOW)).toBe('2027-02-28')
-  expect([21, 8, 0, null].map((hour) => askAt({ ...empty, hour }))).toEqual([9, 8, 0, null])
+it('asks about today in the evening, and about yesterday before that', () => {
+  expect(dayToAsk(NOW, 21)).toBe(NOW)
+  expect(dayToAsk(NOW, 9)).toBe('2027-02-28')
   expect(isDue(empty, NOW)).toBe(false)
   expect(isDue(one(), NOW)).toBe(true)
   expect(isDue({ ...one(), asked: NOW }, NOW)).toBe(false)
