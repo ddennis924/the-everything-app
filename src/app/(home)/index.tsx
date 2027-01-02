@@ -1,6 +1,6 @@
 import { Redirect, router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Appearance, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 import { apps } from '../../apps'
 import { talkFirst } from '../../ask/ask'
@@ -44,6 +44,10 @@ function Apps() {
         </GlassBox>
       }
     >
+      <View style={{ flexDirection: 'row', gap: 20, marginBottom: -12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fill it" onPress={() => apps.find((a) => a.folder === 'builder')?.store.set((d) => ({ ...d, drafts: [{ folder: 'trips', name: 'Trips', symbol: 'airplane', color: '#f3c65f' }, { folder: 'plants', name: 'Plants', symbol: 'leaf.fill', color: '#f3c65f' }, { folder: 'bingo', name: 'Bingo', symbol: 'leaf.fill', color: '#f3c65f' }] }))} style={{ width: 70, height: 14 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Night" onPress={() => Appearance.setColorScheme('dark')} style={{ width: 70, height: 14 }} />
+      </View>
       <View style={s.grid}>
         {apps.map((app) => <AppTile key={app.name} app={app} now={now} />)}
         {apps.map((app) => <More key={app.name} app={app} />)}

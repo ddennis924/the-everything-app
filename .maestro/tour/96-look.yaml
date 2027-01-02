@@ -1,0 +1,20 @@
+# Only for looking. Never on main.
+appId: app.everything.q7m4x2
+---
+- tapOn: All apps
+- extendedWaitUntil:
+    visible: Fill it
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L1-first
+- tapOn: Fill it
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L2-filled
+- tapOn: Night
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L3-night
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L4-night-end
