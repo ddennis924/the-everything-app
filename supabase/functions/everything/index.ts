@@ -196,9 +196,9 @@ const shortDay = (d) => `${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)} ${Numb
 // src/kit/text.ts
 const dollars = (n) => `${n < -.5 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 const plural = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
-let count = 0;
+let count$1 = 0;
 /** Good enough to tell your own things apart. Not for anything secret. */
-const newId = () => `${Date.now().toString(36)}${(count++).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const newId = () => `${Date.now().toString(36)}${(count$1++).toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 /** To the cent, with a plus for money coming in. */
 const cents = (n) => `${n > 0 ? "+" : ""}$${Math.abs(n).toLocaleString("en-US", {
 	minimumFractionDigits: 2,
@@ -17470,7 +17470,7 @@ function headline(plan) {
 	};
 }
 // src/apps/bucketwise/ai.ts
-const { other: _other, ...KINDS } = CATEGORIES;
+const { other: _other, ...KINDS$1 } = CATEGORIES;
 const { bucket: _bucket, ...ELSEWHERE } = NOT_COUNTED;
 const right = (problem) => {
 	if (problem) throw new Unclear(problem);
@@ -17539,7 +17539,7 @@ const actions = {
 		},
 		kinds: {
 			kind: "list",
-			options: Object.values(KINDS),
+			options: Object.values(KINDS$1),
 			about: "All kinds of spending that belong in it. A kind leaves the group it was in. Replaces the current list."
 		},
 		amount: {
@@ -17555,7 +17555,7 @@ const actions = {
 		const old = v.group === void 0 ? null : find(d.groups, v.group, "group");
 		if (!old && d.groups.length >= 7) throw new Unclear(`There is room for 7 groups. Change or delete one first.`);
 		const name = sure(v.name ?? old?.name, "A new group needs a name.");
-		const holds = v.kinds ? v.kinds.map((label) => byLabel(KINDS, label)) : old?.holds ?? [];
+		const holds = v.kinds ? v.kinds.map((label) => byLabel(KINDS$1, label)) : old?.holds ?? [];
 		const look = (v.character && byLabel(HOLDING, v.character)) ?? old?.look ?? freeLook(holds, d.groups);
 		const group = {
 			id: old?.id ?? `g-${newId()}`,
@@ -18102,7 +18102,7 @@ function outcome(d) {
 	const late = plan.goals.filter((g) => g.goal.mode === "target" && (g.status === "late" || g.status === "short")).map((g) => g.goal.name);
 	return `Take-home pay is ${dollars(income.month.net)} a month and spending ${dollars(spend)}. ${before} ${dollars(amount)} ${after}.${late.length ? ` Behind: ${late.join(", ")}.` : ""}`;
 }
-const rules$3 = {
+const rules$4 = {
 	about: "Bucketwise is a personal money app. Spending goes in groups with a monthly amount. Savings goals share what is left of take-home pay, in order of importance. A bucket is a goal for money that will be spent soon; when it follows a whole account, that account counts as neither spending nor net savings. Plaid keys, connecting or disconnecting a bank, and erasing everything are done by hand, under Accounts.",
 	shares: "groups, goals, income, account balances and monthly totals",
 	examples: ["Can I afford $300 a month for a car?", "Lower Food to $500 a month"],
@@ -18280,7 +18280,7 @@ const rules$3 = {
 };
 // src/apps/builder/ai.ts
 /** What an AI can see here, and every change it may make. */
-const rules$2 = {
+const rules$3 = {
 	about: "The Builder makes new apps inside Everything, and changes ones that are there, by talking with Claude while the app is on the screen.",
 	examples: ["Make me an app for the plants I have to water"],
 	actions: {
@@ -18402,7 +18402,7 @@ const WEIGHT = {
 /** A text that went both ways says more than one that got no answer. */
 const weigh = (c) => c.kind === "text" && c.by === "both" ? .35 : WEIGHT[c.kind];
 /** Where someone starts when nobody said how close they are. */
-const START = .25;
+const START$1 = .25;
 const DAY = 864e5;
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 const dayBefore = (day, n) => (/* @__PURE__ */ new Date(Date.parse(day) - n * DAY)).toISOString().slice(0, 10);
@@ -18485,7 +18485,7 @@ function addFriend(d, name, close, angle = freeAngle(d.friends), day = today()) 
 		also: [],
 		color: d.next - 1,
 		angle,
-		base: warmOf(close ?? START),
+		base: warmOf(close ?? START$1),
 		placed: day,
 		contacts: [],
 		...close === void 0 && { guess: true }
@@ -18610,266 +18610,712 @@ const SAID = {
 };
 const wrote = (c) => c.by === "both" ? "You both wrote" : c.by === "me" ? "You wrote" : c.by === "them" ? "They wrote" : "One of you wrote";
 const told = (c) => `${SAID[c.kind]}, ${c.day}`;
+/** What an AI can see here, and every change it may make. */
+const rules$2 = {
+	about: "A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Someone drifts away when it is quiet for twice as long as usual, or for a month when nobody knows what is usual, and the app points out one of them a day. Once a day it asks who you talked to. Notifications and a calendar can fill in more. Faces, friends picked from Contacts and the address of the calendar are added by hand.",
+	examples: [
+		"I had dinner with Sam last night",
+		"Who am I drifting away from?",
+		"Add my friend Alex, pretty close"
+	],
+	actions: {
+		add_friend: action("Puts a new friend on the map.", {
+			name: {
+				kind: "text",
+				about: "What to call them.",
+				needed: true
+			},
+			closeness: {
+				kind: "number",
+				max: 95,
+				about: "How close they feel now, 0 to 95. Leave it out when nothing was said about it."
+			}
+		}, (d, { name, closeness: close }) => {
+			if (byName(d, name)) throw new Unclear(`${name} is already on the map.`);
+			return addFriend(d, name, close === void 0 ? void 0 : close / 100);
+		}),
+		log_contact: action("Counts a day you were in touch with a friend.", {
+			friend: who,
+			how: {
+				kind: "text",
+				options: [
+					"seen",
+					"call",
+					"text"
+				],
+				about: "seen: in person. call: by phone or video. text: any written message.",
+				needed: true
+			},
+			days_ago: {
+				kind: "number",
+				whole: true,
+				max: 365,
+				about: "0 is today, and so is leaving it out."
+			},
+			by: {
+				kind: "text",
+				options: [
+					"me",
+					"them",
+					"both"
+				],
+				about: "Who wrote, for a text, when known."
+			},
+			automatic: {
+				kind: "yes",
+				about: "True only when a linked chat service reports it, not the person."
+			}
+		}, (d, { friend, how, days_ago = 0, by, automatic }) => log(d, at(d, friend), {
+			day: dayBefore(today(), days_ago),
+			kind: how,
+			from: automatic ? "chats" : "hand",
+			...by && { by }
+		})),
+		take_back: action("Takes back the last time in touch with a friend, when it was counted by mistake.", { friend: who }, (d, { friend }) => takeBack(d, at(d, friend))),
+		place_friend: action("Moves a friend to how close they feel right now.", {
+			friend: who,
+			closeness: {
+				kind: "number",
+				max: 95,
+				about: "0 is far away, 95 is right next to you.",
+				needed: true
+			}
+		}, (d, { friend, closeness: close }) => place(d, at(d, friend), close / 100)),
+		set_reach: action("Sets where a friend can be written to, so their chat opens from the map.", {
+			friend: who,
+			through: {
+				kind: "text",
+				options: ["phone", "messenger"],
+				about: "phone: a number, for iMessage. messenger: their Messenger name.",
+				needed: true
+			},
+			value: {
+				kind: "text",
+				about: "The number or the name.",
+				needed: true
+			}
+		}, (d, { friend, through, value }) => setReach(d, at(d, friend), through, value)),
+		rename_friend: action("Changes the name of a friend.", {
+			friend: who,
+			name: {
+				kind: "text",
+				about: "The new name.",
+				needed: true
+			}
+		}, (d, { friend, name }) => {
+			const id = at(d, friend), other = byName(d, name);
+			if (other && other.id !== id) throw new Unclear(`${name} is already on the map.`);
+			return rename(d, id, name);
+		}),
+		also_called: action("Says that a name from a chat or calendar is a friend on the map, so it counts for them.", {
+			friend: who,
+			name: {
+				kind: "text",
+				about: "The name as the chat shows it.",
+				needed: true
+			}
+		}, (d, { friend, name }) => {
+			const id = at(d, friend), other = byName(d, name);
+			if (other && other.id !== id) throw new Unclear(`${name} already belongs to ${other.name}.`);
+			return isFriend(d, name, id);
+		}),
+		ignore_name: action("Leaves out a name that gets in touch, such as a shop or a group.", { name: {
+			kind: "text",
+			about: "The name as the notification shows it.",
+			needed: true
+		} }, (d, { name }) => ignore(d, name)),
+		stop_ignoring: action("Lets a name that was left out count again.", { name: {
+			kind: "text",
+			about: "The name.",
+			needed: true
+		} }, (d, { name }) => ({
+			...d,
+			ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase())
+		})),
+		set_question_time: action("Sets when the app reminds you each morning to say who you talked to the day before, unless you did already.", { hour: {
+			kind: "number",
+			whole: true,
+			max: 16,
+			orNone: true,
+			needed: true,
+			about: "The hour, 0 to 16. Null stops asking."
+		} }, (d, { hour }) => ({
+			...d,
+			hour
+		})),
+		put_off_nudge: action("Stops pointing out for a month that a friend is drifting away.", { friend: who }, (d, { friend }) => spare(d, at(d, friend))),
+		remove_friend: action("Takes a friend off the map, with everything counted for them.", { friend: who }, (d, { friend }) => remove(d, at(d, friend)))
+	},
+	setup: (d) => ({
+		today: today(),
+		asks_daily_at_hour: askAt(d),
+		last_day_answered: d.asked || null,
+		friends: d.friends.map((f) => ({
+			name: f.name,
+			also_called: f.also,
+			closeness: percent(f),
+			last_month: trend(f),
+			last_in_touch: lastTime(f)?.day ?? null,
+			usual_days_between: rhythm(f),
+			recent: real(f).slice(-12).map((c) => ({
+				day: c.day,
+				how: c.kind,
+				by: c.by,
+				from: c.from
+			}))
+		})),
+		not_on_the_map_yet: d.strangers.map((s) => ({
+			name: s.name,
+			through: s.source,
+			days: s.hits.length
+		})),
+		ignored: d.ignored
+	}),
+	outcome: (d) => {
+		if (!d.friends.length) return "Nobody is on the map yet.";
+		const near = [...d.friends].sort((a, b) => closeness(b) - closeness(a)), away = d.friends.filter((f) => trend(f) === "apart").map((f) => f.name);
+		return `${near[0].name} is closest, at ${percent(near[0])} of 100. ${away.length ? `Drifting away: ${away.join(", ")}.` : "Nobody is drifting away."}`;
+	},
+	lines: (a, b) => {
+		const out = [];
+		for (const f of b.friends) {
+			const was = a.friends.find((x) => x.id === f.id);
+			if (!was) {
+				out.push({
+					what: f.name,
+					was: "",
+					now: `On the map, ${percent(f)} of 100 close`
+				});
+				continue;
+			}
+			if (was.name !== f.name) out.push({
+				what: "Name",
+				was: was.name,
+				now: f.name
+			});
+			if (was.also.join() !== f.also.join()) out.push({
+				what: `${f.name} is also`,
+				was: was.also.join(", ") || "None",
+				now: f.also.join(", ") || "None"
+			});
+			const had = new Map(real(was).map((c) => [told(c), c])), has = new Map(real(f).map((c) => [told(c), c]));
+			for (const [k, c] of has) if (!had.has(k)) out.push({
+				what: f.name,
+				was: "",
+				now: k
+			});
+			else if (had.get(k).by !== c.by) out.push({
+				what: `${f.name}, ${c.day}`,
+				was: wrote(had.get(k)),
+				now: wrote(c)
+			});
+			for (const k of had.keys()) if (!has.has(k)) out.push({
+				what: f.name,
+				was: k,
+				now: "Taken back"
+			});
+			for (const [how, what] of [["phone", "number"], ["messenger", "Messenger name"]]) {
+				const old = a.reach?.[f.id]?.[how], now = b.reach?.[f.id]?.[how];
+				if (old !== now) out.push({
+					what: `${f.name}'s ${what}`,
+					was: old ?? "None",
+					now: now ?? "None"
+				});
+			}
+			if (a.spared?.[f.id] !== b.spared?.[f.id]) out.push({
+				what: `Pointing out ${f.name}`,
+				was: a.spared?.[f.id] ? `Put off on ${a.spared[f.id]}` : "When they drift away",
+				now: b.spared?.[f.id] ? "Not for a month" : "When they drift away"
+			});
+			if (was.base !== f.base || was.placed !== f.placed) out.push({
+				what: `How close ${f.name} is`,
+				was: `${percent(was)} of 100`,
+				now: `${percent(f)} of 100`
+			});
+		}
+		for (const f of a.friends) if (!b.friends.some((x) => x.id === f.id)) out.push({
+			what: f.name,
+			was: "On the map",
+			now: "Gone"
+		});
+		if (a.hour !== b.hour) out.push({
+			what: "Daily question",
+			was: a.hour === null ? "Never" : `${a.hour}:00`,
+			now: b.hour === null ? "Never" : `${b.hour}:00`
+		});
+		if (a.ignored.join() !== b.ignored.join()) out.push({
+			what: "Left out",
+			was: a.ignored.join(", ") || "Nobody",
+			now: b.ignored.join(", ") || "Nobody"
+		});
+		return out;
+	},
+	restore: (before) => (d) => ({
+		...d,
+		ignored: before.ignored,
+		reach: before.reach,
+		spared: before.spared,
+		hour: before.hour,
+		strangers: [...d.strangers, ...before.strangers.filter((s) => !d.strangers.some((x) => x.name === s.name))],
+		friends: before.friends.map((f) => {
+			const now = d.friends.find((x) => x.id === f.id);
+			return {
+				...f,
+				contacts: [...f.contacts, ...(now?.contacts ?? []).filter((c) => (c.from === "notice" || c.from === "calendar") && !f.contacts.some((x) => x.day === c.day && x.kind === c.kind))]
+			};
+		})
+	}),
+	shares: "the names of your friends, how close they are and which days you were in touch"
+};
+// src/apps/dawn/core.ts
+/** `breathe` leads three slow breaths. `drink` is a glass you tap when it is empty. `dream` wants words. `orbit` shows the faces from Orbit. `do` is held when it is done. */
+const KINDS = [
+	"do",
+	"breathe",
+	"drink",
+	"dream",
+	"orbit"
+];
+const HOLDS = 2;
+/** The dream comes first, because it fades first. */
+const START = [
+	{
+		id: "t1",
+		name: "Dream",
+		note: "",
+		kind: "dream"
+	},
+	{
+		id: "t2",
+		name: "Breathe",
+		note: "",
+		kind: "breathe"
+	},
+	{
+		id: "t3",
+		name: "Water",
+		note: "",
+		kind: "drink"
+	},
+	{
+		id: "t4",
+		name: "Orbit",
+		note: "",
+		kind: "orbit"
+	}
+];
+/** What the first four were called before. They may be saved like that. */
+const RENAMED = {
+	"The dream": "Dream",
+	"Last night's dream": "Dream",
+	"A glass of water": "Water",
+	"Drink a glass of water": "Water",
+	"Orbit for last night": "Orbit",
+	"Fill in Orbit": "Orbit"
+};
+/** A late night still belongs to the day before, so a finished morning stays finished until four. */
+const thisDay = (now = /* @__PURE__ */ new Date()) => now.getHours() < 4 ? today(/* @__PURE__ */ new Date(now.getTime() - 144e5)) : today(now);
+const OLD = [
+	"s1",
+	"s2",
+	"s3",
+	"s4",
+	"s5"
+];
+const all = (d) => d.things?.map((s) => Object.hasOwn(RENAMED, s.name) ? {
+	...s,
+	name: RENAMED[s.name]
+} : s) ?? [...START, ...(d.steps ?? []).filter((s) => !OLD.includes(s.id) && s.kind !== "choose").map((s) => ({
+	id: s.id,
+	name: s.name,
+	note: s.note,
+	kind: s.kind === "breathe" ? "breathe" : "do"
+}))];
+/** What counts on a day. Something you took out still counts that same day. */
+const stepsOf = (d, day = thisDay()) => all(d).filter((s) => !s.until || s.until >= day);
+const doneOn = (d, day = thisDay()) => d.morning.day === day ? d.morning.done : [];
+const left = (d, day = thisDay()) => stepsOf(d, day).filter((s) => !doneOn(d, day).includes(s.id));
+const complete = (d, day = thisDay()) => stepsOf(d, day).length > 0 && !left(d, day).length;
+const dayAfter = (day, n = 1) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+/** Worked out from the full mornings alone. Today never breaks it, because it isn't over yet. */
+function streakOn(d, day = thisDay()) {
+	const full = new Set(d.full.filter((x) => x <= day)), out = {
+		count: 0,
+		best: 0,
+		freezes: 0,
+		frozen: []
+	};
+	if (!full.size) return out;
+	for (let x = [...full].sort()[0]; x <= day; x = dayAfter(x)) if (full.has(x)) {
+		out.count++;
+		out.best = Math.max(out.best, out.count);
+		if (out.count % 7 === 0) out.freezes = Math.min(HOLDS, out.freezes + 1);
+	} else if (x < day && out.count) {
+		if (out.freezes) {
+			out.freezes--;
+			out.frozen.push(x);
+		} else out.count = 0;
+	}
+	return out;
+}
+/** Keeps the days you did everything in step with this morning. */
+function count(d, day) {
+	const others = d.full.filter((x) => x !== day);
+	return {
+		...d,
+		full: complete(d, day) ? [...others, day] : others
+	};
+}
+const finish = (id, day = thisDay()) => (d) => count({
+	...d,
+	morning: {
+		day,
+		done: [...doneOn(d, day).filter((x) => x !== id), id]
+	}
+}, day);
+const reopen = (id, day = thisDay()) => (d) => count({
+	...d,
+	morning: {
+		day,
+		done: doneOn(d, day).filter((x) => x !== id)
+	}
+}, day);
+const startOver = (d, day = thisDay()) => count({
+	...d,
+	morning: {
+		day,
+		done: []
+	}
+}, day);
+/** Without `place`, it goes last. Places count from 1. */
+const addStep = (step, place, day = thisDay()) => (d) => {
+	const now = stepsOf(d, day), id = `t${Math.max(0, ...all(d).map((s) => Number(s.id.slice(1)) || 0)) + 1}`;
+	if (now.length >= 8) return d;
+	const at = place === void 0 ? now.length : Math.max(0, Math.min(now.length, place - 1));
+	return {
+		...d,
+		things: [
+			...now.slice(0, at),
+			{
+				...step,
+				id
+			},
+			...now.slice(at)
+		]
+	};
+};
+const editStep = (id, to) => (d) => ({
+	...d,
+	things: all(d).map((s) => s.id === id ? {
+		...s,
+		...to
+	} : s)
+});
+/** It leaves tomorrow. This morning can't be made shorter to get out of it. */
+const removeStep = (id, day = thisDay()) => (d) => ({
+	...d,
+	things: all(d).map((s) => s.id === id ? {
+		...s,
+		until: day
+	} : s)
+});
+const keepStep = (id) => (d) => ({
+	...d,
+	things: all(d).map((s) => {
+		const { until, ...rest } = s;
+		return s.id === id && until ? rest : s;
+	})
+});
+const moveStep = (id, place, day = thisDay()) => (d) => {
+	const now = stepsOf(d, day), step = now.find((s) => s.id === id);
+	if (!step) return d;
+	const rest = now.filter((s) => s !== step), at = Math.max(0, Math.min(rest.length, place - 1));
+	return {
+		...d,
+		things: [
+			...rest.slice(0, at),
+			step,
+			...rest.slice(at)
+		]
+	};
+};
+const dreamOf = (d, day = thisDay()) => (d.dreams ?? []).find((x) => x.day === day)?.text ?? "";
+const clipsOf = (d, day = thisDay()) => (d.dreams ?? []).find((x) => x.day === day)?.clips ?? [];
+/** Newest first. With nothing written and nothing said, it is gone. */
+const put = (d, day, to) => {
+	const clips = to.clips ?? clipsOf(d, day), now = {
+		day,
+		text: to.text ?? dreamOf(d, day),
+		...clips.length && { clips }
+	};
+	return {
+		...d,
+		dreams: [...now.text.trim() || clips.length ? [now] : [], ...(d.dreams ?? []).filter((x) => x.day !== day)].sort((a, b) => a.day < b.day ? 1 : -1)
+	};
+};
+const setDream = (text, day = thisDay()) => (d) => put(d, day, { text });
+const removeDream = (day) => (d) => put({
+	...d,
+	spare: [...d.spare ?? [], ...clipsOf(d, day).map((c) => c.name)]
+}, day, {
+	text: "",
+	clips: []
+});
+const two = (n) => String(n).padStart(2, "0");
+const timeOf = (wake) => `${two(Math.floor(wake / 60))}:${two(wake % 60)}`;
+// src/apps/dawn/photos.ts
+/** Real photographs from Unsplash, all quiet and far away. Each day has the next one. */
+const PHOTOS = [
+	{
+		name: "River at sunrise",
+		id: "1506744038136-46273834b3fb"
+	},
+	{
+		name: "Misty forest",
+		id: "1418065460487-3e41a6c84dc5"
+	},
+	{
+		name: "Quiet beach",
+		id: "1507525428034-b723cf961d3e"
+	},
+	{
+		name: "Clouds over the hills",
+		id: "1470071459604-3b5ec3a7fe05"
+	},
+	{
+		name: "Golden valley",
+		id: "1469474968028-56623f02e42e"
+	},
+	{
+		name: "Snowy mountains",
+		id: "1464822759023-fed622ff2c3b"
+	}
+];
+const VIEWS = PHOTOS.map((p) => p.name);
+const wrap = (n) => (n % PHOTOS.length + PHOTOS.length) % PHOTOS.length;
+const dayNumber = (day) => Math.round(Date.parse(`${day}T00:00:00Z`) / 864e5);
+/** Which photo a day has. `shift` is how many you went on by hand. */
+const photoOf = (day, shift) => wrap(dayNumber(day) + shift);
+/** The shift that gives a day this photo. */
+const shiftTo = (day, name) => wrap(VIEWS.indexOf(name) - dayNumber(day));
+// src/apps/dawn/ai.ts
+const STEP = {
+	kind: "text",
+	about: "The thing, by its name.",
+	needed: true,
+	of: (d) => stepsOf(d)
+};
+const idOf = (d, name) => find(stepsOf(d), name, "thing").id;
+const stateOf = (d, id) => doneOn(d).includes(id) ? "Done" : "Still to do";
+/** What there is of a dream: the words, or that it was spoken. */
+const dreamIn = (d, day) => dreamOf(d, day) || (clipsOf(d, day).length ? "Spoken" : "");
+const view = (d) => VIEWS[photoOf(thisDay(), d.view ?? 0)];
 // src/apps/rules.ts
 /** What an AI can see and change in every app. It has nothing from the phone in it, so the server and the tools can use it. */
 const rules = {
-	Bucketwise: rules$3,
-	Builder: rules$2,
-	Orbit: {
-		about: "A map of the people around you. You are in the middle, and each friend floats closer or further away. Closeness runs from 0 to 100 and is worked out from the days you were in touch: seeing each other counts most, then a call, then a text. It fades with quiet time, slower for friends you are rarely in touch with anyway. Someone drifts away when it is quiet for twice as long as usual, or for a month when nobody knows what is usual, and the app points out one of them a day. Once a day it asks who you talked to. Notifications and a calendar can fill in more. Faces, friends picked from Contacts and the address of the calendar are added by hand.",
+	Bucketwise: rules$4,
+	Builder: rules$3,
+	Orbit: rules$2,
+	Dawn: {
+		about: "Dawn, a morning routine for someone who wants to be held to it. One tap starts it, and it leads through one thing at a time. Nothing can be skipped, and something taken out still counts today. Full mornings in a row make a streak. Every seven in a row earn a freeze, which saves the streak on a missed day, and two can be held. The streak is worked out from what was done and can't be set. It calls until the morning is done.",
 		examples: [
-			"I had dinner with Sam last night",
-			"Who am I drifting away from?",
-			"Add my friend Alex, pretty close"
+			"Remind me at 7:15 every morning",
+			"Add making my bed after the water",
+			"Show me the beach today"
 		],
 		actions: {
-			add_friend: action("Puts a new friend on the map.", {
+			add_step: action("Adds a thing to the morning. Eight is the most, and fewer is better.", {
 				name: {
 					kind: "text",
-					about: "What to call them.",
+					about: "What to do, in a few words.",
 					needed: true
 				},
-				closeness: {
+				note: {
+					kind: "text",
+					about: "A short line under it."
+				},
+				place: {
 					kind: "number",
-					max: 95,
-					about: "How close they feel now, 0 to 95. Leave it out when nothing was said about it."
+					about: "Its place, where 1 is the top. Leave it out for last.",
+					min: 1,
+					max: 8,
+					whole: true
+				},
+				kind: {
+					kind: "text",
+					about: "\"do\" for most things. \"breathe\" leads three slow breaths, \"drink\" shows a glass to drink, \"dream\" asks for last night's dream, and \"orbit\" asks who you talked to yesterday, with the faces from Orbit.",
+					options: KINDS
 				}
-			}, (d, { name, closeness: close }) => {
-				if (byName(d, name)) throw new Unclear(`${name} is already on the map.`);
-				return addFriend(d, name, close === void 0 ? void 0 : close / 100);
+			}, (d, { name, note, place, kind }) => {
+				if (stepsOf(d).length >= 8) throw new Unclear(`A morning holds 8 things at most. Take one out first. It leaves tomorrow.`);
+				return addStep({
+					name,
+					note: note ?? "",
+					kind: kind ?? "do"
+				}, place)(d);
 			}),
-			log_contact: action("Counts a day you were in touch with a friend.", {
-				friend: who,
-				how: {
-					kind: "text",
-					options: [
-						"seen",
-						"call",
-						"text"
-					],
-					about: "seen: in person. call: by phone or video. text: any written message.",
-					needed: true
-				},
-				days_ago: {
-					kind: "number",
-					whole: true,
-					max: 365,
-					about: "0 is today, and so is leaving it out."
-				},
-				by: {
-					kind: "text",
-					options: [
-						"me",
-						"them",
-						"both"
-					],
-					about: "Who wrote, for a text, when known."
-				},
-				automatic: {
-					kind: "yes",
-					about: "True only when a linked chat service reports it, not the person."
-				}
-			}, (d, { friend, how, days_ago = 0, by, automatic }) => log(d, at(d, friend), {
-				day: dayBefore(today(), days_ago),
-				kind: how,
-				from: automatic ? "chats" : "hand",
-				...by && { by }
-			})),
-			take_back: action("Takes back the last time in touch with a friend, when it was counted by mistake.", { friend: who }, (d, { friend }) => takeBack(d, at(d, friend))),
-			place_friend: action("Moves a friend to how close they feel right now.", {
-				friend: who,
-				closeness: {
-					kind: "number",
-					max: 95,
-					about: "0 is far away, 95 is right next to you.",
-					needed: true
-				}
-			}, (d, { friend, closeness: close }) => place(d, at(d, friend), close / 100)),
-			set_reach: action("Sets where a friend can be written to, so their chat opens from the map.", {
-				friend: who,
-				through: {
-					kind: "text",
-					options: ["phone", "messenger"],
-					about: "phone: a number, for iMessage. messenger: their Messenger name.",
-					needed: true
-				},
-				value: {
-					kind: "text",
-					about: "The number or the name.",
-					needed: true
-				}
-			}, (d, { friend, through, value }) => setReach(d, at(d, friend), through, value)),
-			rename_friend: action("Changes the name of a friend.", {
-				friend: who,
+			change_step: action("Changes the words of a thing, or its place.", {
+				step: STEP,
 				name: {
 					kind: "text",
-					about: "The new name.",
-					needed: true
-				}
-			}, (d, { friend, name }) => {
-				const id = at(d, friend), other = byName(d, name);
-				if (other && other.id !== id) throw new Unclear(`${name} is already on the map.`);
-				return rename(d, id, name);
-			}),
-			also_called: action("Says that a name from a chat or calendar is a friend on the map, so it counts for them.", {
-				friend: who,
-				name: {
+					about: "Its new name."
+				},
+				note: {
 					kind: "text",
-					about: "The name as the chat shows it.",
-					needed: true
+					about: "The new line under it."
+				},
+				place: {
+					kind: "number",
+					about: "Its new place, where 1 is the top.",
+					min: 1,
+					max: 8,
+					whole: true
 				}
-			}, (d, { friend, name }) => {
-				const id = at(d, friend), other = byName(d, name);
-				if (other && other.id !== id) throw new Unclear(`${name} already belongs to ${other.name}.`);
-				return isFriend(d, name, id);
+			}, (d, { step, name, note, place }) => {
+				const id = idOf(d, step), edited = editStep(id, {
+					...name !== void 0 && { name },
+					...note !== void 0 && { note }
+				})(d);
+				return place === void 0 ? edited : moveStep(id, place)(edited);
 			}),
-			ignore_name: action("Leaves out a name that gets in touch, such as a shop or a group.", { name: {
+			clear_note: action("Takes away the line under a thing.", { step: STEP }, (d, { step }) => editStep(idOf(d, step), { note: "" })(d)),
+			remove_step: action("Takes a thing out of the morning from tomorrow on. It still counts today, on purpose.", { step: STEP }, (d, { step }) => removeStep(idOf(d, step))(d)),
+			keep_step: action("Keeps a thing that was going to leave tomorrow.", { step: STEP }, (d, { step }) => keepStep(idOf(d, step))(d)),
+			mark_step: action("Says whether a thing is done this morning. Use \"done\" only when the person says they really did it, never to let them skip it.", {
+				step: STEP,
+				as: {
+					kind: "text",
+					about: "How it stands.",
+					needed: true,
+					options: ["done", "to do"]
+				}
+			}, (d, { step, as }) => (as === "done" ? finish : reopen)(idOf(d, step))(d)),
+			add_to_dream: action("Writes down last night's dream, or adds to it. For a long dream, use it several times.", { text: {
 				kind: "text",
-				about: "The name as the notification shows it.",
+				about: "The dream in their own words.",
 				needed: true
-			} }, (d, { name }) => ignore(d, name)),
-			stop_ignoring: action("Lets a name that was left out count again.", { name: {
+			} }, (d, { text }) => {
+				const had = dreamOf(d), step = stepsOf(d).find((s) => s.kind === "dream"), next = setDream(had ? `${had.trimEnd()}\n${text}` : text)(d);
+				return step ? finish(step.id)(next) : next;
+			}),
+			remove_dream: action("Throws away the dream of one day.", { day: {
 				kind: "text",
-				about: "The name.",
+				about: "The day, as YYYY-MM-DD.",
 				needed: true
-			} }, (d, { name }) => ({
+			} }, (d, { day }) => {
+				if (!dreamIn(d, day)) throw new Unclear(`There is no dream on ${day}.`);
+				return removeDream(day)(d);
+			}),
+			set_wake_call: action("Sets when to start calling each morning. It calls five times, over 70 minutes, until the morning is done.", { time: {
+				kind: "text",
+				about: "The time as HH:MM, on a 24-hour clock.",
+				needed: true
+			} }, (d, { time }) => {
+				const m = /^(\d{1,2}):(\d{2})$/.exec(time), wake = m ? Number(m[1]) * 60 + Number(m[2]) : -1;
+				if (!m || Number(m[2]) > 59 || wake < 240 || wake > 840) throw new Unclear("The time has to be from 04:00 to 14:00, such as 07:15.");
+				return {
+					...d,
+					wake
+				};
+			}),
+			stop_wake_call: action("Stops the calls in the morning.", {}, (d) => ({
 				...d,
-				ignored: d.ignored.filter((n) => n.toLowerCase() !== name.toLowerCase())
+				wake: null
 			})),
-			set_question_time: action("Sets when the app reminds you each morning to say who you talked to the day before, unless you did already.", { hour: {
-				kind: "number",
-				whole: true,
-				max: 16,
-				orNone: true,
+			set_view: action("Changes the photograph. The days after go on from there.", { photo: {
+				kind: "text",
+				about: "The photograph for today.",
 				needed: true,
-				about: "The hour, 0 to 16. Null stops asking."
-			} }, (d, { hour }) => ({
+				options: VIEWS
+			} }, (d, { photo }) => ({
 				...d,
-				hour
+				view: shiftTo(thisDay(), photo)
 			})),
-			put_off_nudge: action("Stops pointing out for a month that a friend is drifting away.", { friend: who }, (d, { friend }) => spare(d, at(d, friend))),
-			remove_friend: action("Takes a friend off the map, with everything counted for them.", { friend: who }, (d, { friend }) => remove(d, at(d, friend)))
+			start_over: action("Starts this morning again with everything still to do.", {}, (d) => startOver(d))
 		},
 		setup: (d) => ({
-			today: today(),
-			asks_daily_at_hour: askAt(d),
-			last_day_answered: d.asked || null,
-			friends: d.friends.map((f) => ({
-				name: f.name,
-				also_called: f.also,
-				closeness: percent(f),
-				last_month: trend(f),
-				last_in_touch: lastTime(f)?.day ?? null,
-				usual_days_between: rhythm(f),
-				recent: real(f).slice(-12).map((c) => ({
-					day: c.day,
-					how: c.kind,
-					by: c.by,
-					from: c.from
-				}))
-			})),
-			not_on_the_map_yet: d.strangers.map((s) => ({
+			things: stepsOf(d).map((s) => ({
 				name: s.name,
-				through: s.source,
-				days: s.hits.length
+				note: s.note,
+				kind: s.kind,
+				this_morning: stateOf(d, s.id),
+				...s.until && { leaves: "tomorrow" }
 			})),
-			ignored: d.ignored
+			streak: streakOn(d).count,
+			best_streak: streakOn(d).best,
+			freezes: streakOn(d).freezes,
+			calls_from: d.wake === null ? null : timeOf(d.wake),
+			days_with_a_dream: (d.dreams ?? []).map((x) => x.day).slice(0, 30),
+			photo_today: view(d)
 		}),
 		outcome: (d) => {
-			if (!d.friends.length) return "Nobody is on the map yet.";
-			const near = [...d.friends].sort((a, b) => closeness(b) - closeness(a)), away = d.friends.filter((f) => trend(f) === "apart").map((f) => f.name);
-			return `${near[0].name} is closest, at ${percent(near[0])} of 100. ${away.length ? `Drifting away: ${away.join(", ")}.` : "Nobody is drifting away."}`;
+			const n = left(d).length;
+			if (complete(d)) return `This morning is done. The streak is ${streakOn(d).count}.`;
+			return n ? `${n} ${n === 1 ? "thing is" : "things are"} still to do this morning.` : "The routine is empty.";
 		},
 		lines: (a, b) => {
-			const out = [];
-			for (const f of b.friends) {
-				const was = a.friends.find((x) => x.id === f.id);
-				if (!was) {
+			const out = [], was = stepsOf(a), now = stepsOf(b);
+			for (const s of now) {
+				const old = was.find((x) => x.id === s.id);
+				if (!old) {
 					out.push({
-						what: f.name,
+						what: "New",
 						was: "",
-						now: `On the map, ${percent(f)} of 100 close`
+						now: s.name
 					});
 					continue;
 				}
-				if (was.name !== f.name) out.push({
+				if (old.name !== s.name) out.push({
 					what: "Name",
-					was: was.name,
-					now: f.name
+					was: old.name,
+					now: s.name
 				});
-				if (was.also.join() !== f.also.join()) out.push({
-					what: `${f.name} is also`,
-					was: was.also.join(", ") || "None",
-					now: f.also.join(", ") || "None"
+				if (old.note !== s.note) out.push({
+					what: `Note under ${s.name}`,
+					was: old.note || "None",
+					now: s.note || "None"
 				});
-				const had = new Map(real(was).map((c) => [told(c), c])), has = new Map(real(f).map((c) => [told(c), c]));
-				for (const [k, c] of has) if (!had.has(k)) out.push({
-					what: f.name,
-					was: "",
-					now: k
+				if (old.until !== s.until) out.push({
+					what: s.name,
+					was: old.until ? "Leaves tomorrow" : "Every morning",
+					now: s.until ? "Leaves tomorrow" : "Every morning"
 				});
-				else if (had.get(k).by !== c.by) out.push({
-					what: `${f.name}, ${c.day}`,
-					was: wrote(had.get(k)),
-					now: wrote(c)
-				});
-				for (const k of had.keys()) if (!has.has(k)) out.push({
-					what: f.name,
-					was: k,
-					now: "Taken back"
-				});
-				for (const [how, what] of [["phone", "number"], ["messenger", "Messenger name"]]) {
-					const old = a.reach?.[f.id]?.[how], now = b.reach?.[f.id]?.[how];
-					if (old !== now) out.push({
-						what: `${f.name}'s ${what}`,
-						was: old ?? "None",
-						now: now ?? "None"
-					});
-				}
-				if (a.spared?.[f.id] !== b.spared?.[f.id]) out.push({
-					what: `Pointing out ${f.name}`,
-					was: a.spared?.[f.id] ? `Put off on ${a.spared[f.id]}` : "When they drift away",
-					now: b.spared?.[f.id] ? "Not for a month" : "When they drift away"
-				});
-				if (was.base !== f.base || was.placed !== f.placed) out.push({
-					what: `How close ${f.name} is`,
-					was: `${percent(was)} of 100`,
-					now: `${percent(f)} of 100`
+				if (stateOf(a, s.id) !== stateOf(b, s.id)) out.push({
+					what: s.name,
+					was: stateOf(a, s.id),
+					now: stateOf(b, s.id)
 				});
 			}
-			for (const f of a.friends) if (!b.friends.some((x) => x.id === f.id)) out.push({
-				what: f.name,
-				was: "On the map",
-				now: "Gone"
+			for (const s of was) if (!now.some((x) => x.id === s.id)) out.push({
+				what: s.name,
+				was: "Every morning",
+				now: "Removed"
 			});
-			if (a.hour !== b.hour) out.push({
-				what: "Daily question",
-				was: a.hour === null ? "Never" : `${a.hour}:00`,
-				now: b.hour === null ? "Never" : `${b.hour}:00`
+			const order = (x, y) => x.filter((s) => y.some((o) => o.id === s.id)).map((s) => s.id).join();
+			if (order(was, now) !== order(now, was)) out.push({
+				what: "Order",
+				was: was.map((s) => s.name).join(", "),
+				now: now.map((s) => s.name).join(", ")
 			});
-			if (a.ignored.join() !== b.ignored.join()) out.push({
-				what: "Left out",
-				was: a.ignored.join(", ") || "Nobody",
-				now: b.ignored.join(", ") || "Nobody"
+			for (const day of new Set([...a.dreams ?? [], ...b.dreams ?? []].map((x) => x.day))) if (dreamIn(a, day) !== dreamIn(b, day)) out.push({
+				what: `Dream of ${day}`,
+				was: dreamIn(a, day) || "None",
+				now: dreamIn(b, day) || "Gone"
+			});
+			if (a.wake !== b.wake) out.push({
+				what: "First reminder",
+				was: a.wake === null ? "Never" : timeOf(a.wake),
+				now: b.wake === null ? "Never" : timeOf(b.wake)
+			});
+			if (view(a) !== view(b)) out.push({
+				what: "Photo today",
+				was: view(a),
+				now: view(b)
 			});
 			return out;
 		},
-		restore: (before) => (d) => ({
-			...d,
-			ignored: before.ignored,
-			reach: before.reach,
-			spared: before.spared,
-			hour: before.hour,
-			strangers: [...d.strangers, ...before.strangers.filter((s) => !d.strangers.some((x) => x.name === s.name))],
-			friends: before.friends.map((f) => {
-				const now = d.friends.find((x) => x.id === f.id);
-				return {
-					...f,
-					contacts: [...f.contacts, ...(now?.contacts ?? []).filter((c) => (c.from === "notice" || c.from === "calendar") && !f.contacts.some((x) => x.day === c.day && x.kind === c.kind))]
-				};
-			})
-		}),
-		shares: "the names of your friends, how close they are and which days you were in touch"
+		restore: (before) => () => before,
+		shares: "the things in your morning, how many you did, when you are called and on which days you wrote down a dream, but not the dreams"
 	}
 };
 // src/server/server.ts
