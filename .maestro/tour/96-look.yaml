@@ -1,0 +1,50 @@
+# Only for comparing looks. Never on main.
+appId: app.everything.q7m4x2
+---
+- tapOn: All apps
+- extendedWaitUntil:
+    visible: Fill it
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: Fill it
+- tapOn: Orbit
+- waitForAnimationToEnd:
+    timeout: 12000
+- takeScreenshot: pictures/L0-orbit
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Next look
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L1-light
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L2-light
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L3-light
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L4-light
+- tapOn: Next look
+- waitForAnimationToEnd
+- tapOn: Night
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L1-night
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L2-night
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L3-night
+- tapOn: Next look
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L4-night
+- tapOn: Next look
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+- waitForAnimationToEnd
+- takeScreenshot: pictures/L5-scrolled
