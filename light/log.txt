@@ -1,101 +1,34 @@
-03:36:41 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-03:36:41  > Flow parts
-03:36:43 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-03:37:15   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-03:37:31   Assert that "Bucketwise" is visible... COMPLETED
-03:37:42   Tap on "Bucketwise"... COMPLETED
-03:37:43   Assert that (Optional) "See an example first" is visible... COMPLETED
-03:37:43   Run flow when "Ask or change anything" is visible...
-03:37:50   Run flow when "Ask or change anything" is visible... SKIPPED
-03:37:50   Assert that "See an example first" is visible... COMPLETED
-03:37:52   Wait for animation to end... COMPLETED
-03:37:54   Tap on "See an example first"... COMPLETED
-03:38:05   Assert that "Net savings.*" is visible... COMPLETED
-03:38:05 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-03:38:05 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml...
-03:38:50   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-03:39:05   Assert that "Builder" is visible... COMPLETED
-03:39:07   Wait for animation to end... COMPLETED
-03:39:14   Tap on "Builder"... COMPLETED
-03:39:14   Assert that "Connect your server" is visible... COMPLETED
-03:39:17   Tap on "Connect your server"... COMPLETED
-03:39:20   Tap on "Code"... COMPLETED
-03:39:26   Input text evb1.eyJ1Ijoid3M6Ly9sb2NhbGhvc3Q6NDYwMCIsImsiOiJvbmx5LWZvci10aGUtaXBob25lLXRlc3Qtb25seS1mb3ItdGhlLWlwaG9uZS10ZXN0In0... COMPLETED
-03:39:29   Tap on "Connect"... COMPLETED
-03:39:34   Assert that "Connected" is visible... COMPLETED
-03:39:37   Tap on "Close"... COMPLETED
-03:39:40   Tap on "What should it do\?.*"... COMPLETED
-03:39:42   Input text Use my things... COMPLETED
-03:39:43   Assert that ".*Use my things.*" is visible... COMPLETED
-03:39:53   Tap on "Send"... COMPLETED
-03:39:53   Assert that "Contacts: try it" is visible... COMPLETED
-03:39:55   Wait for animation to end... COMPLETED
-03:39:57   Tap on "Contacts: try it"... COMPLETED
-03:40:01   Wait for animation to end... COMPLETED
-03:40:01   Take screenshot pictures/A0-personal-contacts... COMPLETED
-03:40:04   Tap on (Optional) "Continue"... COMPLETED
-03:40:05   Wait for animation to end... COMPLETED
-03:40:05   Take screenshot pictures/A1-personal-contacts-which... COMPLETED
-03:40:19   Tap on (Optional) "Share All.*|Allow Full Access"... WARNED
-03:41:37   Assert that "Contacts: some, such as .*" is visible... FAILED
-03:41:37 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/92-personal.yaml... FAILED
-03:41:52 
-03:41:52 Assertion is false: "Contacts: some, such as .*" is visible
-03:41:52 
-03:41:52 Assertion '"Contacts: some, such as .*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
-03:41:52 
-03:41:52 Possible causes:
-03:41:52 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-03:41:52 - Element may be temporarily unavailable due to loading state
-03:41:52 - This could be a real regression that needs to be addressed
-03:41:52 
-03:41:52 ==== Debug output (logs & screenshots) ====
-03:41:52 
-03:41:52 /Users/runner/.maestro/tests/2027-01-02_033548
-03:42:41 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-03:42:41  > Flow parts
-03:42:44 Run flow when "Open in .*" is visible...
-03:42:49 Run flow when "Open in .*" is visible... SKIPPED
-03:42:49 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml...
-03:43:08   Launch app "app.everything.q7m4x2" with clear state and clear keychain... COMPLETED
-03:43:21   Assert that "Bucketwise" is visible... COMPLETED
-03:43:23   Wait for animation to end... COMPLETED
-03:43:27   Tap on "Bucketwise"... COMPLETED
-03:43:28   Assert that "See an example first" is visible... COMPLETED
-03:43:29   Wait for animation to end... COMPLETED
-03:43:32   Tap on "See an example first"... COMPLETED
-03:43:35   Assert that "Net savings.*" is visible... COMPLETED
-03:43:36   Wait for animation to end... COMPLETED
-03:43:44   Tap on "Plan"... COMPLETED
-03:43:48   Tap on "Add a goal"... COMPLETED
-03:43:49   Assert that "New goal" is visible... COMPLETED
-03:43:50   Wait for animation to end... COMPLETED
-03:43:53   Tap on "Name"... COMPLETED
-03:43:53   Assert that "Talk instead of typing" is visible... COMPLETED
-03:43:59   Wait for animation to end... COMPLETED
-03:43:59   Take screenshot pictures/B0-talk-anywhere... COMPLETED
-03:44:09   Tap on "Talk instead of typing"... COMPLETED
-03:44:10   Assert that "Add a counter.*" is visible... COMPLETED
-03:44:10   Take screenshot pictures/B1-talk-heard... COMPLETED
-03:44:16   Tap on "Use these words"... COMPLETED
-03:44:17   Assert that "Talk instead of typing" is visible... COMPLETED
-03:44:17   Take screenshot pictures/B2-talk-typed... COMPLETED
-03:44:18   Assert that ".*Add a counter" is visible... COMPLETED
-03:44:24   Tap on "Amount needed"... COMPLETED
-03:44:26   Wait for animation to end... COMPLETED
-03:44:27   Assert that "Talk instead of typing" is not visible... COMPLETED
-03:44:44   Tap on "Close"... FAILED
-03:44:45 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/94-allowed.yaml... FAILED
-03:44:52 
-03:44:52 Element not found: Text matching regex: Close
-03:44:52 
-03:44:52 Element with Text matching regex: Close not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
-03:44:52 
-03:44:52 Possible causes:
-03:44:52 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-03:44:52 - Element may be temporarily unavailable due to loading state.
-03:44:52 - This could be a real regression that needs to be addressed.
-03:44:52 
-03:44:52 ==== Debug output (logs & screenshots) ====
-03:44:52 
-03:44:52 /Users/runner/.maestro/tests/2027-01-02_034203
+03:44:21 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+03:44:21  > Flow parts
+03:44:26 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+03:45:07   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+03:45:41   Assert that "Bucketwise" is visible... COMPLETED
+03:45:57   Tap on "Bucketwise"... COMPLETED
+03:46:01   Assert that (Optional) "See an example first" is visible... COMPLETED
+03:46:02   Run flow when "Ask or change anything" is visible...
+03:46:05   Run flow when "Ask or change anything" is visible... SKIPPED
+03:46:05   Assert that "See an example first" is visible... COMPLETED
+03:46:07   Wait for animation to end... COMPLETED
+03:46:09   Tap on "See an example first"... COMPLETED
+03:46:16   Assert that "Net savings.*" is visible... COMPLETED
+03:46:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+03:46:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml...
+03:46:21   Tap on "All apps"... COMPLETED
+03:46:21   Assert that "Fill it" is visible... COMPLETED
+03:46:22   Wait for animation to end... COMPLETED
+03:46:26   Tap on "Fill it"... COMPLETED
+03:46:44   Tap on "Orbit"... FAILED
+03:46:44 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml... FAILED
+03:46:56 
+03:46:56 Element not found: Text matching regex: Orbit
+03:46:56 
+03:46:56 Element with Text matching regex: Orbit not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+03:46:56 
+03:46:56 Possible causes:
+03:46:56 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+03:46:56 - Element may be temporarily unavailable due to loading state.
+03:46:56 - This could be a real regression that needs to be addressed.
+03:46:56 
+03:46:56 ==== Debug output (logs & screenshots) ====
+03:46:56 
+03:46:56 /Users/runner/.maestro/tests/2027-01-02_034321
