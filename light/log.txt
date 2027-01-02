@@ -1,34 +1,58 @@
-03:44:21 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
-03:44:21  > Flow parts
-03:44:26 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
-03:45:07   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
-03:45:41   Assert that "Bucketwise" is visible... COMPLETED
-03:45:57   Tap on "Bucketwise"... COMPLETED
-03:46:01   Assert that (Optional) "See an example first" is visible... COMPLETED
-03:46:02   Run flow when "Ask or change anything" is visible...
-03:46:05   Run flow when "Ask or change anything" is visible... SKIPPED
-03:46:05   Assert that "See an example first" is visible... COMPLETED
-03:46:07   Wait for animation to end... COMPLETED
-03:46:09   Tap on "See an example first"... COMPLETED
-03:46:16   Assert that "Net savings.*" is visible... COMPLETED
-03:46:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
-03:46:16 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml...
-03:46:21   Tap on "All apps"... COMPLETED
-03:46:21   Assert that "Fill it" is visible... COMPLETED
-03:46:22   Wait for animation to end... COMPLETED
-03:46:26   Tap on "Fill it"... COMPLETED
-03:46:44   Tap on "Orbit"... FAILED
-03:46:44 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml... FAILED
-03:46:56 
-03:46:56 Element not found: Text matching regex: Orbit
-03:46:56 
-03:46:56 Element with Text matching regex: Orbit not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
-03:46:56 
-03:46:56 Possible causes:
-03:46:56 - Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
-03:46:56 - Element may be temporarily unavailable due to loading state.
-03:46:56 - This could be a real regression that needs to be addressed.
-03:46:56 
-03:46:56 ==== Debug output (logs & screenshots) ====
-03:46:56 
-03:46:56 /Users/runner/.maestro/tests/2027-01-02_034321
+04:04:31 Running on iPhone 17 Pro - iOS 26.5 - 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+04:04:31  > Flow parts
+04:04:36 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml...
+04:05:35   Launch app "app.everything.q7m4x2" with clear state... COMPLETED
+04:06:03   Assert that "Bucketwise" is visible... COMPLETED
+04:06:14   Tap on "Bucketwise"... COMPLETED
+04:06:36   Assert that (Optional) "See an example first" is visible... WARNED
+04:06:36   Run flow when "Ask or change anything" is visible...
+04:06:40     Tap on "Bucketwise"... COMPLETED
+04:06:40   Run flow when "Ask or change anything" is visible... COMPLETED
+04:06:41   Assert that "See an example first" is visible... COMPLETED
+04:06:44   Wait for animation to end... COMPLETED
+04:06:46   Tap on "See an example first"... COMPLETED
+04:06:50   Assert that "Net savings.*" is visible... COMPLETED
+04:06:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/example.yaml... COMPLETED
+04:06:50 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml...
+04:06:56   Tap on "All apps"... COMPLETED
+04:06:56   Assert that "Fill it" is visible... COMPLETED
+04:06:59   Wait for animation to end... COMPLETED
+04:07:03   Tap on "Fill it"... COMPLETED
+04:07:14   Tap on "Orbit"... COMPLETED
+04:07:19   Wait for animation to end within 12000 ms... COMPLETED
+04:07:19   Take screenshot pictures/L0-orbit... COMPLETED
+04:07:22   Stop app.everything.q7m4x2... COMPLETED
+04:07:39   Launch app "app.everything.q7m4x2"... COMPLETED
+04:07:53   Assert that "Next look" is visible... COMPLETED
+04:07:55   Wait for animation to end... COMPLETED
+04:07:55   Take screenshot pictures/L1-light... COMPLETED
+04:07:59   Tap on "Next look"... COMPLETED
+04:08:12   Wait for animation to end... COMPLETED
+04:08:12   Take screenshot pictures/L2-light... COMPLETED
+04:08:15   Tap on "Next look"... COMPLETED
+04:08:16   Wait for animation to end... COMPLETED
+04:08:16   Take screenshot pictures/L3-light... COMPLETED
+04:08:20   Tap on "Next look"... COMPLETED
+04:08:21   Wait for animation to end... COMPLETED
+04:08:22   Take screenshot pictures/L4-light... COMPLETED
+04:08:26   Tap on "Next look"... COMPLETED
+04:08:27   Wait for animation to end... COMPLETED
+04:08:31   Tap on "Night"... COMPLETED
+04:08:33   Wait for animation to end... COMPLETED
+04:08:34   Take screenshot pictures/L1-night... COMPLETED
+04:08:38   Tap on "Next look"... COMPLETED
+04:08:40   Wait for animation to end... COMPLETED
+04:08:40   Take screenshot pictures/L2-night... COMPLETED
+04:08:43   Tap on "Next look"... COMPLETED
+04:08:44   Wait for animation to end... COMPLETED
+04:08:44   Take screenshot pictures/L3-night... COMPLETED
+04:08:48   Tap on "Next look"... COMPLETED
+04:08:49   Wait for animation to end... COMPLETED
+04:08:50   Take screenshot pictures/L4-night... COMPLETED
+04:08:53   Tap on "Next look"... COMPLETED
+04:08:54   Wait for animation to end... COMPLETED
+04:08:58   Swipe from (50%, 70%) to (50%, 40%) in 400 ms... COMPLETED
+04:09:03   Wait for animation to end... COMPLETED
+04:09:03   Take screenshot pictures/L5-scrolled... COMPLETED
+04:09:03 Run /Users/runner/work/the-everything-app/the-everything-app/.maestro/tour/96-look.yaml... COMPLETED
+04:09:03 Take screenshot pictures/done-96-look... COMPLETED
