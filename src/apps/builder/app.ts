@@ -10,6 +10,7 @@ export const builder = {
   ...rules,
   store,
   tiles,
+  front: () => ({ line: 'Change an app, or make one' }),
   apart: [],
   leaveOut: ['drafts'],
   fresh: (d) => !d.wishes.length,

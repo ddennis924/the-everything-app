@@ -101,6 +101,14 @@ it('has everything an app uses of another one, and nothing of one with something
     }
   }
 })
+it('has something to say on every tile, also before you start', () => {
+  for (const a of apps.filter((x) => x.front)) {
+    const says = a.front!(a.store.get(), new Date(2027, 0, 2, 12))
+    expect(says.line, a.name).not.toBe('')
+    expect(says.pictures?.length ?? 0).toBeLessThanOrEqual(3)
+  }
+  for (const a of apps.filter((x) => existsSync(`src/apps/${x.folder}/front.ts`))) expect(a.front, `${a.folder}/app.ts has to name the front from front.ts`).toBeDefined()
+})
 it('gives every app a name and a bundle ID of its own, apart from Everything', () => {
   for (const ids of [apps.map((a) => a.name), apps.map((a) => JSON.parse(readFileSync(`src/apps/${a.folder}/app.json`, 'utf8')).bundleIdentifier as string)]) expect(new Set([...ids, 'Everything', 'app.everything.q7m4x2']).size).toBe(ids.length + 2)
 })

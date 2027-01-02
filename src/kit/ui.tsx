@@ -11,7 +11,7 @@ import { ActivityIndicator, Keyboard, Platform, Pressable, RefreshControl, Scrol
 import type { SFSymbol } from 'sf-symbols-typescript'
 import { Sight, type Band } from './sight'
 import { createStore, useStore } from './store'
-import { GLOW, Look, SERIF, useColors, useDark, useHexColors } from './theme'
+import { GLOW, inkOn, Look, SERIF, useColors, useDark, useHexColors } from './theme'
 
 // The building blocks every app shares: a big quiet number, then plain rows on warm paper.
 // Content stays quiet. Glass belongs to what floats above it (bars, tabs, sheets, menus and a few big choices), and iOS draws that.
@@ -126,10 +126,13 @@ export function Screen({
 }
 
 /** A piece of the iPhone's own glass that holds something you type in or tap. The same rule as below: never fade it. */
-export function GlassBox({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** With a color, which is a plain code of six digits, it is glass of that color, and `inkOn` says what to write on it. */
+export function GlassBox({ children, style, color }: { children: ReactNode; style?: StyleProp<ViewStyle>; color?: string }) {
   const c = useColors()
-  if (isLiquidGlassAvailable()) return <GlassView isInteractive style={style}>{children}</GlassView>
-  return <View style={[style, { backgroundColor: c.card }]}>{children}</View>
+  if (!isLiquidGlassAvailable()) return <View style={[style, { backgroundColor: color ?? c.card }]}>{children}</View>
+  if (!color) return <GlassView isInteractive style={style}>{children}</GlassView>
+  // Light glass would wash the color out under white letters, so it is dark glass there, also by day.
+  return <GlassView isInteractive colorScheme={inkOn(color) === '#ffffff' ? 'dark' : 'light'} tintColor={`${color}b3`} style={style}>{children}</GlassView>
 }
 
 export function Body({ children, soft, small, bold, oneLine, lines, style }: { children: ReactNode; soft?: boolean; small?: boolean; bold?: boolean; oneLine?: boolean; /** The most lines it takes. */ lines?: number; style?: StyleProp<TextStyle> }) {

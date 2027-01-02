@@ -34,12 +34,22 @@ export interface App<D = any> extends AppRules<D>, Copied<D> {
   takes?: { skip: (d: D) => string; add: (item: Arrival) => (d: D) => D }
   /** Its reminder, made again whenever its data changes. Null for none. */
   remind?: (d: D) => Daily | null
+  /** What its tile in Everything says right now. Without it, the tile has only its name and symbol. */
+  front?: (d: D, at: Date) => Front
   /** What it shows on the Home Screen, from its `widgets.ts`. Drawn again whenever its data changes. */
   widgets?: Widgets<D>
   /** What other apps may show and read of it, from its `offers.ts`. Nothing, unless it says so. */
   offers?: Offers<D>
 }
 
+/** The one thing a tile says, as plain data. */
+export interface Front {
+  /** An amount or a count, large. It gives the app a tile as wide as the page. */ big?: string
+  /** A few words. */ line: string
+  /** Something that waits for you, such as "3 to sort". */ badge?: string
+  /** At most three, side by side. Without any, the app's symbol is drawn large. */ pictures?: Picture[]
+}
+export type Picture = { svg: string } | { /** `data:image/…` */ uri: string; /** A photo, cut out as a circle. */ round?: true }
 export interface Trial { held: string[]; tour: string[] }
 export interface Tile { name: string; symbol: SFSymbol; color: string; open: Href; /** A word under its name. */ note?: string }
 

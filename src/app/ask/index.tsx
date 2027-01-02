@@ -3,7 +3,7 @@ import { openBrowserAsync } from 'expo-web-browser'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { apps } from '../../apps'
-import { accept, again, asking, canUndo, changes, preview, send, show, startOver, stop, takeBack, type Turn } from '../../ask/ask'
+import { accept, again, asking, canUndo, changes, preview, send, show, startOver, stop, takeBack, talkFirst, type Turn } from '../../ask/ask'
 import type { Line } from '../../kit/actions'
 import { Bar } from '../../kit/bar'
 import { tick } from '../../kit/feel'
@@ -33,7 +33,7 @@ export default function AskScreen() {
     return from ? from.examples.slice(0, 3) : apps.slice(0, 3).map((a) => a.examples[0])
   })
   useEffect(() => sheet?.addListener('transitionEnd' as never, (e: { data?: { closing?: boolean } }) => {
-    if (!e.data?.closing && !asking.get().turns.length && !link.do) box.current?.focus()
+    if (!e.data?.closing && !asking.get().turns.length && !link.do && !talkFirst.get()) box.current?.focus()
   }), [sheet, link.do])
 
   // A link can bring changes, but it can only show them.
@@ -64,6 +64,14 @@ export default function AskScreen() {
       return true
     }, keep)
   }
+  // Opened with the sound wave on the home screen: it listens once the sheet has stopped moving.
+  const start = useRef(talk)
+  useEffect(() => { start.current = talk })
+  useEffect(() => {
+    if (!talkFirst.get()) return
+    const timer = setTimeout(() => { talkFirst.set(() => false); if (asking.get().hasKey && !asking.get().busy) start.current() }, 600)
+    return () => { clearTimeout(timer); talkFirst.set(() => false) }
+  }, [])
   useFocusEffect(useCallback(() => () => { if (listening.get().for === EAR) keep(stopListening()) }, []))
 
   return (

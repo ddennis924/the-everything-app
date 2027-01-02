@@ -29,6 +29,8 @@ interface Asking {
 
 /** The conversation. It is kept until the app closes, and never saved. */
 export const asking = createStore<Asking>({ hasKey: Boolean(secrets.get(KEY)), turns: [], busy: null })
+/** Set by the sound wave on the home screen, for Ask to start listening when it opens. A link can't set it. */
+export const talkFirst = createStore(false)
 let history: Parameters<typeof askClaude>[0]['history'] = []
 let stopper: AbortController | null = null
 let count = 0
