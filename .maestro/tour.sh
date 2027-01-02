@@ -97,8 +97,6 @@ while [ ${#run[@]} -gt 0 ]; do
   for name in $(sed -n 's/^ *- takeScreenshot: pictures\///p' "$(part "$p")"); do cp "$now/pictures/$name.png" "$out/" 2>/dev/null; done
   # The tool's own log says more than what it prints.
   find ~/.maestro/tests -name maestro.log -exec tail -n 400 {} \; > "$out/$p-tool.txt" 2>/dev/null
-  # And this has every word and button it saw on the screen when it stopped.
-  find ~/.maestro/tests -name 'commands-*.json' -exec cat {} \; > "$out/$p-saw.json" 2>/dev/null
   pkill -f 'xcodebuild test-without-building'
   [ "$p" != "${all[0]}" ] || [ -f "$now/pictures/02-month.png" ] || break
 done

@@ -49,7 +49,7 @@ appId: app.everything.q7m4x2
 - tapOn: Amount needed
 - waitForAnimationToEnd
 - assertNotVisible: Talk instead of typing
-- tapOn: Close
+- tapOn: Cancel
 - waitForAnimationToEnd
 - tapOn: Ask
 - tapOn: Ask settings
